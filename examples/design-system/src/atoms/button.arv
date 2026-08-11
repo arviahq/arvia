@@ -1,107 +1,64 @@
-// Button: slots, variants, defaults, compound variants, recipes, states.
+import { color, space, radius, font, breakpoint, FocusRing } from "../theme.arv"
 
 component Button {
-  base {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: space.2;
-    border: none;
-    border-radius: radius.md;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    transition: background 120ms ease, transform 60ms ease;
-    use FocusRing;
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: space.2
+    border: none
+    border-radius: radius.md
+    font-weight: 500
+    font-family: inherit
+    cursor: pointer
+    transition: background 120ms ease, transform 60ms ease
 
     &:active {
-      transform: translateY(1px);
+      transform: translateY(1px)
     }
 
     &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+      opacity: 0.5
+      cursor: not-allowed
     }
 
     icon {
-      display: inline-flex;
-      flex-shrink: 0;
+      display: inline-flex
+      flex-shrink: 0
     }
 
-    // Scale up the default (small) button at wider viewports.
     @media (min-width: breakpoint.md) {
-      font-size: font.md;
-      padding: space.2 space.4;
-    }
-    @media (min-width: breakpoint.lg) {
-      font-size: font.lg;
-      padding: space.3 space.5;
+      font-size: font.md
+      padding: space.2 space.4
     }
   }
 
-  slots {
-    root;
-    icon;
-    label;
-  }
+  slot icon {}
+  slot label {}
 
-  variants {
-    size {
-      sm {
-        font-size: font.sm;
-        padding: space.1 space.3;
-      }
-      md {
-        font-size: font.md;
-        padding: space.2 space.4;
-      }
-      lg {
-        font-size: font.lg;
-        padding: space.3 space.5;
-        icon {
-          transform: scale(1.2);
-        }
-      }
+  variant size: sm {
+    sm {
+      font-size: font.sm
+      padding: space.1 space.3
     }
-
-    tone {
-      primary {
-        background: color.primary;
-        color: white;
-        &:hover {
-          background: color.primaryHover;
-        }
-      }
-      danger {
-        background: color.danger;
-        color: white;
-        &:hover {
-          background: color.dangerHover;
-        }
-      }
-      ghost {
-        background: transparent;
-        color: color.text;
-        &:hover {
-          background: color.border;
-        }
-      }
+    md {
+      font-size: font.md
+      padding: space.2 space.4
+    }
+    lg {
+      font-size: font.lg
+      padding: space.3 space.5
     }
   }
 
-  defaults {
-    size: sm;
-    tone: primary;
-  }
-
-  compound {
-    size: sm;
-    tone: danger;
-
-    root {
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
+  variant tone: primary {
+    primary {
+      background: color.primary
+      color: #fff
+    }
+    danger {
+      background: #e5484d
+      color: #fff
     }
   }
 }

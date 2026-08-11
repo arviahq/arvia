@@ -17,7 +17,7 @@ export const introductionMeta: DocPageMeta = {
   ),
   nav: { section: "getting-started", order: 0 },
   searchText:
-    'Arvia is a styling compiler. You write your styles in .arv files, and Arvia turns them into plain CSS plus a small, typed function you call from your components. Nothing runs in the browser at runtime — every class name exists before your app starts. You write this button.arv component Button { base { padding: 8px 16px; border-radius: 6px; background: #635bff; color: white; } } Importing it gives you a function. Calling it returns class names you put on your own markup. import { Button } from "./button.arv"; const s = Button(); <button className={s.root}>Save</button>. There is no <Button> component — Arvia gives you class names, you keep your own markup, refs, and events. What you can write theme tokens like colors and spacing; component a typed, variant-driven style generator; style a single utility class; recipe a reusable style fragment; global document-level CSS; keyframes a named animation. Why Arvia zero runtime, typed props from your styles, works with any framework that renders a class attribute. Next Installation and Quick start.',
+    "Arvia is a styling compiler. You write styles in .arv files — ordinary modules — and Arvia turns them into plain CSS plus a small typed export. Zero runtime. style produces a single class; component bundles named slots with variants and when. token, contract, theme implements, var, global, raw, keyframes. Framework-agnostic class-name API. Next: Installation and Quick start.",
 };
 
 export function IntroductionPage() {
@@ -26,7 +26,7 @@ export function IntroductionPage() {
       <DocP>
         <fbt desc="Docs content — intro: what">
           {
-            "Arvia is a styling compiler. You write your styles in `.arv` files, and Arvia turns them into plain CSS plus a small, typed function you call from your components."
+            "Arvia is a styling compiler. You write your styles in `.arv` files — ordinary modules, imported like any other — and Arvia turns them into plain CSS plus a small, typed export you call from your app."
           }
         </fbt>
       </DocP>
@@ -41,35 +41,36 @@ export function IntroductionPage() {
         <fbt desc="Docs content — heading: a tiny example">{"A tiny example"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — intro: example lead-in">{"You write a component:"}</fbt>
+        <fbt desc="Docs content — intro: example lead-in">
+          {"Start with a `style` when you need one class:"}
+        </fbt>
       </DocP>
       <DocCode
         label={"button.arv"}
-        code={`component Button {
-  base {
-    padding: 8px 16px;
-    border-radius: 6px;
-    background: #635bff;
-    color: white;
-  }
+        code={`import { color } from "./tokens.arv"
+
+style button {
+  padding: 8px 16px
+  border-radius: 6px
+  background: color.primary
+  color: white
 }`}
       />
       <DocP>
         <fbt desc="Docs content — intro: usage lead-in">
-          {"Importing it gives you a function. Call it to get class names for your own markup:"}
+          {"Importing it gives you a class name. Put it on your own markup:"}
         </fbt>
       </DocP>
       <DocCode
         label={"App.tsx"}
-        code={`import { Button } from "./button.arv";
+        code={`import { button } from "./button.arv"
 
-const s = Button();
-<button className={s.root}>Save</button>;`}
+<button className={button}>Save</button>`}
       />
       <DocCallout tone="info">
-        <fbt desc="Docs note — intro: no component">
+        <fbt desc="Docs note — intro: class names not elements">
           {
-            "There is no `<Button>` component to render. Arvia gives you class names; you keep full control of your markup, refs, and events."
+            "Arvia does not render React/Vue elements for you. It gives you class names (or a slot map from a [`component`](/docs/components)); you keep markup, refs, and events."
           }
         </fbt>
       </DocCallout>
@@ -78,38 +79,49 @@ const s = Button();
       </DocH2>
       <DocP>
         <fbt desc="Docs content — intro: constructs lead-in">
-          {"An `.arv` file is made of a few simple building blocks:"}
+          {"An `.arv` file is made of a few building blocks:"}
         </fbt>
       </DocP>
       <DocUl>
         <DocLi>
-          <fbt desc="Docs list — theme">
-            {"[`theme`](/docs/theme) — design tokens like colors and spacing."}
+          <fbt desc="Docs list — token">
+            {"[`token`](/docs/tokens) — named design values like colors and spacing."}
           </fbt>
         </DocLi>
         <DocLi>
-          <fbt desc="Docs list — component">
-            {"[`component`](/docs/components) — a typed, variant-driven style generator."}
+          <fbt desc="Docs list — contract">
+            {
+              "[`contract` + `theme implements`](/docs/contracts) — interchangeable token sets for named skins."
+            }
+          </fbt>
+        </DocLi>
+        <DocLi>
+          <fbt desc="Docs list — var">
+            {"[`var`](/docs/vars) — a typed value you set imperatively at runtime."}
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — style">
-            {"[`style`](/docs/styles) — a single utility class exported as a string."}
+            {
+              "[`style`](/docs/styles) — one self-styling class, optionally with `composes`."
+            }
           </fbt>
         </DocLi>
         <DocLi>
-          <fbt desc="Docs list — recipe">
-            {"[`recipe`](/docs/recipes) — a reusable style fragment other rules pull in."}
+          <fbt desc="Docs list — component">
+            {
+              "[`component`](/docs/components) — multi-part UI with [`slots`](/docs/slots), [`variant` / `when`](/docs/variants)."
+            }
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — global">
-            {"[`global`](/docs/global) — document-level CSS like resets and body styles."}
+            {"[`global` and `raw`](/docs/global) — document-level CSS like resets and body styles."}
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — keyframes">
-            {"[`keyframes`](/docs/keyframes) — a named CSS animation."}
+            {"[`keyframes`](/docs/keyframes) — a named, importable CSS animation."}
           </fbt>
         </DocLi>
       </DocUl>
@@ -131,6 +143,13 @@ const s = Button();
           <fbt desc="Docs list — why agnostic">
             {
               "Framework-agnostic — anything that renders a `class` attribute works: React, Preact, Vue, and more."
+            }
+          </fbt>
+        </DocLi>
+        <DocLi>
+          <fbt desc="Docs list — why explicit modules">
+            {
+              "Explicit modules — every name comes from an `import`; there's no ambient theme or hidden global state."
             }
           </fbt>
         </DocLi>

@@ -1,18 +1,11 @@
 component Button {
-  base {
-    padding: space.2 space.4;
-    background: color.primary;
-    use Surface;
+  base composes Surface {
+    padding: space.2 space.4
+    background: color.primary
   }
 
-  variants {
-    tone {
-      primary {}
-      danger { background: color.danger; }
-    }
-  }
-
-  defaults {
-    tone: primary;
+  variant tone: primary {
+    primary {}
+    danger { background: color.danger }
   }
 }

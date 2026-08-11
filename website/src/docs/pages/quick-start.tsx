@@ -17,7 +17,7 @@ export const quick_startMeta: DocPageMeta = {
   ),
   nav: { section: "getting-started", order: 2 },
   searchText:
-    'This assumes you finished Installation. 1. Add two tokens. src/theme.arv theme { color { primary = #635bff; danger = #e5484d; } } 2. Write a component. A component has a base block that always applies, and variants — named axes you switch from the call site. defaults picks the value used when the caller passes nothing. src/button.arv component Button { base { padding: 8px 16px; border: none; border-radius: 6px; color: white; cursor: pointer; } variants { tone { primary { background: color.primary; } danger { background: color.danger; } } } defaults { tone: primary; } } 3. Use it. Importing the file gives you a function; call it to get class names. props are typed from the .arv source. src/App.tsx import { Button } from "./button.arv"; export function App() { const save = Button(); const del = Button({ tone: "danger" }); return <><button className={save.root}>Save</button><button className={del.root}>Delete</button></>; } 4. See what shipped. Arvia emitted static CSS with stable, hashed class names and a tiny function — no runtime. In development the names stay readable; production builds shorten them to compact hashes. .Button_root_05uk7a { padding: 8px 16px; } .Button_tone_primary_root_05uk7a { background: #635bff; } .Button_tone_danger_root_05uk7a { background: #e5484d; } Where next: Tutorial to build a real UI step by step; Components for the full anatomy; Variants for everything variants can do.',
+    "Add tokens, write a component with variant tone, call Button() for slot classes. Variants live on component, not style. Next: Tutorial, Components, Variants.",
 };
 
 export function QuickStartPage() {
@@ -35,16 +35,14 @@ export function QuickStartPage() {
       </DocH2>
       <DocP>
         <fbt desc="Docs content — quickstart: tokens">
-          {"Tokens are named values your styles reuse. Add two colors to your theme:"}
+          {"Tokens are named values your styles reuse. Add two colors:"}
         </fbt>
       </DocP>
       <DocCode
-        label={"src/theme.arv"}
-        code={`theme {
-  color {
-    primary = #635bff;
-    danger = #e5484d;
-  }
+        label={"src/tokens.arv"}
+        code={`token color {
+  primary = #635bff
+  danger = #e5484d
 }`}
       />
       <DocH2>
@@ -53,29 +51,27 @@ export function QuickStartPage() {
       <DocP>
         <fbt desc="Docs content — quickstart: component">
           {
-            "A component has a `base` block that always applies, and `variants` — named axes you switch from the call site. `defaults` picks the value used when the caller passes nothing:"
+            "A [`component`](/docs/components) has a `base` (always applied to `root`) and `variant` blocks — named axes you switch from the call site. `variant tone: primary` declares the axis and its default arm inline:"
           }
         </fbt>
       </DocP>
       <DocCode
         label={"src/button.arv"}
-        code={`component Button {
+        code={`import { color } from "./tokens.arv"
+
+component Button {
   base {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    color: white;
-    cursor: pointer;
+    padding: 8px 16px
+    border: none
+    border-radius: 6px
+    color: white
+    cursor: pointer
   }
 
-  variants {
-    tone {
-      primary { background: color.primary; }
-      danger { background: color.danger; }
-    }
+  variant tone: primary {
+    primary { background: color.primary }
+    danger { background: color.danger }
   }
-
-  defaults { tone: primary; }
 }`}
       />
       <DocH2>
@@ -84,13 +80,13 @@ export function QuickStartPage() {
       <DocP>
         <fbt desc="Docs content — quickstart: usage">
           {
-            'Importing the file gives you a function. Call it to get class names — the `tone` prop is typed from the `.arv` source, so your editor autocompletes `"primary"` and `"danger"`:'
+            'Importing a component gives you a function. Call it to get a slot map — `root` is always there — and the `tone` prop is typed from the `.arv` source:'
           }
         </fbt>
       </DocP>
       <DocCode
         label={"src/App.tsx"}
-        code={`import { Button } from "./button.arv";
+        code={`import { Button } from "./button.arv"
 
 export function App() {
   const save = Button();                 // tone: "primary"
@@ -110,7 +106,7 @@ export function App() {
       <DocP>
         <fbt desc="Docs content — quickstart: output">
           {
-            "Arvia emitted static CSS with stable, hashed class names — no runtime. In development the names stay readable so you can decode them in DevTools; production builds shorten them to compact hashes like `.k3j9f1a2`:"
+            "Arvia emitted static CSS with stable, hashed class names — no runtime. In development the names stay readable so you can decode them in DevTools; production builds shorten them to compact hashes:"
           }
         </fbt>
       </DocP>
@@ -118,13 +114,20 @@ export function App() {
         label={"generated CSS (excerpt)"}
         lang={"css"}
         code={`.Button_root_05uk7a { padding: 8px 16px; border-radius: 6px; color: white; }
-.Button_tone_primary_root_05uk7a { background: #635bff; }
-.Button_tone_danger_root_05uk7a { background: #e5484d; }`}
+.Button_tone_primary_05uk7a { background: #635bff; }
+.Button_tone_danger_05uk7a { background: #e5484d; }`}
       />
       <DocCallout tone="tip">
         <fbt desc="Docs note — quickstart: playground">
           {
             "Paste any `.arv` example into the playground to see the CSS, JS, and types it compiles to."
+          }
+        </fbt>
+      </DocCallout>
+      <DocCallout tone="info">
+        <fbt desc="Docs note — quickstart: style vs component">
+          {
+            "A plain [`style`](/docs/styles) is for one class with no props. Variants, slots, and `when` live on [`component`](/docs/components)."
           }
         </fbt>
       </DocCallout>
@@ -139,12 +142,12 @@ export function App() {
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — next components">
-            {"[Components](/docs/components) — the full component anatomy."}
+            {"[Components](/docs/components) — slots, base, and composes."}
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — next variants">
-            {"[Variants](/docs/variants) — everything variants and defaults can do."}
+            {"[Variants & when](/docs/variants) — everything variant and when can do."}
           </fbt>
         </DocLi>
       </DocUl>

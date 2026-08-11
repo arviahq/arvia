@@ -1,39 +1,31 @@
 // ConfirmPanel: destructive confirmation pattern.
+import { color, space, font, Surface } from "../theme.arv"
 
 component ConfirmPanel {
-  use Surface;
-
-  base {
-    max-width: 420px;
-    overflow: hidden;
+  base composes Surface {
+    max-width: 420px
+    overflow: hidden
 
     header {
-      padding: space.4 space.5;
-      border-bottom: 1px solid color.border;
-      font-weight: 600;
-      font-size: font.lg;
+      padding: space.4 space.5
+      border-bottom: 1px solid color.border
+      font-weight: 600
+      font-size: font.lg
     }
 
     body {
-      padding: space.5;
-      font-size: font.md;
-      color: color.muted;
+      padding: space.5
+      font-size: font.md
+      color: color.muted
     }
 
     footer {
-      display: flex;
-      gap: space.2;
-      justify-content: flex-end;
-      padding: space.3 space.5;
-      border-top: 1px solid color.border;
-      background: color.background;
+      display: flex
+      gap: space.2
+      justify-content: flex-end
+      padding: space.3 space.5
+      border-top: 1px solid color.border
+      background: color.background
     }
-  }
-
-  slots {
-    root;
-    header;
-    body;
-    footer;
   }
 }

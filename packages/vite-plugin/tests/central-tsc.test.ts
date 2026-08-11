@@ -17,12 +17,10 @@ import { mirrorPathFor } from "../src/dts-paths.js";
 const tscPath = createRequire(import.meta.url).resolve("typescript/lib/tsc.js");
 
 const STACK = `component Stack {
-  base { display: flex; }
-  variants {
-    gap {
-      sm { gap: 4px; }
-      lg { gap: 8px; }
-    }
+  base { display: flex }
+  variant gap {
+    sm { gap: 4px }
+    lg { gap: 8px }
   }
 }
 `;

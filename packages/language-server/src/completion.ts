@@ -1,11 +1,12 @@
 import type { CompletionItem } from "vscode-languageserver";
 import { CompletionItemKind } from "vscode-languageserver-types";
-import type { ComponentDecl, ThemeEnv } from "@arviahq/compiler";
+import type { ComponentDecl, ThemeEnv, VariantBlock } from "@arviahq/compiler";
 import { allCssProperties, propertyDescription } from "./cssdata.js";
 import type { DocumentAnalysis } from "./documents.js";
+import { stringifyValueExpr } from "./value-expr.js";
 
-const SECTION_KEYWORDS = ["base", "slots", "variants", "defaults", "compound", "tokens"];
-const TOP_KEYWORDS = ["theme", "global", "recipe", "style", "component"];
+const SECTION_KEYWORDS = ["base", "slot", "variant", "when", "tokens"];
+const TOP_KEYWORDS = ["import", "token", "contract", "theme", "var", "style", "component", "keyframes", "global"];
 const DEFAULT_GROUPS = [
   "color",
   "space",
@@ -42,10 +43,13 @@ function localTokenGroups(component: ComponentDecl | null): Map<string, Map<stri
   if (!component) return groups;
   for (const part of component.items) {
     if (part.kind !== "tokens") continue;
-    for (const group of part.groups) {
-      const bucket = groups.get(group.name) ?? new Map<string, string>();
-      for (const entry of group.entries) bucket.set(entry.name, entry.value.text);
-      groups.set(group.name, bucket);
+    for (const entry of part.entries) {
+      const dot = entry.name.indexOf(".");
+      const groupName = dot === -1 ? "local" : entry.name.slice(0, dot);
+      const bareName = dot === -1 ? entry.name : entry.name.slice(dot + 1);
+      const bucket = groups.get(groupName) ?? new Map<string, string>();
+      bucket.set(bareName, stringifyValueExpr(entry.value));
+      groups.set(groupName, bucket);
     }
   }
   return groups;
@@ -102,10 +106,10 @@ export function getCompletions(analysis: DocumentAnalysis, offset: number): Comp
     if (items.length > 0) return items;
   }
 
-  // `use ` → recipes from the merged env (file + theme).
-  if (/\buse\s+$/.test(linePrefix)) {
-    for (const [name, recipe] of Object.entries(env.recipes)) {
-      items.push(item(name, CompletionItemKind.Reference, `recipe — ${recipe.decls.length} decls`));
+  // `composes ` / `composes Foo, ` → style names from the merged env.
+  if (/\bcomposes\s+(?:[\w$]+\s*,\s*)*[\w$]*$/.test(linePrefix)) {
+    for (const [name, style] of Object.entries(env.styles)) {
+      items.push(item(name, CompletionItemKind.Reference, `style — ${style.decls.length} decls`));
     }
     return items;
   }
@@ -120,10 +124,10 @@ export function getCompletions(analysis: DocumentAnalysis, offset: number): Comp
 
   const atBlockStart = /^\s*$/.test(linePrefix) && before.trimEnd().endsWith("{");
   if (atBlockStart) {
-    if (/\b(theme|tokens)\s*\{\s*$/.test(before.slice(-40))) {
-      if (/\btheme\s*\{\s*$/.test(before.slice(-40))) {
-        items.push(item("modes:", CompletionItemKind.Keyword, "light | dark;"));
-      }
+    if (/\btoken\s+[\w$-]+\s*\{\s*$/.test(before.slice(-60))) {
+      items.push(item("modes:", CompletionItemKind.Keyword, "light | dark;"));
+    }
+    if (/\btokens\s*\{\s*$/.test(before.slice(-40))) {
       const groups = new Set([...DEFAULT_GROUPS, ...Object.keys(env.tokens)]);
       for (const group of groups) {
         items.push(item(group, CompletionItemKind.Module, "token group"));
@@ -134,23 +138,27 @@ export function getCompletions(analysis: DocumentAnalysis, offset: number): Comp
         items.push(item(kw, CompletionItemKind.Keyword));
       }
     }
-    if (/\b(defaults|compound)\s*\{\s*$/.test(before.slice(-24)) && component) {
-      for (const variant of variantsOf(component)) {
-        items.push(item(variant.name, CompletionItemKind.Enum, variant.values.join(" | ")));
-      }
-    }
     if (items.length > 0) return items;
   }
 
-  // `variant: ` inside defaults/compound → value names.
-  const settingMatch = linePrefix.match(/^\s*([A-Za-z_][\w$-]*)\s*:\s*$/);
-  if (settingMatch && component) {
-    const variant = variantsOf(component).find((v) => v.name === settingMatch[1]);
-    if (variant) {
-      for (const value of variant.values) {
-        items.push(item(value, CompletionItemKind.EnumMember, `value of ${variant.name}`));
+  // `when ` at component scope → variant names; `when size == ` → arm names.
+  if (component) {
+    const whenValue = linePrefix.match(/\bwhen\s+(?:[\w$]+\s*==\s*[\w$]+\s*&&\s*)*([\w$]+)\s*==\s*$/);
+    if (whenValue) {
+      const variant = variantsOf(component).find((v) => v.name === whenValue[1]);
+      if (variant) {
+        for (const value of variant.arms) {
+          items.push(item(value, CompletionItemKind.EnumMember, `arm of ${variant.name}`));
+        }
+        return items;
       }
-      return items;
+    }
+    const whenVariant = linePrefix.match(/\bwhen\s+(?:[\w$]+\s*==\s*[\w$]+\s*&&\s*)*([\w$]*)$/);
+    if (whenVariant) {
+      for (const variant of variantsOf(component)) {
+        items.push(item(variant.name, CompletionItemKind.Enum, variant.arms.join(" | ")));
+      }
+      if (items.length > 0) return items;
     }
   }
 
@@ -174,19 +182,18 @@ export function getCompletions(analysis: DocumentAnalysis, offset: number): Comp
   }
   if (items.length > 0 && component) return items;
 
-  for (const kw of [...TOP_KEYWORDS, ...SECTION_KEYWORDS, "use"]) {
+  for (const kw of [...TOP_KEYWORDS, ...SECTION_KEYWORDS, "composes"]) {
     items.push(item(kw, CompletionItemKind.Keyword));
   }
   return items;
 }
 
-function variantsOf(component: ComponentDecl): { name: string; values: string[] }[] {
-  const out: { name: string; values: string[] }[] = [];
+function variantsOf(component: ComponentDecl): { name: string; arms: string[] }[] {
+  const out: { name: string; arms: string[] }[] = [];
   for (const part of component.items) {
-    if (part.kind !== "variants") continue;
-    for (const variant of part.variants) {
-      out.push({ name: variant.name, values: variant.values.map((v) => v.name) });
-    }
+    if (part.kind !== "variant") continue;
+    const v = part as VariantBlock;
+    out.push({ name: v.name, arms: v.arms.map((a) => a.name) });
   }
   return out;
 }

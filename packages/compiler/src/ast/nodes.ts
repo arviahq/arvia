@@ -5,35 +5,45 @@ export interface ArviaFile {
 }
 
 export type TopLevelItem =
-  | ThemeBlock
-  | GlobalBlock
-  | RecipeDecl
+  | ImportDecl
+  | TokenDecl
+  | ContractDecl
+  | ThemeDecl
+  | VarDecl
   | StyleDecl
   | ComponentDecl
+  | KeyframesDecl
+  | GlobalDecl
   | AtRule;
 
-// --- theme ---------------------------------------------------------------
+// --- import --------------------------------------------------------------
 
-export interface ThemeBlock {
-  kind: "theme";
-  /** Declared when `modes: a | b;` is present — enables theme switching via CSS. */
-  modes: string[] | null;
-  modesSpan: Span | null;
-  groups: TokenGroup[];
+export interface ImportDecl {
+  kind: "import";
+  names: ImportName[];
+  from: string;
+  fromSpan: Span;
   span: Span;
 }
 
-export interface TokenGroup {
+export interface ImportName {
   name: string;
   nameSpan: Span;
-  entries: TokenEntry[];
-  overrides: ModeOverrideBlock[];
-  span: Span;
+  alias: string | null;
+  aliasSpan: Span | null;
 }
 
-export interface ModeOverrideBlock {
-  mode: string;
-  modeSpan: Span;
+// --- token ---------------------------------------------------------------
+
+export interface TokenDecl {
+  kind: "token";
+  name: string;
+  nameSpan: Span;
+  /** Flat scale: `token space = 4px * [0..12]` */
+  scale: TokenScale | null;
+  /** `modes: light | dark` sugar inside the group */
+  modes: string[] | null;
+  modesSpan: Span | null;
   entries: TokenEntry[];
   span: Span;
 }
@@ -41,86 +51,121 @@ export interface ModeOverrideBlock {
 export interface TokenEntry {
   name: string;
   nameSpan: Span;
-  value: RawValue;
-  /** Optional prose documentation for design token catalogs. */
+  value: ValueExpr;
+  /** Inline mode overrides: `text = #111 @dark = #eee` */
+  modeValues: { mode: string; modeSpan: Span; value: ValueExpr }[];
   doc: string | null;
   span: Span;
 }
 
-// --- global --------------------------------------------------------------
+export type TokenScale =
+  | { kind: "linear"; base: ValueExpr; from: number; to: number; span: Span }
+  | { kind: "enum"; values: ValueExpr[]; names: string[]; span: Span }
+  | {
+      kind: "oklch-scale";
+      fromL: number;
+      toL: number;
+      hue: number;
+      steps: number;
+      chroma?: number;
+      span: Span;
+    };
 
-export interface GlobalBlock {
-  kind: "global";
-  rules: GlobalRule[];
-  /** Raw at-rules written directly in the block (`global { @media { … } }`),
-   *  emitted verbatim. */
-  atRules: AtRule[];
-  span: Span;
-}
+// --- contract / theme ----------------------------------------------------
 
-export interface GlobalRule {
-  selector: string;
-  decls: Declaration[];
-  span: Span;
-}
-
-// --- at-rules ------------------------------------------------------------
-
-/** A raw CSS at-rule (`@keyframes`, `@media`, `@container`, `@supports`, …)
- *  written anywhere and emitted verbatim. `prelude` carries the raw condition
- *  text after the keyword; token refs inside it are inlined to literals at IR
- *  time (so `@media (min-width: breakpoint.md)` → `@media (min-width: 768px)`). */
-export interface AtRule {
-  kind: "atrule";
-  /** At-keyword without the leading '@' (e.g. "media", "keyframes"). */
+export interface ContractDecl {
+  kind: "contract";
   name: string;
   nameSpan: Span;
-  /** Raw prelude text after the keyword (empty for `@layer { … }`). */
-  prelude: string;
-  preludeSpan: Span | null;
-  /** null for a statement at-rule (`@import "x";`, `@layer a, b;`) — no block. */
-  body: AtRuleBody | null;
+  slots: ContractSlot[];
   span: Span;
 }
 
-export interface AtRuleBody {
-  /** Bare declarations directly in the at-rule (e.g. inside `@supports`, or the
-   *  sugar form scoped to the owning class). */
-  decls: Declaration[];
-  /** Nested `selector { … }` blocks: keyframe steps (`from`/`50%`), `.x { … }`. */
-  rules: RawRule[];
-  /** Nested at-rules (e.g. `@supports` inside `@media`). */
-  atRules: AtRule[];
-  /** Arvia constructs declared inside the at-rule (`@layer base { component X { … } }`).
-   *  Their generated CSS is wrapped in the enclosing at-rule chain. */
-  items: (ComponentDecl | StyleDecl)[];
-}
-
-export interface RawRule {
-  selector: string;
-  selectorSpan: Span;
-  body: AtRuleBody;
-  span: Span;
-}
-
-// --- recipe --------------------------------------------------------------
-
-export interface RecipeDecl {
-  kind: "recipe";
+export interface ContractSlot {
   name: string;
   nameSpan: Span;
-  items: StyleItem[];
+  type: TypeExpr;
   span: Span;
 }
 
-// --- style ----------------------------------------------------------------
+export interface ThemeDecl {
+  kind: "theme";
+  name: string;
+  nameSpan: Span;
+  contract: string;
+  contractSpan: Span;
+  entries: ThemeEntry[];
+  span: Span;
+}
 
-/** Standalone exported class: `style truncate { … }` → `export const truncate`. */
+export interface ThemeEntry {
+  name: string;
+  nameSpan: Span;
+  value: ValueExpr;
+  span: Span;
+}
+
+// --- var -----------------------------------------------------------------
+
+export interface VarDecl {
+  kind: "var";
+  name: string;
+  nameSpan: Span;
+  type: TypeExpr;
+  fallback: ValueExpr | null;
+  span: Span;
+}
+
+// --- style ---------------------------------------------------------------
+
 export interface StyleDecl {
-  kind: "styledecl";
+  kind: "style";
   name: string;
   nameSpan: Span;
-  items: StyleItem[];
+  composes: string[];
+  composesSpans: Span[];
+  body: StyleBodyItem[];
+  span: Span;
+}
+
+export type StyleBodyItem =
+  | Declaration
+  | NestBlock
+  | ContextBlock
+  | AtRule
+  | RawBlock;
+
+export interface Declaration {
+  kind: "decl";
+  property: string;
+  propertySpan: Span;
+  value: ValueExpr;
+  span: Span;
+}
+
+export interface NestBlock {
+  kind: "nest";
+  suffix: string;
+  suffixSpan: Span;
+  body: StyleBodyItem[];
+  /** Cross-slot targets inside a nest (component only): `icon { ... }` */
+  slots: SlotBlock[];
+  span: Span;
+}
+
+export interface ContextBlock {
+  kind: "context";
+  /** e.g. `Card` or `Card.root` path segments */
+  refPath: string[];
+  refSpan: Span;
+  middle: string;
+  body: StyleBodyItem[];
+  span: Span;
+}
+
+export interface RawBlock {
+  kind: "raw";
+  css: string;
   span: Span;
 }
 
@@ -136,141 +181,152 @@ export interface ComponentDecl {
 
 export type ComponentItem =
   | BaseBlock
-  | SlotsBlock
-  | VariantsBlock
-  | DefaultsBlock
-  | CompoundBlock
-  | TokensBlock
-  | UseStmt
+  | SlotDeclBlock
+  | VariantBlock
+  | WhenBlock
+  | LocalTokensBlock
   | Declaration
-  | AtRule;
-
-/** Component-scoped tokens: shadow theme tokens during resolution in this component only. */
-export interface TokensBlock {
-  kind: "tokens";
-  groups: TokenGroup[];
-  span: Span;
-}
+  | NestBlock
+  | ContextBlock
+  | AtRule
+  | RawBlock
+  | SlotBlock;
 
 export interface BaseBlock {
   kind: "base";
-  body: StyleBody;
+  composes: string[];
+  composesSpans: Span[];
+  body: ComponentBodyItem[];
   span: Span;
 }
 
-export interface SlotsBlock {
-  kind: "slots";
-  slots: SlotDecl[];
-  span: Span;
-}
+export type ComponentBodyItem =
+  | Declaration
+  | NestBlock
+  | ContextBlock
+  | SlotBlock
+  | AtRule
+  | RawBlock;
 
-export interface SlotDecl {
-  name: string;
-  nameSpan: Span;
-  items: StyleItem[];
-  span: Span;
-}
-
-export interface VariantsBlock {
-  kind: "variants";
-  variants: VariantDecl[];
-  span: Span;
-}
-
-export interface VariantDecl {
-  name: string;
-  nameSpan: Span;
-  values: VariantValue[];
-  span: Span;
-}
-
-export interface VariantValue {
-  name: string;
-  nameSpan: Span;
-  body: StyleBody;
-  span: Span;
-}
-
-export interface DefaultsBlock {
-  kind: "defaults";
-  entries: DefaultEntry[];
-  span: Span;
-}
-
-export interface DefaultEntry {
-  variant: string;
-  variantSpan: Span;
-  value: string;
-  valueSpan: Span;
-  span: Span;
-}
-
-export interface CompoundBlock {
-  kind: "compound";
-  matchers: DefaultEntry[];
-  slots: SlotBlock[];
-  span: Span;
-}
-
-// --- style content -------------------------------------------------------
-
-/** Body of `base` / variant values: bare items target the `root` slot. */
-export interface StyleBody {
-  items: (StyleItem | SlotBlock)[];
-}
-
+/** Inline slot styling: `icon { ... }` inside base/variant */
 export interface SlotBlock {
   kind: "slotblock";
   name: string;
   nameSpan: Span;
-  items: StyleItem[];
+  body: StyleBodyItem[];
   span: Span;
 }
 
-export type StyleItem = Declaration | UseStmt | StateBlock | AtRule;
-
-export interface Declaration {
-  kind: "decl";
-  property: string;
-  /** Span of the property name alone (diagnostics target it precisely). */
-  propertySpan: Span;
-  value: RawValue;
+/** Explicit slot: `slot icon { ... }` */
+export interface SlotDeclBlock {
+  kind: "slot";
+  name: string;
+  nameSpan: Span;
+  body: StyleBodyItem[];
   span: Span;
 }
 
-export interface UseStmt {
-  kind: "use";
-  recipe: string;
-  recipeSpan: Span;
+export interface VariantBlock {
+  kind: "variant";
+  name: string;
+  nameSpan: Span;
+  /** Inline default (`variant size: sm`); null ⇒ required */
+  defaultArm: string | null;
+  defaultSpan: Span | null;
+  arms: VariantArm[];
   span: Span;
 }
 
-export interface StateBlock {
-  kind: "state";
-  /**
-   * Selector suffixes appended to the owning class — one per comma-separated
-   * part of `&:hover, &:focus { … }`. A leading space marks a descendant
-   * (`& .child` → " .child"); combinators are preserved (`& > svg` → " > svg").
-   */
-  selectors: string[];
-  items: Declaration[];
-  /** Slot sub-blocks for cross-slot styling: `&:hover { icon { … } }` targets
-   *  the icon slot while the root carries the state ("group hover"). Only
-   *  valid where slots are known (base / variant bodies). */
-  slots: SlotBlock[];
+export interface VariantArm {
+  name: string;
+  nameSpan: Span;
+  body: ComponentBodyItem[];
   span: Span;
 }
 
-// --- values --------------------------------------------------------------
-
-export interface RawValue {
-  /** Original source text of the value. */
-  text: string;
-  /** Whitespace/comma separated words; candidate token refs pre-classified. */
-  words: ValueWord[];
+export interface WhenBlock {
+  kind: "when";
+  conditions: WhenCondition[];
+  body: ComponentBodyItem[];
   span: Span;
 }
 
-export type ValueWord =
-  | { kind: "literal"; text: string; span: Span }
-  | { kind: "ref"; text: string; group: string; name: string; span: Span };
+export interface WhenCondition {
+  variant: string;
+  variantSpan: Span;
+  value: string;
+  valueSpan: Span;
+}
+
+export interface LocalTokensBlock {
+  kind: "tokens";
+  entries: TokenEntry[];
+  span: Span;
+}
+
+// --- keyframes / global --------------------------------------------------
+
+export interface KeyframesDecl {
+  kind: "keyframes";
+  name: string;
+  nameSpan: Span;
+  steps: KeyframeStep[];
+  span: Span;
+}
+
+export interface KeyframeStep {
+  offset: string;
+  offsetSpan: Span;
+  decls: Declaration[];
+  span: Span;
+}
+
+export interface GlobalDecl {
+  kind: "global";
+  /** `global "html, body" { }` */
+  selector: string;
+  selectorSpan: Span;
+  body: StyleBodyItem[];
+  span: Span;
+}
+
+// --- at-rules ------------------------------------------------------------
+
+export interface AtRule {
+  kind: "atrule";
+  name: string;
+  nameSpan: Span;
+  prelude: string;
+  preludeSpan: Span | null;
+  body: AtRuleBody | null;
+  span: Span;
+}
+
+export interface AtRuleBody {
+  decls: Declaration[];
+  rules: RawRule[];
+  atRules: AtRule[];
+  items: (ComponentDecl | StyleDecl)[];
+  styleItems: StyleBodyItem[];
+}
+
+export interface RawRule {
+  selector: string;
+  selectorSpan: Span;
+  body: AtRuleBody;
+  span: Span;
+}
+
+// --- values & types ------------------------------------------------------
+
+export type ValueExpr =
+  | { kind: "raw"; text: string; span: Span }
+  | { kind: "ref"; path: string[]; span: Span }
+  | { kind: "or"; left: ValueExpr; right: ValueExpr; span: Span }
+  | { kind: "binary"; op: "+" | "-" | "*" | "/"; left: ValueExpr; right: ValueExpr; span: Span }
+  | { kind: "call"; name: string; args: ValueExpr[]; callee?: ValueExpr; span: Span };
+
+export type TypeExpr =
+  | { kind: "css"; name: string; span: Span }
+  | { kind: "union"; types: TypeExpr[]; span: Span }
+  | { kind: "seq"; types: TypeExpr[]; span: Span };

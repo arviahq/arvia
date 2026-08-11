@@ -1,19 +1,25 @@
+token color {
+  primary = #635bff
+}
+token space = 4px * [0..8]
+token font = [12px, 14px, 16px] as [sm, md, lg]
+
 component LocalTokensDemo {
   tokens {
     space {
-      pad = 6px;
+      pad = 6px
     }
     metrics {
-      radius = 999px;
+      radius = 999px
     }
   }
 
   base {
-    display: inline-flex;
-    padding: space.pad space.2;
-    border-radius: metrics.radius;
-    background: color.primary;
-    color: white;
-    font-size: font.sm;
+    display: inline-flex
+    padding: space.pad space.2
+    border-radius: metrics.radius
+    background: color.primary
+    color: white
+    font-size: font.sm
   }
 }

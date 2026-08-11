@@ -13,9 +13,9 @@ export const responsiveMeta: DocPageMeta = {
       {"Nest raw @media anywhere; breakpoint tokens inline to their value."}
     </fbt>
   ),
-  nav: { section: "language", order: 11 },
+  nav: { section: "language", order: 15 },
   searchText:
-    "Write a raw CSS @media at-rule anywhere a declaration can go — inside base, a slot, or a variant value. The prelude is plain CSS and passes straight through; the only thing Arvia touches is breakpoint-token references, which inline to their literal value at compile time. First define breakpoint tokens in the theme: breakpoint { md = 768px; }. component Button { base { padding: 4px; @media (min-width: breakpoint.md) { padding: 16px; } } } compiles (min-width: breakpoint.md) to @media (min-width: 768px). Write any condition you like: (width < breakpoint.lg) becomes (width < 1024px), and (breakpoint.md <= width < breakpoint.xl) becomes (768px <= width < 1280px). A prelude with no token refs like (min-width: 900px) is emitted verbatim. An unknown breakpoint ref surfaces as ARV101. Related: At-rules, Container queries.",
+    "Write a raw CSS @media at-rule anywhere a declaration can go — inside base, a slot, or a variant value. The prelude is plain CSS and passes straight through; the only thing Arvia touches is breakpoint-token references, which inline to their literal value at compile time. First define breakpoint tokens: token breakpoint { md = 768px; }. component Button { base { padding: 4px; @media (min-width: breakpoint.md) { padding: 16px; } } } compiles (min-width: breakpoint.md) to @media (min-width: 768px). Write any condition you like: (width < breakpoint.lg) becomes (width < 1024px), and (breakpoint.md <= width < breakpoint.xl) becomes (768px <= width < 1280px). A prelude with no token refs like (min-width: 900px) is emitted verbatim. An unknown breakpoint ref surfaces as ARV240. Related: At-rules, Container queries.",
 };
 
 export function ResponsivePage() {
@@ -52,9 +52,7 @@ export function ResponsivePage() {
       </DocP>
       <DocCode
         label={"src/theme.arv"}
-        code={`theme {
-  breakpoint { md = 768px; lg = 1024px; xl = 1280px; }
-}`}
+        code={`token breakpoint { md = 768px; lg = 1024px; xl = 1280px; }`}
       />
       <DocCode
         label={"button.arv"}
@@ -67,7 +65,7 @@ export function ResponsivePage() {
       <DocCallout tone="info">
         <fbt desc="Docs note — responsive: passthrough">
           {
-            "Only `breakpoint.X` references are inlined; everything else in the prelude is plain CSS. A condition with no token refs like `@media (min-width: 900px)` or `@media screen and (...)` is emitted verbatim. An unknown breakpoint name surfaces as ARV101 (unknown token reference) with a did-you-mean fix."
+            "Only `breakpoint.X` references are inlined; everything else in the prelude is plain CSS. A condition with no token refs like `@media (min-width: 900px)` or `@media screen and (...)` is emitted verbatim. An unknown breakpoint name surfaces as ARV240 (unknown reference)."
           }
         </fbt>
       </DocCallout>
@@ -77,7 +75,7 @@ export function ResponsivePage() {
       <DocP>
         <fbt desc="Docs content — responsive: related">
           {
-            "[CSS & at-rules](/docs/css) · [Variants & defaults](/docs/variants) · [Container queries](/docs/container-queries)."
+            "[CSS & at-rules](/docs/css) · [Variants & when](/docs/variants) · [Container queries](/docs/container-queries)."
           }
         </fbt>
       </DocP>

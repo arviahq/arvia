@@ -1,6 +1,7 @@
 component RecipeSurfaceCard {
-  use Surface;
-  padding: space.4;
-  font-size: font.sm;
-  color: color.text;
+  base composes Surface {
+    padding: space.4
+    font-size: font.sm
+    color: color.text
+  }
 }

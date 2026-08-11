@@ -1,16 +1,16 @@
-theme {
-  container-size {
-    wide = 480px;
-  }
+token space {
+  3 = 12px
+  4 = 16px
+}
+token container-size {
+  wide = 400px
 }
 
 component Card {
   base {
-    container-type: inline-size;
-    display: block;
-
-    @container (inline-size < container-size.wide) {
-      display: flex;
+    padding: space.3
+    @container (min-width: container-size.wide) {
+      padding: space.4
     }
   }
 }

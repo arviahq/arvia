@@ -17,10 +17,8 @@ describe("generateDocs", () => {
     const theme = path.join(root, "theme.arv");
     fs.writeFileSync(
       theme,
-      `theme {
-  color {
-    primary = #635bff doc "Brand primary";
-  }
+      `token color {
+  primary = #635bff doc "Brand primary";
 }`,
     );
 

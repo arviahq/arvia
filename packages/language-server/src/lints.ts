@@ -22,85 +22,66 @@ export function lintDiagnostics(analysis: DocumentAnalysis): LspDiagnostic[] {
   for (const item of analysis.ast.items) {
     if (item.kind !== "component") continue;
 
-    const variantsBlock = item.items.find((i) => i.kind === "variants");
-    const hasDefaults = item.items.some((i) => i.kind === "defaults");
-    if (variantsBlock && !hasDefaults) {
-      const entries = variantsBlock.variants
-        .filter((v) => v.values.length > 0)
-        .map((v) => `${v.name}: ${v.values[0]!.name};`);
-      if (entries.length > 0) {
-        const indent = lineIndentAt(analysis.source, variantsBlock.span.start);
-        const insertAt = variantsBlock.span.end;
-        lints.push({
-          severity: 4, // Hint
-          range: lspRange(analysis.index, item.nameSpan),
-          message: `component '${item.name}' has variants but no defaults — all variant props are required`,
-          source: "arvia",
-          code: "missing-defaults",
-          data: {
-            preferred: false,
-            fix: {
-              title: "Insert defaults block",
-              edits: [
-                {
-                  span: emptySpanAt(analysis.index, insertAt),
-                  newText: `\n\n${indent}defaults { ${entries.join(" ")} }`,
-                },
-              ],
-            },
-          } satisfies FixData,
-        });
-      }
+    // A variant with no inline default (`variant size: sm { ... }`) makes the
+    // prop required — flag it as a discoverability hint, not an error.
+    for (const variant of item.items) {
+      if (variant.kind !== "variant") continue;
+      if (variant.defaultArm !== null || variant.arms.length === 0) continue;
+      lints.push({
+        severity: 4, // Hint
+        range: lspRange(analysis.index, variant.nameSpan),
+        message: `variant '${variant.name}' of '${item.name}' has no default — the prop is required`,
+        source: "arvia",
+        code: "missing-default",
+        data: {
+          preferred: false,
+          fix: {
+            title: `Add default ': ${variant.arms[0]!.name}'`,
+            edits: [
+              {
+                span: emptySpanAt(analysis.index, variant.nameSpan.end),
+                newText: `: ${variant.arms[0]!.name}`,
+              },
+            ],
+          },
+        } satisfies FixData,
+      });
     }
 
     // Unused slots stay editor-only (Hint + Unnecessary): an unstyled slot
     // consumed as a TSX className hook is legitimate, so this must never
     // surface in builds — the compiler deliberately has no such warning.
-    for (const block of item.items) {
-      if (block.kind !== "slots") continue;
-      for (const slot of block.slots) {
-        if (slot.name === "root" || slot.items.length > 0) continue;
-        const occurrences = occurrencesInFile(analysis.ast, {
-          kind: "slot",
-          component: item,
-          name: slot.name,
-        });
-        if (occurrences.some((o) => o.role === "reference")) continue;
-        const removeSpan =
-          block.slots.length === 1
-            ? block.span // last slot: drop the whole `slots { }` block
-            : spanAt(
-                analysis.index,
-                slot.span.start,
-                skipTrailingWs(analysis.source, slot.span.end),
-              );
-        lints.push({
-          severity: 4, // Hint
-          range: lspRange(analysis.index, slot.nameSpan),
-          message: `slot '${slot.name}' has no styles and is never referenced in this file`,
-          source: "arvia",
-          code: "unused-slot",
-          tags: [1], // Unnecessary
-          data: {
-            preferred: false,
-            fix: {
-              title: `Remove slot '${slot.name}' (may be used from TSX)`,
-              edits: [{ span: removeSpan, newText: "" }],
-            },
-          } satisfies FixData,
-        });
-      }
+    for (const slot of item.items) {
+      if (slot.kind !== "slot" || slot.name === "root" || slot.body.length > 0) continue;
+      const occurrences = occurrencesInFile(analysis.ast, {
+        kind: "slot",
+        component: item,
+        name: slot.name,
+      });
+      if (occurrences.some((o) => o.role === "reference")) continue;
+      const removeSpan = spanAt(
+        analysis.index,
+        slot.span.start,
+        skipTrailingWs(analysis.source, slot.span.end),
+      );
+      lints.push({
+        severity: 4, // Hint
+        range: lspRange(analysis.index, slot.nameSpan),
+        message: `slot '${slot.name}' has no styles and is never referenced in this file`,
+        source: "arvia",
+        code: "unused-slot",
+        tags: [1], // Unnecessary
+        data: {
+          preferred: false,
+          fix: {
+            title: `Remove slot '${slot.name}' (may be used from TSX)`,
+            edits: [{ span: removeSpan, newText: "" }],
+          },
+        } satisfies FixData,
+      });
     }
   }
   return lints;
-}
-
-/** Whitespace prefix of the line containing `offset`. */
-function lineIndentAt(source: string, offset: number): string {
-  let lineStart = source.lastIndexOf("\n", offset - 1) + 1;
-  let end = lineStart;
-  while (end < source.length && (source[end] === " " || source[end] === "\t")) end++;
-  return source.slice(lineStart, end);
 }
 
 function skipTrailingWs(source: string, offset: number): number {

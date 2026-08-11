@@ -3,11 +3,9 @@ import ts from "typescript";
 import { createArviaLanguagePlugin, createArviaVirtualCode } from "../src/languagePlugin";
 
 const SOURCE = `component Badge {
-  variants {
-    tone {
-      a { color: red; }
-      b { color: blue; }
-    }
+  variant tone {
+    a { color: red }
+    b { color: blue }
   }
 }
 `;

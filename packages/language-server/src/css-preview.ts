@@ -42,11 +42,11 @@ export function cssPreviewFor(analysis: DocumentAnalysis, target: AstTarget): st
       break;
     }
     case "variant-name":
-    case "variant-value-name": {
+    case "variant-arm-name": {
       const component = componentOf(ir, target.component.name);
       if (!component) break;
       const variantName = target.variant.name;
-      const valueName = target.kind === "variant-value-name" ? target.value.name : null;
+      const valueName = target.kind === "variant-arm-name" ? target.arm.name : null;
       scoped = { ...empty, components: [narrowToVariant(component, variantName, valueName)] };
       break;
     }

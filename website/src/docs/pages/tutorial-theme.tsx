@@ -17,7 +17,7 @@ export const tutorial_themeMeta: DocPageMeta = {
   ),
   nav: { section: "tutorial", order: 1 },
   searchText:
-    'Start with a theme: named values, grouped, that the rest of your styles reference by name. Create src/theme.arv with color, space, radius, and font groups. theme { color { primary = #635bff; text = #1a1a2e; muted = #6b7280; surface = #ffffff; border = #e5e7eb; } space { 1 = 4px; 2 = 8px; 3 = 12px; 4 = 16px; } radius { md = 10px; full = 9999px; } font { sm = 13px; md = 15px; lg = 18px; } } Any .arv file can now write color.primary or space.4 — no import needed, because the theme option in vite.config makes the theme visible everywhere. Import the theme once in your entry file so its CSS ships: import "./theme.arv". Try it: edit a token in the playground and the surface updates. Next: your first component.',
+    'Start with tokens: named values, grouped, that the rest of your styles reference by name. Create src/theme.arv with color, space, radius, and font token groups. token color { primary = #635bff; text = #1a1a2e; muted = #6b7280; surface = #ffffff; border = #e5e7eb; } token space { 1 = 4px; 2 = 8px; 3 = 12px; 4 = 16px; } token radius { md = 10px; full = 9999px; } token font { sm = 13px; md = 15px; lg = 18px; } Any .arv file can now write color.primary or space.4 — no import needed, because the theme option in vite.config makes the tokens visible everywhere. Import the theme once in your entry file so its CSS ships: import {} from "./theme.arv". Try it: edit a token in the playground and the surface updates. Next: your first component.',
 };
 
 export function TutorialThemePage() {
@@ -26,29 +26,42 @@ export function TutorialThemePage() {
       <DocP>
         <fbt desc="Docs content — tut-theme: intro">
           {
-            "Everything starts with a theme: named values, grouped, that the rest of your styles reference by name. Create `src/theme.arv` with a few groups — colors, spacing, radii, and font sizes:"
+            "Everything starts with tokens: named values, grouped, that the rest of your styles reference by name. Create `src/theme.arv` with a few `token` groups — colors, spacing, radii, and font sizes:"
           }
         </fbt>
       </DocP>
       <DocCode
         label={"src/theme.arv"}
-        code={`theme {
-  color {
-    primary = #635bff;
-    text = #1a1a2e;
-    muted = #6b7280;
-    surface = #ffffff;
-    border = #e5e7eb;
-  }
-  space { 1 = 4px; 2 = 8px; 3 = 12px; 4 = 16px; }
-  radius { md = 10px; full = 9999px; }
-  font { sm = 13px; md = 15px; lg = 18px; }
+        code={`token color {
+  primary = #635bff
+  text = #1a1a2e
+  muted = #6b7280
+  surface = #ffffff
+  border = #e5e7eb
+}
+
+token space {
+  1 = 4px
+  2 = 8px
+  3 = 12px
+  4 = 16px
+}
+
+token radius {
+  md = 10px
+  full = 9999px
+}
+
+token font {
+  sm = 13px
+  md = 15px
+  lg = 18px
 }`}
       />
       <DocP>
         <fbt desc="Docs content — tut-theme: references">
           {
-            "Any `.arv` file can now reference these as `color.primary` or `space.4` — with no import. The `theme` option in your Vite config makes the theme visible to every `.arv` file in the project."
+            "Any `.arv` file can now reference these as `color.primary` or `space.4` — with no import. The `theme` option in your Vite config makes the tokens visible to every `.arv` file in the project."
           }
         </fbt>
       </DocP>
@@ -57,7 +70,7 @@ export function TutorialThemePage() {
           {"Import the theme once in your entry file so its CSS and tokens ship:"}
         </fbt>
       </DocP>
-      <DocCode label={"src/main.tsx"} code={`import "./theme.arv";`} />
+      <DocCode label={"src/main.tsx"} code={`import {} from "./theme.arv";`} />
       <DocH2>
         <fbt desc="Docs content — heading: try it">{"Try it"}</fbt>
       </DocH2>

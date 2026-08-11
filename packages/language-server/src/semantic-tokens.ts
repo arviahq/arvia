@@ -1,7 +1,8 @@
 import type { SemanticTokens, SemanticTokensLegend } from "vscode-languageserver";
-import type { ArviaFile, Span, StyleBody, StyleItem } from "@arviahq/compiler";
+import type { ArviaFile, ComponentBodyItem, Span, StyleBodyItem } from "@arviahq/compiler";
 import type { DocumentAnalysis } from "./documents.js";
-import { walkTokenEntries, walkUses, walkValues } from "./walk.js";
+import { refsInValue } from "./value-expr.js";
+import { walkComposes, walkTokenEntries, walkValues } from "./walk.js";
 
 /**
  * Semantic highlighting for what TextMate cannot resolve contextually:
@@ -14,9 +15,9 @@ export const semanticTokensLegend: SemanticTokensLegend = {
     "class", // component names
     "property", // slot names
     "enum", // variant names
-    "enumMember", // variant values
+    "enumMember", // variant arm names
     "variable", // token entries/refs, style names
-    "function", // recipes
+    "function", // composed style targets
     "namespace", // token group names
   ],
   tokenModifiers: ["declaration", "readonly"],
@@ -75,24 +76,35 @@ function collect(ast: ArviaFile): Tok[] {
     out.push({ span, type, mods });
   };
 
-  const slotBlocks = (items: (StyleItem | { kind: "slotblock" })[]) => {
-    for (const item of items as StyleBody["items"]) {
-      if (item.kind === "slotblock") {
-        push(item.nameSpan, PROPERTY);
-        slotBlocks(item.items);
-      } else if (item.kind === "state") {
+  const styleBody = (items: StyleBodyItem[]) => {
+    for (const item of items) {
+      if (item.kind === "nest") {
         for (const slot of item.slots) {
           push(slot.nameSpan, PROPERTY);
+          styleBody(slot.body);
         }
+        styleBody(item.body);
+      } else if (item.kind === "context") {
+        styleBody(item.body);
+      } else if (item.kind === "atrule" && item.body) {
+        styleBody(item.body.styleItems);
       }
     }
   };
-  const body = (b: StyleBody) => slotBlocks(b.items);
-
-  const settings = (entries: { variantSpan: Span; valueSpan: Span }[]) => {
-    for (const entry of entries) {
-      push(entry.variantSpan, ENUM);
-      push(entry.valueSpan, ENUM_MEMBER);
+  const componentBody = (items: ComponentBodyItem[]) => {
+    for (const item of items) {
+      if (item.kind === "slotblock") {
+        push(item.nameSpan, PROPERTY);
+        styleBody(item.body);
+      } else if (item.kind === "nest") {
+        for (const slot of item.slots) {
+          push(slot.nameSpan, PROPERTY);
+          styleBody(slot.body);
+        }
+        styleBody(item.body);
+      } else if (item.kind === "context") {
+        styleBody(item.body);
+      }
     }
   };
 
@@ -103,49 +115,44 @@ function collect(ast: ArviaFile): Tok[] {
         for (const item of top.items) {
           switch (item.kind) {
             case "base":
-              body(item.body);
+              componentBody(item.body);
               break;
-            case "slots":
-              for (const slot of item.slots) {
-                push(slot.nameSpan, PROPERTY, DECLARATION);
-                slotBlocks(slot.items);
+            case "slot":
+              push(item.nameSpan, PROPERTY, DECLARATION);
+              styleBody(item.body);
+              break;
+            case "slotblock":
+              push(item.nameSpan, PROPERTY);
+              styleBody(item.body);
+              break;
+            case "variant":
+              push(item.nameSpan, ENUM, DECLARATION);
+              for (const arm of item.arms) {
+                push(arm.nameSpan, ENUM_MEMBER, DECLARATION);
+                componentBody(arm.body);
               }
               break;
-            case "variants":
-              for (const variant of item.variants) {
-                push(variant.nameSpan, ENUM, DECLARATION);
-                for (const value of variant.values) {
-                  push(value.nameSpan, ENUM_MEMBER, DECLARATION);
-                  body(value.body);
-                }
-              }
-              break;
-            case "defaults":
-              settings(item.entries);
-              break;
-            case "compound":
-              settings(item.matchers);
-              for (const slot of item.slots) {
-                push(slot.nameSpan, PROPERTY);
-                slotBlocks(slot.items);
-              }
+            case "when":
+              componentBody(item.body);
               break;
             case "tokens":
-              for (const group of item.groups) push(group.nameSpan, NAMESPACE);
+              push(item.span, NAMESPACE);
               break;
           }
         }
         break;
-      case "styledecl":
+      case "style":
         push(top.nameSpan, VARIABLE, DECLARATION | READONLY);
-        slotBlocks(top.items);
+        styleBody(top.body);
         break;
-      case "recipe":
-        push(top.nameSpan, FUNCTION, DECLARATION);
-        slotBlocks(top.items);
+      case "token":
+        push(top.nameSpan, NAMESPACE, DECLARATION);
         break;
       case "theme":
-        for (const group of top.groups) push(group.nameSpan, NAMESPACE);
+        push(top.nameSpan, VARIABLE, DECLARATION | READONLY);
+        break;
+      case "keyframes":
+        push(top.nameSpan, FUNCTION, DECLARATION);
         break;
     }
   }
@@ -153,14 +160,11 @@ function collect(ast: ArviaFile): Tok[] {
   for (const { entry } of walkTokenEntries(ast)) {
     push(entry.nameSpan, VARIABLE, DECLARATION | READONLY);
   }
-  for (const use of walkUses(ast)) {
-    push(use.recipeSpan, FUNCTION);
+  for (const compose of walkComposes(ast)) {
+    push(compose.span, FUNCTION);
   }
   for (const { value } of walkValues(ast)) {
-    for (const word of value.words) {
-      if (word.kind !== "ref") continue;
-      push(word.span, VARIABLE, READONLY);
-    }
+    for (const ref of refsInValue(value)) push(ref.span, VARIABLE, READONLY);
   }
 
   return out;

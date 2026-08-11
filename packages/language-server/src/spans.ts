@@ -2,15 +2,15 @@ import type {
   ArviaFile,
   AtRule,
   AtRuleBody,
+  ComponentBodyItem,
   ComponentItem,
   Declaration,
   Span,
-  StyleBody,
-  StyleItem,
-  SlotBlock,
+  StyleBodyItem,
   TokenEntry,
-  TokenGroup,
+  ValueExpr,
 } from "@arviahq/compiler";
+import { refsInValue } from "./value-expr.js";
 
 /**
  * Visits every spanned node in nesting order (parents before children).
@@ -18,27 +18,18 @@ import type {
  * selection ranges use all spans.
  */
 export function visitSpans(ast: ArviaFile, visit: (span: Span, foldable: boolean) => void): void {
-  const value = (entry: TokenEntry) => {
-    visit(entry.span, false);
-    visit(entry.value.span, false);
-    for (const word of entry.value.words) visit(word.span, false);
+  const value = (v: ValueExpr) => {
+    visit(v.span, false);
+    for (const ref of refsInValue(v)) visit(ref.span, false);
   };
-  const tokenGroup = (group: TokenGroup) => {
-    visit(group.span, true);
-    for (const entry of group.entries) value(entry);
-    for (const override of group.overrides) {
-      visit(override.span, true);
-      for (const entry of override.entries) value(entry);
-    }
+  const tokenEntry = (entry: TokenEntry) => {
+    visit(entry.span, false);
+    value(entry.value);
+    for (const mv of entry.modeValues) value(mv.value);
   };
   const decl = (d: Declaration) => {
     visit(d.span, false);
-    visit(d.value.span, false);
-    for (const word of d.value.words) visit(word.span, false);
-  };
-  const slotBlock = (slot: SlotBlock) => {
-    visit(slot.span, true);
-    styleItems(slot.items);
+    value(d.value);
   };
   const atRuleBody = (b: AtRuleBody) => {
     for (const d of b.decls) decl(d);
@@ -47,30 +38,75 @@ export function visitSpans(ast: ArviaFile, visit: (span: Span, foldable: boolean
       atRuleBody(rule.body);
     }
     for (const nested of b.atRules) atRule(nested);
+    for (const item of b.items) {
+      if (item.kind === "component") componentDecl(item);
+      else {
+        visit(item.span, true);
+        styleBody(item.body);
+      }
+    }
+    styleBody(b.styleItems);
   };
   const atRule = (a: AtRule) => {
     visit(a.span, true);
     if (a.body) atRuleBody(a.body);
   };
-  const styleItems = (items: StyleItem[]) => {
+  const styleBody = (items: StyleBodyItem[]) => {
     for (const item of items) {
-      if (item.kind === "decl") {
-        decl(item);
-      } else if (item.kind === "use") {
-        visit(item.span, false);
-      } else if (item.kind === "atrule") {
-        atRule(item);
-      } else {
-        visit(item.span, true);
-        for (const d of item.items) decl(d);
-        for (const slot of item.slots) slotBlock(slot);
+      switch (item.kind) {
+        case "decl":
+          decl(item);
+          break;
+        case "nest":
+          visit(item.span, true);
+          styleBody(item.body);
+          for (const slot of item.slots) {
+            visit(slot.span, true);
+            styleBody(slot.body);
+          }
+          break;
+        case "context":
+          visit(item.span, true);
+          styleBody(item.body);
+          break;
+        case "atrule":
+          atRule(item);
+          break;
+        case "raw":
+          visit(item.span, false);
+          break;
       }
     }
   };
-  const body = (b: StyleBody) => {
-    for (const item of b.items) {
-      if (item.kind === "slotblock") slotBlock(item);
-      else styleItems([item]);
+  const componentBody = (items: ComponentBodyItem[]) => {
+    for (const item of items) {
+      switch (item.kind) {
+        case "decl":
+          decl(item);
+          break;
+        case "nest":
+          visit(item.span, true);
+          styleBody(item.body);
+          for (const slot of item.slots) {
+            visit(slot.span, true);
+            styleBody(slot.body);
+          }
+          break;
+        case "context":
+          visit(item.span, true);
+          styleBody(item.body);
+          break;
+        case "slotblock":
+          visit(item.span, true);
+          styleBody(item.body);
+          break;
+        case "atrule":
+          atRule(item);
+          break;
+        case "raw":
+          visit(item.span, false);
+          break;
+      }
     }
   };
   const componentItem = (item: ComponentItem) => {
@@ -78,74 +114,103 @@ export function visitSpans(ast: ArviaFile, visit: (span: Span, foldable: boolean
       case "decl":
         decl(item);
         break;
-      case "use":
+      case "nest":
+        visit(item.span, true);
+        styleBody(item.body);
+        for (const slot of item.slots) {
+          visit(slot.span, true);
+          styleBody(slot.body);
+        }
+        break;
+      case "context":
+        visit(item.span, true);
+        styleBody(item.body);
+        break;
+      case "slotblock":
+        visit(item.span, true);
+        styleBody(item.body);
+        break;
+      case "atrule":
+        atRule(item);
+        break;
+      case "raw":
         visit(item.span, false);
         break;
       case "base":
         visit(item.span, true);
-        body(item.body);
+        componentBody(item.body);
         break;
-      case "slots":
+      case "slot":
         visit(item.span, true);
-        for (const slot of item.slots) {
-          visit(slot.span, true);
-          styleItems(slot.items);
+        styleBody(item.body);
+        break;
+      case "variant":
+        visit(item.span, true);
+        for (const arm of item.arms) {
+          visit(arm.span, true);
+          componentBody(arm.body);
         }
         break;
-      case "variants":
+      case "when":
         visit(item.span, true);
-        for (const variant of item.variants) {
-          visit(variant.span, true);
-          for (const v of variant.values) {
-            visit(v.span, true);
-            body(v.body);
-          }
-        }
-        break;
-      case "defaults":
-        visit(item.span, true);
-        for (const entry of item.entries) visit(entry.span, false);
-        break;
-      case "atrule":
-        atRule(item);
-        break;
-      case "compound":
-        visit(item.span, true);
-        for (const matcher of item.matchers) visit(matcher.span, false);
-        for (const slot of item.slots) slotBlock(slot);
+        componentBody(item.body);
         break;
       case "tokens":
         visit(item.span, true);
-        for (const group of item.groups) tokenGroup(group);
+        for (const entry of item.entries) tokenEntry(entry);
         break;
     }
   };
 
+  const componentDecl = (item: Extract<ArviaFile["items"][number], { kind: "component" }>) => {
+    visit(item.span, true);
+    for (const ci of item.items) componentItem(ci);
+  };
+
   for (const item of ast.items) {
     switch (item.kind) {
+      case "token":
+        visit(item.span, true);
+        for (const entry of item.entries) tokenEntry(entry);
+        break;
       case "theme":
         visit(item.span, true);
-        for (const group of item.groups) tokenGroup(group);
+        for (const entry of item.entries) {
+          visit(entry.span, false);
+          value(entry.value);
+        }
+        break;
+      case "var":
+        visit(item.span, false);
+        if (item.fallback) value(item.fallback);
+        break;
+      case "contract":
+        visit(item.span, true);
+        for (const slot of item.slots) visit(slot.span, false);
         break;
       case "global":
         visit(item.span, true);
-        for (const rule of item.rules) {
-          visit(rule.span, true);
-          for (const d of rule.decls) decl(d);
-        }
-        for (const a of item.atRules) atRule(a);
+        styleBody(item.body);
         break;
       case "atrule":
         atRule(item);
         break;
-      case "recipe":
-      case "styledecl":
+      case "style":
         visit(item.span, true);
-        styleItems(item.items);
+        styleBody(item.body);
         break;
       case "component":
+        componentDecl(item);
+        break;
+      case "keyframes":
         visit(item.span, true);
-        for (const ci of item.items) componentItem(ci);
+        for (const step of item.steps) {
+          visit(step.span, true);
+          for (const d of step.decls) decl(d);
+        }
+        break;
+      case "import":
+        visit(item.span, false);
         break;
     }
   }

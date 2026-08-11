@@ -22,6 +22,10 @@ function fileIR(partial: Partial<FileIR>): FileIR {
     styles: [],
     themeVars: [],
     themeModes: null,
+    themes: [],
+    vars: [],
+    keyframes: [],
+    layer: null,
     ...partial,
   };
 }

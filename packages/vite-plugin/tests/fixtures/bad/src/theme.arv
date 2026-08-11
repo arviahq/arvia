@@ -1,5 +1,3 @@
-theme {
-  color {
-    primary = #635bff;
-  }
+token color {
+  primary = #635bff
 }

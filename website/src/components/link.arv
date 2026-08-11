@@ -1,38 +1,31 @@
 component Link {
-  base {
-    color: color.text;
-    text-decoration: none;
-    transition: color 120ms ease;
-    use FocusRing;
+  base composes FocusRing {
+    color: color.text
+    text-decoration: none
+    transition: color 120ms ease
 
     &:hover {
-      color: color.accent;
+      color: color.accent
     }
   }
 
-  variants {
-    tone {
-      default {}
-      muted {
-        color: color.muted;
-        &:hover { color: color.text; }
-      }
-      accent {
-        color: color.accent;
-        &:hover { color: color.accentMuted; }
-      }
+  variant tone: default {
+    default {}
+    muted {
+      color: color.muted
+      &:hover { color: color.text }
     }
-    active {
-      no {}
-      yes {
-        color: color.accent;
-        font-weight: 500;
-      }
+    accent {
+      color: color.accent
+      &:hover { color: color.accentMuted }
     }
   }
 
-  defaults {
-    tone: default;
-    active: no;
+  variant active: no {
+    no {}
+    yes {
+      color: color.accent
+      font-weight: 500
+    }
   }
 }

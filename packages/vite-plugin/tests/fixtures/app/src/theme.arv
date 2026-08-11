@@ -1,21 +1,18 @@
-theme {
-  color {
-    primary = #635bff;
-    danger = #e5484d;
-  }
-  space {
-    2 = 8px;
-    4 = 16px;
-  }
+token color {
+  primary = #635bff
+  danger = #e5484d
 }
 
-global {
-  * {
-    box-sizing: border-box;
-  }
+token space {
+  2 = 8px
+  4 = 16px
 }
 
-recipe Surface {
-  border: 1px solid #e5e5e5;
-  background: white;
+global "*" {
+  box-sizing: border-box
+}
+
+style Surface {
+  border: 1px solid #e5e5e5
+  background: white
 }

@@ -1,59 +1,48 @@
 // Avatar: image + fallback slots.
+import { color, radius, font } from "../theme.arv"
 
 component Avatar {
   base {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: radius.full;
-    background: color.border;
-    color: color.text;
-    font-weight: 600;
-    overflow: hidden;
-    flex-shrink: 0;
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border-radius: radius.full
+    background: color.border
+    color: color.text
+    font-weight: 600
+    overflow: hidden
+    flex-shrink: 0
 
     image {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      width: 100%
+      height: 100%
+      object-fit: cover
     }
 
     fallback {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 100%;
+      display: flex
+      align-items: center
+      justify-content: center
+      width: 100%
+      height: 100%
     }
   }
 
-  slots {
-    root;
-    image;
-    fallback;
-  }
-
-  variants {
-    size {
-      sm {
-        width: 32px;
-        height: 32px;
-        font-size: font.sm;
-      }
-      md {
-        width: 40px;
-        height: 40px;
-        font-size: font.md;
-      }
-      lg {
-        width: 56px;
-        height: 56px;
-        font-size: font.lg;
-      }
+  variant size: md {
+    sm {
+      width: 32px
+      height: 32px
+      font-size: font.sm
     }
-  }
-
-  defaults {
-    size: md;
+    md {
+      width: 40px
+      height: 40px
+      font-size: font.md
+    }
+    lg {
+      width: 56px
+      height: 56px
+      font-size: font.lg
+    }
   }
 }

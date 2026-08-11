@@ -17,19 +17,17 @@ export const cssMeta: DocPageMeta = {
       {"Raw CSS at-rules pass straight through; token refs in conditions inline to their value."}
     </fbt>
   ),
-  nav: { section: "language", order: 10.5 },
+  nav: { section: "language", order: 12.5 },
   searchText:
-    'Arvia is CSS-first. A declaration value is raw CSS — token refs like color.primary are substituted, everything else passes through. Any at-rule (@keyframes, @media, @container, @supports, @layer, @font-face) can be nested anywhere a declaration goes: base, a slot, a variant value, a recipe, a style, global, or the top level. Inside a component the at-rule\'s bare declarations are scoped to the owning slot class; in global and at the top level it is emitted as authored. @keyframes is pure pass-through with literal (un-hashed) names. There is no range sugar — write full CSS conditions. Token refs inside a @media/@container prelude inline to their literal value, so breakpoints stay centralized: @media (min-width: breakpoint.md) compiles to @media (min-width: 768px); @container (inline-size < container-size.wide) → (inline-size < 480px). Any other media/container feature works too — max-height, orientation, aspect-ratio. Example: base { padding: 4px; @media (min-width: breakpoint.md) { padding: 16px; } }. Statement at-rules — @import "reset.css";, @charset, @namespace, @layer reset, base; — pass through verbatim and are hoisted to the top of the output, before :root. Descriptor at-rules like @font-face, @property and @page emit verbatim; write them at the top level or in global, though nesting in a component now also emits correctly. @layer (and any at-rule) can wrap whole components or styles: @layer base { component Button { … } } compiles Button and wraps its CSS in the layer, with its JS/types export unchanged. Constructs may only be nested in top-level/global at-rules, else ARV129.',
+    'Arvia is CSS-first. A declaration value is raw CSS — token refs like color.primary are substituted, everything else passes through. Any at-rule (@keyframes, @media, @container, @supports, @layer, @font-face) can be nested anywhere a declaration goes: base, a slot, a variant value, a style, global, or the top level. Inside a component the at-rule\'s bare declarations are scoped to the owning slot class; in global and at the top level it is emitted as authored. @keyframes is pure pass-through with literal (un-hashed) names. There is no range sugar — write full CSS conditions. Token refs inside a @media/@container prelude inline to their literal value, so breakpoints stay centralized: @media (min-width: breakpoint.md) compiles to @media (min-width: 768px); @container (inline-size < container-size.wide) → (inline-size < 480px). Any other media/container feature works too — max-height, orientation, aspect-ratio. Example: base { padding: 4px; @media (min-width: breakpoint.md) { padding: 16px; } }. Statement at-rules — @import "reset.css";, @charset, @namespace, @layer reset, base; — pass through verbatim and are hoisted to the top of the output, before :root. Descriptor at-rules like @font-face, @property and @page emit verbatim; write them at the top level or in global, though nesting in a component now also emits correctly. @layer (and any at-rule) can wrap whole components or styles: @layer base { component Button { … } } compiles Button and wraps its CSS in the layer, with its JS/types export unchanged. Constructs may only be nested in top-level/global at-rules — a component/style declared inside another component or style is a parse error (ARV010).',
 };
 
-const MEDIA_CARD_SOURCE = `theme {
-  space { 3 = 12px; 4 = 16px; 5 = 24px; }
-  radius { lg = 14px; }
-  color { surface = #ffffff; border = #e4e4e7; text = #18181b; }
-  breakpoint { lg = 1024px; }
-  container-size { wide = 480px; }
-  duration { normal = 200ms; }
-}
+const MEDIA_CARD_SOURCE = `token space { 3 = 12px; 4 = 16px; 5 = 24px; }
+token radius { lg = 14px; }
+token color { surface = #ffffff; border = #e4e4e7; text = #18181b; }
+token breakpoint { lg = 1024px; }
+token container-size { wide = 480px; }
+token duration { normal = 200ms; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -159,7 +157,7 @@ component Spinner {
       <DocP>
         <fbt desc="Docs content — css: at-rule wrapping">
           {
-            "`@layer` — and any at-rule — can wrap a whole `component` or `style`. Arvia compiles the construct and wraps its generated CSS in the at-rule chain; the JS/types export is unchanged. Constructs may only be nested in top-level or `global` at-rules (a `component`/`style` inside another component, recipe or style is ARV129)."
+            "`@layer` — and any at-rule — can wrap a whole `component` or `style`. Arvia compiles the construct and wraps its generated CSS in the at-rule chain; the JS/types export is unchanged. Constructs may only be nested in top-level or `global` at-rules — a `component`/`style` declared inside another component or style is a parse error."
           }
         </fbt>
       </DocP>
@@ -185,10 +183,8 @@ component Spinner {
       </DocP>
       <DocCode
         label={"src/theme.arv"}
-        code={`theme {
-  breakpoint { md = 768px; lg = 1024px; }
-  container-size { wide = 480px; }
-}`}
+        code={`token breakpoint { md = 768px; lg = 1024px; }
+token container-size { wide = 480px; }`}
       />
       <DocCode
         label={"button.arv"}
@@ -228,14 +224,14 @@ component Spinner {
         <DocLi>
           <fbt desc="Docs list — declarations">
             {
-              "Declarations and custom properties — in `base`, slots, variant values, [recipes](/docs/recipes), [styles](/docs/styles), `global` rules, and inside any at-rule."
+              "Declarations and custom properties — in `base`, slots, variant values, [styles](/docs/styles), `global` rules, and inside any at-rule."
             }
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — states">
             {
-              "States & nested selectors (`&:hover`, `& .child`) — in `base`, variant values, recipes, styles and slots. See [States](/docs/states)."
+              "States & nested selectors (`&:hover`, `& .child`) — in `base`, variant values, styles and slots. See [States](/docs/states)."
             }
           </fbt>
         </DocLi>
@@ -247,7 +243,7 @@ component Spinner {
         <DocLi>
           <fbt desc="Docs list — at-rules">
             {
-              "At-rules (`@media`, `@keyframes`, `@supports`, …) — at the top level, in `global`, `base`, slots, variant values, recipes, styles, and nested in other at-rules."
+              "At-rules (`@media`, `@keyframes`, `@supports`, …) — at the top level, in `global`, `base`, slots, variant values, styles, and nested in other at-rules."
             }
           </fbt>
         </DocLi>

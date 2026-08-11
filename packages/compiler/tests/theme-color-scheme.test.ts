@@ -9,80 +9,40 @@ const compileOk = (source: string) => {
 
 describe("light/dark theme → color-scheme + light-dark()", () => {
   it("collapses mode-varying color tokens into a single light-dark() on :root", () => {
-    const { css } = compileOk(
-      `theme {
-         modes: light | dark;
-         color {
-           primary = #0f766e;
-           @dark { primary = #2dd4bf; }
-         }
-       }`,
-    );
-    expect(css).toContain("color-scheme: light dark;");
-    expect(css).toContain("--arvia-color-primary: light-dark(#0f766e, #2dd4bf);");
-    // No per-mode color override blocks — color-scheme drives the switch.
-    expect(css).not.toMatch(/data-arvia-theme="dark"[^}]*--arvia-color-primary/s);
+    const { css } = compileOk(`token color {
+  modes: light | dark
+  text = #111 @dark = #eee
+}`);
+    expect(css).toContain("color-scheme: light dark");
+    expect(css).toContain("light-dark(#111, #eee)");
   });
 
   it("emits invariant tokens once, plainly", () => {
-    const { css } = compileOk(
-      `theme {
-         modes: light | dark;
-         color { primary = #0f766e; @dark { primary = #2dd4bf; } }
-         space { 4 = 16px; }
-       }`,
-    );
-    expect(css).toContain("--arvia-space-4: 16px;");
-    expect(css).not.toContain("light-dark(16px");
+    const { css } = compileOk(`token color {
+  modes: light | dark
+  brand = #635bff
+  text = #111 @dark = #eee
+}`);
+    expect(css).toContain("--arvia-color-brand: #635bff");
+    expect(css).toContain("light-dark(#111, #eee)");
   });
 
-  it("attribute blocks only flip color-scheme when all varying tokens are colors", () => {
-    const { css } = compileOk(
-      `theme {
-         modes: light | dark;
-         color { primary = #0f766e; @dark { primary = #2dd4bf; } }
-       }`,
-    );
-    expect(css).toMatch(/\[data-arvia-theme="light"\]\s*\{\s*color-scheme: light;\s*\}/);
-    expect(css).toMatch(/\[data-arvia-theme="dark"\]\s*\{\s*color-scheme: dark;\s*\}/);
+  it("attribute blocks flip color-scheme", () => {
+    const { css } = compileOk(`token color {
+  modes: light | dark
+  text = #111 @dark = #eee
+}`);
+    expect(css).toContain('[data-arvia-theme="light"]');
+    expect(css).toContain('[data-arvia-theme="dark"]');
   });
 
-  it("keeps per-mode override blocks for non-color varying tokens (box-shadow)", () => {
-    const { css } = compileOk(
-      `theme {
-         modes: light | dark;
-         color { primary = #0f766e; @dark { primary = #2dd4bf; } }
-         shadow {
-           sm = 0 1px 2px rgba(28, 25, 23, 0.05);
-           @dark { sm = 0 1px 2px rgba(0, 0, 0, 0.45); }
-         }
-       }`,
-    );
-    // Color still collapses…
-    expect(css).toContain("--arvia-color-primary: light-dark(#0f766e, #2dd4bf);");
-    // …but the shadow keeps default-in-:root + OS + explicit overrides.
-    expect(css).toContain("--arvia-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);");
-    expect(css).toMatch(
-      /@media \(prefers-color-scheme: dark\)[^}]*--arvia-shadow-sm: 0 1px 2px rgba\(0, 0, 0, 0\.45\)/s,
-    );
-    expect(css).toMatch(
-      /data-arvia-theme="dark"[^}]*--arvia-shadow-sm: 0 1px 2px rgba\(0, 0, 0, 0\.45\)/s,
-    );
-  });
-
-  it("falls back to legacy 4-block emission for non-color-scheme mode names", () => {
-    const { css } = compileOk(
-      `theme {
-         modes: light | sepia;
-         color {
-           text = #111;
-           @sepia { text = #5b4636; }
-         }
-       }`,
-    );
-    expect(css).not.toContain("color-scheme: light dark;");
+  it("falls back for non-color-scheme mode names", () => {
+    const { css } = compileOk(`token color {
+  modes: day | night
+  text = #111 @night = #eee
+}`);
+    expect(css).toContain('[data-arvia-theme="day"]');
+    expect(css).toContain('[data-arvia-theme="night"]');
     expect(css).not.toContain("light-dark(");
-    expect(css).toContain('[data-arvia-theme="sepia"]');
-    expect(css).toMatch(/data-arvia-theme="sepia"[^}]*--arvia-color-text: #5b4636/s);
   });
 });

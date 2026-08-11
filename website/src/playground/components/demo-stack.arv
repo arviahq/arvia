@@ -1,40 +1,31 @@
 component DemoStack {
   base {
-    display: flex;
+    display: flex
   }
 
-  variants {
-    direction {
-      row { flex-direction: row; }
-      column { flex-direction: column; }
-    }
-
-    gap {
-      1 { gap: space.1; }
-      2 { gap: space.2; }
-      3 { gap: space.3; }
-      4 { gap: space.4; }
-      5 { gap: space.5; }
-      6 { gap: space.6; }
-    }
-
-    align {
-      start { align-items: flex-start; }
-      center { align-items: center; }
-      end { align-items: flex-end; }
-      stretch { align-items: stretch; }
-    }
-
-    wrap {
-      yes { flex-wrap: wrap; }
-      no { flex-wrap: nowrap; }
-    }
+  variant direction: column {
+    row { flex-direction: row }
+    column { flex-direction: column }
   }
 
-  defaults {
-    direction: column;
-    gap: 3;
-    align: stretch;
-    wrap: no;
+  variant gap: 3 {
+    1 { gap: space.1 }
+    2 { gap: space.2 }
+    3 { gap: space.3 }
+    4 { gap: space.4 }
+    5 { gap: space.5 }
+    6 { gap: space.6 }
+  }
+
+  variant align: stretch {
+    start { align-items: flex-start }
+    center { align-items: center }
+    end { align-items: flex-end }
+    stretch { align-items: stretch }
+  }
+
+  variant wrap: no {
+    yes { flex-wrap: wrap }
+    no { flex-wrap: nowrap }
   }
 }

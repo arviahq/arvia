@@ -26,67 +26,50 @@ function apply(source: string, edits: TextEdit[]): string {
   return out;
 }
 
-describe("code actions: did-you-mean quick fixes", () => {
-  it("fixes a token typo end to end", () => {
-    const source =
-      "theme { color { primary = #635bff; } }\ncomponent X { base { background: color.primry; } }";
-    const analysis = analysisOf(source);
-    const published = toLspDiagnostics(analysis);
-    const actions = getCodeActions(analysis, { diagnostics: published }, URI);
-    expect(actions).toHaveLength(1);
-    expect(actions[0]!.title).toBe("Change to 'color.primary'");
-    expect(actions[0]!.isPreferred).toBe(true);
-    const fixed = apply(source, actions[0]!.edit!.changes![URI]!);
-    expect(fixed).toContain("background: color.primary;");
-  });
-
-  it("recovers the fix when the client drops diagnostic data", () => {
-    const source =
-      "theme { color { primary = #635bff; } }\ncomponent X { base { background: color.primry; } }";
-    const analysis = analysisOf(source);
-    const stripped = toLspDiagnostics(analysis).map((d) => ({ ...d, data: undefined }));
-    const actions = getCodeActions(analysis, { diagnostics: stripped }, URI);
-    expect(actions).toHaveLength(1);
-    expect(actions[0]!.title).toBe("Change to 'color.primary'");
-  });
-
+describe("code actions: compiler diagnostics", () => {
   it("offers nothing for diagnostics without fixes", () => {
     const source = "component X {} component X {}"; // ARV110, no suggestion
     const analysis = analysisOf(source);
     const actions = getCodeActions(analysis, { diagnostics: toLspDiagnostics(analysis) }, URI);
     expect(actions).toHaveLength(0);
   });
+
+  it("offers nothing for an unresolved token ref (no compiler fix attached)", () => {
+    const source = `token color {\n  primary = #111\n}\ncomponent X { base { background: color.primry } }`;
+    const analysis = analysisOf(source);
+    const actions = getCodeActions(analysis, { diagnostics: toLspDiagnostics(analysis) }, URI);
+    expect(actions).toHaveLength(0);
+  });
 });
 
-describe("lints: missing defaults", () => {
-  it("publishes a hint and inserts a defaults block with first values", () => {
+describe("lints: missing default", () => {
+  it("publishes a hint and inserts an inline default", () => {
     const source = `component X {
-  variants {
-    tone { primary {} ghost {} }
-    size { sm {} md {} }
+  variant tone {
+    primary {}
+    ghost {}
   }
 }`;
     const analysis = analysisOf(source);
     const lints = lintDiagnostics(analysis);
-    const missing = lints.filter((l) => l.code === "missing-defaults");
+    const missing = lints.filter((l) => l.code === "missing-default");
     expect(missing).toHaveLength(1);
 
     const actions = actionsFor(source, missing);
     expect(actions).toHaveLength(1);
     expect(actions[0]!.isPreferred).toBe(false);
     const fixed = apply(source, actions[0]!.edit!.changes![URI]!);
-    expect(fixed).toContain("defaults { tone: primary; size: sm; }");
-    // Inserted after the variants block, inside the component.
+    expect(fixed).toContain("variant tone: primary {");
     expect(analysisOf(fixed).diagnostics).toEqual([]);
   });
 
-  it("does not fire when defaults exist or the file has errors", () => {
-    const withDefaults = analysisOf(
-      "component X { variants { tone { a {} } } defaults { tone: a; } }",
-    );
-    expect(lintDiagnostics(withDefaults)).toHaveLength(0);
+  it("does not fire when a default exists or the file has errors", () => {
+    const withDefault = analysisOf("component X { variant tone: a { a {} } }");
+    expect(lintDiagnostics(withDefault)).toHaveLength(0);
 
-    const broken = analysisOf("component X { variants { tone { a {} } } use NoSuchRecipe; }");
+    const broken = analysisOf(
+      "component X { variant tone { a {} } base { color: nosuch.token } }",
+    );
     expect(broken.diagnostics.some((d) => d.severity === "error")).toBe(true);
     expect(lintDiagnostics(broken)).toHaveLength(0);
   });
@@ -95,10 +78,8 @@ describe("lints: missing defaults", () => {
 describe("lints: unused slot", () => {
   it("flags an empty, unreferenced slot and removes it", () => {
     const source = `component X {
-  slots {
-    icon { color: red; }
-    ghost;
-  }
+  slot icon { color: red }
+  slot ghost {}
 }`;
     const analysis = analysisOf(source);
     const unused = lintDiagnostics(analysis).filter((l) => l.code === "unused-slot");
@@ -114,27 +95,16 @@ describe("lints: unused slot", () => {
   });
 
   it("keeps slots that are styled or referenced", () => {
-    const styled = analysisOf("component X { slots { icon { color: red; } } }");
+    const styled = analysisOf("component X { slot icon { color: red } }");
     expect(lintDiagnostics(styled)).toHaveLength(0);
 
     const referenced = analysisOf(`component X {
-  slots { icon; }
-  base { &:hover { icon { color: red; } } }
+  slot icon {}
+  base { &:hover { icon { color: red } } }
 }`);
     expect(lintDiagnostics(referenced)).toHaveLength(0);
 
-    const root = analysisOf("component X { slots { root; } }");
+    const root = analysisOf("component X { slot root {} }");
     expect(lintDiagnostics(root)).toHaveLength(0);
-  });
-
-  it("removes the whole slots block when removing the only slot", () => {
-    const source = "component X {\n  slots { ghost; }\n  base { color: red; }\n}";
-    const analysis = analysisOf(source);
-    const unused = lintDiagnostics(analysis).filter((l) => l.code === "unused-slot");
-    expect(unused).toHaveLength(1);
-    const actions = actionsFor(source, unused);
-    const fixed = apply(source, actions[0]!.edit!.changes![URI]!);
-    expect(fixed).not.toContain("slots");
-    expect(analysisOf(fixed).diagnostics).toEqual([]);
   });
 });

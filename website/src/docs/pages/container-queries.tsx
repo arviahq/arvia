@@ -13,9 +13,9 @@ export const container_queriesMeta: DocPageMeta = {
       {"Nest raw @container; container-size tokens inline to their value."}
     </fbt>
   ),
-  nav: { section: "language", order: 12 },
+  nav: { section: "language", order: 16 },
   searchText:
-    "Container queries adapt a component to its own width, not the viewport's. Write a raw @container at-rule nested in base — set container-type: inline-size on the element yourself first. Define container tokens in the theme: container-size { wide = 480px; }. component Card { base { container-type: inline-size; flex-direction: column; @container (min-width: container-size.wide) { flex-direction: row; } } } The @container prelude is plain CSS, just like @media; the only thing inlined is container-size.X references, measured in inline-size: (min-width: container-size.wide) becomes @container (min-width: 480px), (inline-size < container-size.wide) becomes (inline-size < 480px), and (container-size.narrow <= inline-size < container-size.wide) is a half-open band. A prelude with no token refs passes through verbatim. An unknown container-size ref surfaces as ARV101. Related: Responsive, At-rules.",
+    "Container queries adapt a component to its own width, not the viewport's. Write a raw @container at-rule nested in base — set container-type: inline-size on the element yourself first. Define container tokens: token container-size { wide = 480px; }. component Card { base { container-type: inline-size; flex-direction: column; @container (min-width: container-size.wide) { flex-direction: row; } } } The @container prelude is plain CSS, just like @media; the only thing inlined is container-size.X references, measured in inline-size: (min-width: container-size.wide) becomes @container (min-width: 480px), (inline-size < container-size.wide) becomes (inline-size < 480px), and (container-size.narrow <= inline-size < container-size.wide) is a half-open band. A prelude with no token refs passes through verbatim. An unknown container-size ref surfaces as ARV240. Related: Responsive, At-rules.",
 };
 
 export function ContainerQueriesPage() {
@@ -30,9 +30,7 @@ export function ContainerQueriesPage() {
       </DocP>
       <DocCode
         label={"src/theme.arv"}
-        code={`theme {
-  container-size { wide = 480px; }
-}`}
+        code={`token container-size { wide = 480px; }`}
       />
       <DocCode
         label={"card.arv"}

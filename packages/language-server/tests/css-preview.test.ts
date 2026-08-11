@@ -4,23 +4,20 @@ import { nullThemeHost } from "../src/theme-host.js";
 import { analysisOf, at } from "./helpers.js";
 
 const SOURCE = `component Button {
-  slots { icon; }
+  slot icon {}
   base {
-    color: red;
-    icon { display: flex; }
+    color: red
+    icon { display: flex }
   }
-  variants {
-    tone {
-      primary { background: blue; }
-      danger { background: crimson; icon { fill: white; } }
-    }
+  variant tone: primary {
+    primary { background: blue }
+    danger { background: crimson; icon { fill: white } }
   }
-  defaults { tone: primary; }
 }
 
-style Truncate { overflow: hidden; }
+style Truncate { overflow: hidden }
 
-@keyframes spin { from { opacity: 0; } }`;
+keyframes spin { from { opacity: 0 } }`;
 
 const hoverText = (source: string, needle: string, occurrence = 1): string => {
   const hover = getHover(analysisOf(source), at(source, needle, occurrence), nullThemeHost);
@@ -37,7 +34,7 @@ describe("compiled-CSS hover preview", () => {
     expect(text).toContain("background: blue;");
   });
 
-  it("variant value shows only that value's rules", () => {
+  it("variant arm shows only that arm's rules", () => {
     const text = hoverText(SOURCE, "danger");
     expect(text).toContain("background: crimson;");
     expect(text).toContain("fill: white;");
@@ -59,8 +56,8 @@ describe("compiled-CSS hover preview", () => {
   it("includes at-rules scoped to the component in its preview", () => {
     const source = `component Card {
   base {
-    color: black;
-    @media (min-width: 768px) { color: white; }
+    color: black
+    @media (min-width: 768px) { color: white }
   }
 }`;
     const text = hoverText(source, "Card");
@@ -76,7 +73,7 @@ describe("compiled-CSS hover preview", () => {
   });
 
   it("skips previews when the file has errors (summary hover remains)", () => {
-    const broken = "component X { use NoSuchRecipe; }";
+    const broken = "component X { base composes NoSuchStyle {} }";
     const text = hoverText(broken, "X");
     expect(text).toContain("component X");
     expect(text).not.toContain("```css");

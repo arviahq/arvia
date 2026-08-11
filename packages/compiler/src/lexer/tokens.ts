@@ -1,17 +1,34 @@
 import type { Span } from "../diagnostics.js";
 
 export type TokenKind =
-  | "ident" // letter/_ start, may contain digits, _ and -
-  | "number" // digit start, may contain letters (e.g. theme names: 4, 2xl)
+  | "ident"
+  | "number"
+  | "string"
   | "lbrace"
   | "rbrace"
+  | "lparen"
+  | "rparen"
+  | "lbracket"
+  | "rbracket"
   | "semicolon"
   | "colon"
-  | "equals"
+  | "comma"
+  | "dot"
+  | "eq"
+  | "eqeq"
+  | "andand"
   | "amp"
   | "at"
   | "pipe"
-  | "raw" // raw value / raw selector text
+  | "plus"
+  | "minus"
+  | "star"
+  | "slash"
+  | "lt"
+  | "gt"
+  | "dollar"
+  | "arrow" // → used in oklch-scale
+  | "raw" // opaque value / selector / prelude text
   | "eof";
 
 export interface Token {

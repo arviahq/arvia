@@ -1,5 +1,4 @@
 import { DocArticle } from "../../components/docs/DocArticle";
-import { DocH2 } from "../../components/docs/DocH2";
 import { DocP } from "../../components/docs/DocP";
 import { DocCallout } from "../../components/docs/DocCallout";
 import { DocCode } from "../../components/docs/DocCode";
@@ -7,64 +6,65 @@ import type { DocPageMeta } from "../registry";
 
 export const recipesMeta: DocPageMeta = {
   slug: "recipes",
-  title: <fbt desc="Docs page title — Recipes">{"Recipes & use"}</fbt>,
+  title: <fbt desc="Docs page title — Recipes (removed)">{"Recipes & use (removed)"}</fbt>,
   description: (
-    <fbt desc="Docs page description — Reusable style fragments.">
-      {"Reusable style fragments you pull in with use."}
+    <fbt desc="Docs page description — Removed in v2.">
+      {"recipe and use don't exist in v2 — use style + composes instead."}
     </fbt>
   ),
-  nav: { section: "language", order: 3 },
+  nav: { section: "migrate", order: 4 },
   searchText:
-    "A recipe is a named style fragment — declarations and states — that other rules pull in with use. It generates no CSS on its own. recipe FocusRing { outline: none; &:focus-visible { outline: 2px solid color.primary; outline-offset: 2px; } } component Button { base { background: color.primary; use FocusRing; } } use FocusRing flattens the recipe into the base block. Recipes can use other recipes. Define them in your theme file to share across the project, or in any .arv file for local reuse. Recipes have no variants or slots — for that, use a component. Related: Styles, Components.",
+    "recipe NAME { } and use NAME; do not exist in the v2 grammar — writing them is a hard parse error, not a deprecation warning. Use style NAME { } and a composes clause on the header instead. recipe FocusRing { outline: none; } / use FocusRing; becomes style focusRing { outline: none; } and style button composes focusRing { }. composes inlines the composed style's declarations into the composing style's single compiled class at compile time — it is a real, separately importable, separately reusable construct rather than a macro. Related: Styles, Composition, Coming from Arvia 0.x.",
 };
 
 export function RecipesPage() {
   return (
     <DocArticle meta={recipesMeta}>
-      <DocP>
-        <fbt desc="Docs content — recipes: what">
+      <DocCallout tone="warning">
+        <fbt desc="Docs note — recipes: removed">
           {
-            "A `recipe` is a named style fragment — declarations and states — that other rules pull in with `use`. It generates no CSS on its own:"
+            "`recipe` and `use` don't exist in v2 — writing them is a hard parse error, not a deprecation warning. Use [`style`](/docs/styles) with a `composes` clause on the header instead."
           }
         </fbt>
+      </DocCallout>
+      <DocP>
+        <fbt desc="Docs content — recipes: mapping">{"0.x's `recipe` + `use` map onto v2's `style` + `composes`:"}</fbt>
       </DocP>
       <DocCode
-        label={"src/theme.arv"}
+        label={"0.x"}
         code={`recipe FocusRing {
   outline: none;
-  &:focus-visible {
-    outline: 2px solid color.primary;
-    outline-offset: 2px;
-  }
-}`}
-      />
-      <DocP>
-        <fbt desc="Docs content — recipes: use">
-          {"`use FocusRing` flattens the recipe's styles into the block that uses it:"}
-        </fbt>
-      </DocP>
-      <DocCode
-        label={"button.arv"}
-        code={`component Button {
+}
+
+component Button {
   base {
     background: color.primary;
     use FocusRing;
   }
 }`}
       />
-      <DocCallout tone="info">
-        <fbt desc="Docs note — recipes: scope">
+      <DocCode
+        label={"v2"}
+        code={`style focusRing {
+  outline: none
+}
+
+component Button {
+  base composes focusRing {
+    background: color.primary
+  }
+}`}
+      />
+      <DocP>
+        <fbt desc="Docs content — recipes: composes note">
           {
-            "Recipes can `use` other recipes. Define them in your theme file to share project-wide, or in any `.arv` file for local reuse. They have no variants or slots — reach for a [component](/docs/components) when you need those."
+            "`composes` splices the composed style's declarations into the composing side's single compiled class at compile time, so it behaves like `use`'s flattening in spirit — but `focusRing` here is a real, standalone, independently importable `style`, not a macro that only exists inline."
           }
         </fbt>
-      </DocCallout>
-      <DocH2>
-        <fbt desc="Docs content — heading: related">{"Related"}</fbt>
-      </DocH2>
+      </DocP>
       <DocP>
         <fbt desc="Docs content — recipes: related">
-          {"[Styles](/docs/styles) · [Components](/docs/components)."}
+          {"[Styles](/docs/styles) · [Composition](/docs/composition) · [Coming from Arvia 0.x](/docs/from-arvia-0)."}
         </fbt>
       </DocP>
     </DocArticle>

@@ -1,11 +1,12 @@
 // Divider: horizontal rule atom.
+import { color, space } from "../theme.arv"
 
 component Divider {
   base {
-    display: block;
-    height: 1px;
-    border: none;
-    background: color.border;
-    margin: space.4 0;
+    display: block
+    height: 1px
+    border: none
+    background: color.border
+    margin: space.4 0
   }
 }

@@ -1,56 +1,44 @@
 // Stat: value + label metric display.
+import { color, space, font } from "../theme.arv"
 
 component Stat {
   base {
-    display: flex;
-    flex-direction: column;
-    gap: space.1;
+    display: flex
+    flex-direction: column
+    gap: space.1
 
     value {
-      font-weight: 700;
-      line-height: 1.1;
+      font-weight: 700
+      line-height: 1.1
     }
 
     label {
-      color: color.muted;
-      font-size: font.sm;
+      color: color.muted
+      font-size: font.sm
     }
   }
 
-  slots {
-    root;
-    value;
-    label;
-  }
-
-  variants {
-    size {
-      sm {
-        value { font-size: font.lg; }
-      }
-      md {
-        value { font-size: font.xl; }
-      }
-      lg {
-        value { font-size: font.2xl; }
-      }
+  variant size: md {
+    sm {
+      value { font-size: font.lg }
     }
-
-    tone {
-      default {
-        value { color: color.text; }
-      }
-      primary {
-        value { color: color.primary; }
-      }
-      success {
-        value { color: color.success; }
-      }
+    md {
+      value { font-size: font.xl }
+    }
+    lg {
+      value { font-size: font.2xl }
     }
   }
 
-  defaults {
-    size: md;
-    tone: default;
+  variant tone: default {
+    default {
+      value { color: color.text }
+    }
+    primary {
+      value { color: color.primary }
+    }
+    success {
+      value { color: color.success }
+    }
   }
 }

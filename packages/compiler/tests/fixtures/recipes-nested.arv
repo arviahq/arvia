@@ -1,18 +1,33 @@
-recipe Rounded {
-  border-radius: 8px;
+token color {
+  surface = #fff
+  border = #e4e4e7
+}
+token space {
+  2 = 8px
+  3 = 12px
+  4 = 16px
+}
+token radius {
+  md = 8px
 }
 
-recipe Surface {
-  use Rounded;
-  border: 1px solid #e5e5e5;
-  background: white;
+style Surface {
+  background: color.surface
+  border: 1px solid color.border
+  border-radius: radius.md
 }
 
-component Card {
-  use Surface;
+style Card composes Surface {
+  padding: space.4
+  &:hover {
+    border-color: #d4d4d8
+  }
+}
 
-  base {
-    padding: 16px;
-    background: #fafafa;
+component Panel {
+  base composes Card {
+    display: flex
+    flex-direction: column
+    gap: space.2
   }
 }

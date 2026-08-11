@@ -1,30 +1,43 @@
-// Self-contained .arv sources for the tutorial playgrounds. Each one includes a
-// theme plus the component being taught, so it compiles and previews on its own.
+// Self-contained .arv sources for the tutorial playgrounds. Each one includes
+// tokens plus the component being taught, so it compiles and previews on its own.
 
-export const TUTORIAL_THEME = `theme {
-  color {
-    primary = #635bff;
-    text = #1a1a2e;
-    muted = #6b7280;
-    surface = #ffffff;
-    border = #e5e7eb;
-  }
-  space { 1 = 4px; 2 = 8px; 3 = 12px; 4 = 16px; }
-  radius { md = 10px; full = 9999px; }
-  font { sm = 13px; md = 15px; lg = 18px; }
+export const TUTORIAL_THEME = `token color {
+  primary = #635bff
+  text = #1a1a2e
+  muted = #6b7280
+  surface = #ffffff
+  border = #e5e7eb
+}
+
+token space {
+  1 = 4px
+  2 = 8px
+  3 = 12px
+  4 = 16px
+}
+
+token radius {
+  md = 10px
+  full = 9999px
+}
+
+token font {
+  sm = 13px
+  md = 15px
+  lg = 18px
 }`;
 
-// Chapter 1 (theme): tokens drive a simple surface.
+// Chapter 1 (tokens): tokens drive a simple surface.
 export const THEME_SOURCE = `${TUTORIAL_THEME}
 
 component Surface {
   base {
-    padding: space.4;
-    background: color.surface;
-    border: 1px solid color.border;
-    border-radius: radius.md;
-    color: color.text;
-    font-size: font.md;
+    padding: space.4
+    background: color.surface
+    border: 1px solid color.border
+    border-radius: radius.md
+    color: color.text
+    font-size: font.md
   }
 }`;
 
@@ -33,107 +46,110 @@ export const BUTTON_BASE_SOURCE = `${TUTORIAL_THEME}
 
 component Button {
   base {
-    display: inline-flex;
-    align-items: center;
-    gap: space.2;
-    padding: space.2 space.4;
-    border: none;
-    border-radius: radius.md;
-    background: color.primary;
-    color: white;
-    font-size: font.md;
-    cursor: pointer;
+    display: inline-flex
+    align-items: center
+    gap: space.2
+    padding: space.2 space.4
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font-size: font.md
+    cursor: pointer
   }
 }`;
 
-// Chapter 3 (variants + defaults): tone and size axes.
+// Chapter 3 (variant + when): tone and size axes.
 export const BUTTON_VARIANTS_SOURCE = `${TUTORIAL_THEME}
 
 component Button {
   base {
-    display: inline-flex;
-    align-items: center;
-    border: none;
-    border-radius: radius.md;
-    color: white;
-    cursor: pointer;
+    display: inline-flex
+    align-items: center
+    border: none
+    border-radius: radius.md
+    color: white
+    cursor: pointer
   }
 
-  variants {
-    tone {
-      primary { background: color.primary; }
-      neutral { background: color.muted; }
-    }
-    size {
-      sm { padding: space.1 space.3; font-size: font.sm; }
-      md { padding: space.2 space.4; font-size: font.md; }
-    }
+  variant tone: primary {
+    primary { background: color.primary }
+    neutral { background: color.muted }
   }
 
-  defaults { tone: primary; size: md; }
+  variant size: md {
+    sm { padding: space.1 space.3; font-size: font.sm }
+    md { padding: space.2 space.4; font-size: font.md }
+  }
 }`;
 
-// Chapter 4 (slots): a Card with named parts.
+// Chapter 4 (slots): a Card with named parts, styled inline inside base.
 export const CARD_SLOTS_SOURCE = `${TUTORIAL_THEME}
 
 component Card {
-  slots {
-    avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: radius.full;
-      background: color.primary;
-    }
-    name { font-size: font.lg; color: color.text; }
-    role { font-size: font.sm; color: color.muted; }
-  }
-
   base {
-    display: flex;
-    align-items: center;
-    gap: space.4;
-    padding: space.4;
-    background: color.surface;
-    border: 1px solid color.border;
-    border-radius: radius.md;
+    display: flex
+    align-items: center
+    gap: space.4
+    padding: space.4
+    background: color.surface
+    border: 1px solid color.border
+    border-radius: radius.md
+
+    avatar {
+      width: 48px
+      height: 48px
+      border-radius: radius.full
+      background: color.primary
+    }
+    name { font-size: font.lg; color: color.text }
+    role { font-size: font.sm; color: color.muted }
   }
 }`;
 
 // Chapter 5 (states + responsive + modes): a polished Button.
-export const BUTTON_STATES_SOURCE = `theme {
-  modes: light | dark;
+export const BUTTON_STATES_SOURCE = `token color {
+  modes: light | dark
 
-  color {
-    primary = #635bff;
-    primaryHover = #5249e6;
-    text = #1a1a2e;
+  primary = #635bff
+  primaryHover = #5249e6
+  text = #1a1a2e @dark = #e5e7eb
+}
 
-    @dark {
-      text = #e5e7eb;
-    }
-  }
-  space { 2 = 8px; 4 = 16px; }
-  radius { md = 10px; }
-  font { md = 15px; lg = 18px; }
-  breakpoint { md = 600px; }
+token space {
+  2 = 8px
+  4 = 16px
+}
+
+token radius {
+  md = 10px
+}
+
+token font {
+  md = 15px
+  lg = 18px
+}
+
+token breakpoint {
+  md = 600px
 }
 
 component Button {
   base {
-    padding: space.2 space.4;
-    border: none;
-    border-radius: radius.md;
-    background: color.primary;
-    color: white;
-    font-size: font.md;
-    cursor: pointer;
+    padding: space.2 space.4
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font-size: font.md
+    cursor: pointer
 
-    &:hover { background: color.primaryHover; }
-    &:focus-visible { outline: 2px solid color.text; outline-offset: 2px; }
+    &:hover { background: color.primaryHover }
+    &:focus-visible { outline: 2px solid color.text; outline-offset: 2px }
 
     @media (min-width: breakpoint.md) {
-      font-size: font.lg;
-      padding: space.4;
+      font-size: font.lg
+      padding: space.4
     }
   }
 }`;
@@ -142,30 +158,23 @@ component Button {
 export const PROFILE_CARD_SOURCE = `${TUTORIAL_THEME}
 
 component Card {
-  slots {
-    avatar;
-    name;
-    role;
-    actions;
-  }
-
   base {
-    display: flex;
-    align-items: center;
-    gap: space.4;
-    padding: space.4;
-    background: color.surface;
-    border: 1px solid color.border;
-    border-radius: radius.md;
+    display: flex
+    align-items: center
+    gap: space.4
+    padding: space.4
+    background: color.surface
+    border: 1px solid color.border
+    border-radius: radius.md
 
     avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: radius.full;
-      background: color.primary;
+      width: 48px
+      height: 48px
+      border-radius: radius.full
+      background: color.primary
     }
-    name { font-size: font.lg; color: color.text; }
-    role { font-size: font.sm; color: color.muted; }
-    actions { margin-left: auto; }
+    name { font-size: font.lg; color: color.text }
+    role { font-size: font.sm; color: color.muted }
+    actions { margin-left: auto }
   }
 }`;

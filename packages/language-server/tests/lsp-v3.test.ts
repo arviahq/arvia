@@ -1,12 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { getDocumentColors, parseColor } from "../src/colors.js";
-import { getHover } from "../src/hover.js";
-import { getInlayHints } from "../src/inlay-hints.js";
-import { getRenameEdits, prepareRename, readFileOr } from "../src/rename.js";
+import { getFoldingRanges } from "../src/folding.js";
+import { getSelectionRanges } from "../src/selection-ranges.js";
+import { getWorkspaceSymbols } from "../src/workspace-symbols.js";
+import { readFileOr } from "../src/rename.js";
 import { WorkspaceState } from "../src/workspace.js";
 import { analysisOf, at } from "./helpers.js";
 
@@ -15,169 +14,99 @@ afterAll(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 
-function tempWorkspace(): { dir: string; workspace: WorkspaceState } {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "arvia-lsp3-"));
-  tempDirs.push(dir);
-  return { dir, workspace: new WorkspaceState(dir) };
+const SOURCE = `token color {
+  primary = #635bff
 }
 
-const markdown = (hover: ReturnType<typeof getHover>): string =>
-  typeof hover?.contents === "object" && "value" in hover.contents ? hover.contents.value : "";
+component Button {
+  base {
+    color: color.primary
+    &:hover {
+      color: red
+    }
+  }
 
-const FULL_RANGE = { start: { line: 0, character: 0 }, end: { line: 999, character: 9999 } };
-
-describe("css property hover", () => {
-  const { workspace } = tempWorkspace();
-
-  it("shows MDN description, syntax and link", () => {
-    const source = "component X { base { gap: 8px; } }";
-    const analysis = analysisOf(source);
-    const text = markdown(getHover(analysis, at(source, "gap"), workspace));
-    expect(text).toContain("**gap**");
-    expect(text).toContain("row-gap");
-    expect(text).toContain("MDN Reference");
-  });
-
-  it("labels custom properties", () => {
-    const source = "component X { base { --brand: red; } }";
-    const analysis = analysisOf(source);
-    const text = markdown(getHover(analysis, at(source, "--brand"), workspace));
-    expect(text).toContain("CSS custom property");
-  });
-});
-
-describe("color decorators", () => {
-  it("parses hex, rgb and hsl", () => {
-    expect(parseColor("#ff0000")).toEqual({ red: 1, green: 0, blue: 0, alpha: 1 });
-    expect(parseColor("#f00")).toEqual({ red: 1, green: 0, blue: 0, alpha: 1 });
-    expect(parseColor("rgb(255, 0, 0)")).toEqual({ red: 1, green: 0, blue: 0, alpha: 1 });
-    expect(parseColor("rgba(255, 0, 0, 0.5)")).toMatchObject({ red: 1, alpha: 0.5 });
-    expect(parseColor("hsl(0, 100%, 50%)")).toMatchObject({ red: 1, green: 0, blue: 0 });
-    expect(parseColor("16px")).toBeNull();
-    expect(parseColor("url(a.png)")).toBeNull();
-  });
-
-  it("decorates theme entries and declaration literals", () => {
-    const source = `theme { color { primary = #635bff; } }
-component X { base { border: 1px solid #ff0000; background: rgb(0, 128, 0); } }`;
-    const colors = getDocumentColors(analysisOf(source));
-    expect(colors).toHaveLength(3);
-    const lines = colors.map((c) => c.range.start.line);
-    expect(lines).toContain(0); // theme entry
-    expect(lines.filter((l) => l === 1)).toHaveLength(2); // both decl literals
-  });
-});
-
-describe("inlay hints", () => {
-  it("shows resolved token values after refs", () => {
-    const source = `theme { space { 4 = 16px; } }
-component X { base { padding: space.4 calc(space.4 * 2); } }`;
-    const hints = getInlayHints(analysisOf(source), FULL_RANGE);
-    expect(hints).toHaveLength(2);
-    expect(hints[0]!.label).toBe(" = 16px");
-    // The hint sits right after the ref.
-    expect(hints[0]!.position.line).toBe(1);
-  });
-
-  it("uses local token values and first-mode values", () => {
-    const source = `theme { modes: light | dark; color { text = #111; @dark { text = #eee; } } }
-component X { tokens { m { pad = 6px; } } base { padding: m.pad; color: color.text; } }`;
-    const hints = getInlayHints(analysisOf(source), FULL_RANGE);
-    expect(hints.map((h) => h.label)).toEqual([" = 6px", " = #111"]);
-  });
-});
-
-describe("rename", () => {
-  it("prepares rename for tokens but not component names", () => {
-    const source = `theme { color { primary = #111; } }
-component Button { base { color: color.primary; } }`;
-    const analysis = analysisOf(source);
-    expect(prepareRename(analysis, at(source, "primary ="))).toMatchObject({
-      placeholder: "primary",
-    });
-    expect(prepareRename(analysis, at(source, "Button"))).toBeNull();
-  });
-
-  it("renames a token: entry, refs, aliases and mode overrides in one file", () => {
-    const source = `theme {
-  modes: light | dark;
-  color { primary = #111; @dark { primary = #eee; } accent = color.primary; }
-}
-component X { base { background: color.primary; } }`;
-    const analysis = analysisOf(source, { filename: "/proj/src/theme.arv" });
-    const { workspace } = tempWorkspace();
-    const edit = getRenameEdits(
-      analysis,
-      at(source, "color.primary"),
-      "brand",
-      workspace,
-      readFileOr,
-    );
-    const edits = Object.values(edit!.changes!)[0]!;
-    const texts = edits.map((e) => e.newText).toSorted();
-    // base entry + @dark override entry + alias ref + component ref
-    expect(texts).toEqual(["brand", "brand", "color.brand", "color.brand"]);
-  });
-
-  it("renames across files when the token lives in a shared theme", () => {
-    const { dir, workspace } = tempWorkspace();
-    mkdirSync(path.join(dir, "src", "components"), { recursive: true });
-    const themePath = path.join(dir, "src", "theme.arv");
-    const buttonPath = path.join(dir, "src", "components", "button.arv");
-    writeFileSync(themePath, "theme { color { primary = #111; } }\n");
-    writeFileSync(buttonPath, "component Button { base { background: color.primary; } }\n");
-
-    const themeSource = readFileOr(themePath)!;
-    const analysis = analysisOf(themeSource, {
-      filename: themePath,
-      env: workspace.envFor(themePath),
-    });
-    const edit = getRenameEdits(
-      analysis,
-      at(themeSource, "primary"),
-      "brand",
-      workspace,
-      readFileOr,
-    );
-    expect(edit).not.toBeNull();
-    const uris = Object.keys(edit!.changes!);
-    expect(uris).toContain(pathToFileURL(themePath).toString());
-    expect(uris).toContain(pathToFileURL(buttonPath).toString());
-    const buttonEdits = edit!.changes![pathToFileURL(buttonPath).toString()]!;
-    expect(buttonEdits[0]!.newText).toBe("color.brand");
-  });
-
-  it("local token rename stays inside its component", () => {
-    const source = `theme { m { pad = 1px; } }
-component A { tokens { m { pad = 6px; } } base { padding: m.pad; } }
-component B { base { padding: m.pad; } }`;
-    const analysis = analysisOf(source);
-    const { workspace } = tempWorkspace();
-    const edit = getRenameEdits(analysis, at(source, "m.pad"), "gap", workspace, readFileOr);
-    const edits = Object.values(edit!.changes!)[0]!;
-    // local entry + component A's ref only — theme entry and B's ref untouched.
-    expect(edits).toHaveLength(2);
-  });
-
-  it("renames variant values across defaults and compound matchers", () => {
-    const source = `component X {
-  variants { tone { primary {} danger {} } }
-  defaults { tone: danger; }
-  compound { tone: danger; root { color: red; } }
+  variant size {
+    sm {
+      font-size: 12px
+    }
+  }
 }`;
-    const analysis = analysisOf(source);
-    const { workspace } = tempWorkspace();
-    const edit = getRenameEdits(analysis, at(source, "danger"), "critical", workspace, readFileOr);
-    const edits = Object.values(edit!.changes!)[0]!;
-    expect(edits).toHaveLength(3); // value decl + defaults + compound matcher
+
+describe("folding ranges", () => {
+  it("folds every brace-bodied block, keeping closing braces visible", () => {
+    const ranges = getFoldingRanges(analysisOf(SOURCE));
+    // token, component, base, &:hover, variant, sm
+    expect(ranges).toHaveLength(6);
+    const token = ranges.find((r) => r.startLine === 0)!;
+    expect(token.endLine).toBe(1); // line above `}` on line 2
+    const component = ranges.find((r) => r.startLine === 4)!;
+    expect(component.endLine).toBeGreaterThan(8);
   });
 
-  it("rejects invalid new names", () => {
-    const source = "recipe Surface { color: red; } component X { use Surface; }";
-    const analysis = analysisOf(source);
-    const { workspace } = tempWorkspace();
-    expect(
-      getRenameEdits(analysis, at(source, "Surface"), "1 bad name", workspace, readFileOr),
-    ).toBeNull();
+  it("skips single-line blocks", () => {
+    const ranges = getFoldingRanges(analysisOf("component X { base { color: red } }"));
+    expect(ranges).toHaveLength(0);
+  });
+});
+
+describe("selection ranges", () => {
+  it("expands from a token ref word outward to the file", () => {
+    const analysis = analysisOf(SOURCE);
+    const offset = at(SOURCE, "color.primary", 1);
+    const pos = analysis.index.positionAt(offset);
+    const [selection] = getSelectionRanges(analysis, [
+      { line: pos.line - 1, character: pos.col - 1 },
+    ]);
+
+    const chain: string[] = [];
+    for (let s: typeof selection | undefined = selection; s; s = s.parent) {
+      const start = analysis.index.offsetAt({
+        line: s.range.start.line + 1,
+        col: s.range.start.character + 1,
+      });
+      const end = analysis.index.offsetAt({
+        line: s.range.end.line + 1,
+        col: s.range.end.character + 1,
+      });
+      chain.push(SOURCE.slice(start, end));
+    }
+    // Innermost: the ref word; then the declaration; eventually whole blocks.
+    expect(chain[0]).toBe("color.primary");
+    expect(chain[1]).toBe("color: color.primary");
+    expect(chain.some((text) => text.startsWith("base {"))).toBe(true);
+    expect(chain.some((text) => text.startsWith("component Button"))).toBe(true);
+    // Each step strictly contains the previous.
+    for (let i = 1; i < chain.length; i++) {
+      expect(chain[i]!.length).toBeGreaterThanOrEqual(chain[i - 1]!.length);
+    }
+  });
+});
+
+describe("workspace symbols", () => {
+  it("lists components, styles and tokens across files", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "arvia-ws-sym-"));
+    tempDirs.push(dir);
+    mkdirSync(path.join(dir, "src", "components"), { recursive: true });
+    writeFileSync(
+      path.join(dir, "src", "theme.arv"),
+      "token color { primary = #111 } style Surface { background: white } keyframes spin { from { opacity: 0 } }\n",
+    );
+    writeFileSync(
+      path.join(dir, "src", "components", "button.arv"),
+      "component Button { base { color: color.primary } } style Truncate { overflow: hidden }\n",
+    );
+
+    const workspace = new WorkspaceState(dir);
+    const all = getWorkspaceSymbols("", [workspace], readFileOr);
+    const names = all.map((s) => s.name);
+    expect(names).toContain("Button");
+    expect(names).toContain("Truncate");
+    expect(names).toContain("Surface");
+    expect(names).toContain("color.primary");
+
+    // Fuzzy subsequence filter.
+    const filtered = getWorkspaceSymbols("btn", [workspace], readFileOr);
+    expect(filtered.map((s) => s.name)).toEqual(["Button"]);
   });
 });

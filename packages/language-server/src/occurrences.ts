@@ -1,16 +1,25 @@
-import type { ArviaFile, ComponentDecl, Span } from "@arviahq/compiler";
+import type {
+  ArviaFile,
+  ComponentBodyItem,
+  ComponentDecl,
+  ComponentItem,
+  Span,
+  StyleBodyItem,
+} from "@arviahq/compiler";
 import { nodeAtOffset } from "./ast-query.js";
 import type { DocumentAnalysis } from "./documents.js";
 import { findLocalToken } from "./hover.js";
-import { walkDeclarations, walkTokenEntries, walkUses } from "./walk.js";
+import { refsInValue } from "./value-expr.js";
+import { findComponent, walkComposes, walkTokenEntries, walkValues } from "./walk.js";
 
-/** A renameable/referenceable symbol. Components and styles are TS exports
- *  and are deliberately not represented here (tsserver owns their edits). */
+/** A renameable/referenceable symbol. Components and styles-as-TS-exports are
+ *  deliberately not represented here (tsserver owns most of their edits) —
+ *  `style` here is only the `composes` cross-reference graph. */
 export type SymbolIdentity =
   | { kind: "token"; group: string; name: string; component: ComponentDecl | null }
-  | { kind: "recipe"; name: string }
+  | { kind: "style"; name: string }
   | { kind: "variant"; component: ComponentDecl; name: string }
-  | { kind: "variant-value"; component: ComponentDecl; variant: string; name: string }
+  | { kind: "variant-arm"; component: ComponentDecl; variant: string; name: string }
   | { kind: "slot"; component: ComponentDecl; name: string };
 
 export interface Occurrence {
@@ -23,7 +32,12 @@ export interface Occurrence {
 
 /** Identity kinds that may propagate beyond the declaring file via the
  *  shared theme. */
-export const crossFileKinds = new Set(["token", "recipe"]);
+export const crossFileKinds = new Set(["token", "style"]);
+
+function localTokenName(entryName: string): string {
+  const dot = entryName.indexOf(".");
+  return dot === -1 ? entryName : entryName.slice(dot + 1);
+}
 
 export function identityAt(
   analysis: DocumentAnalysis,
@@ -33,42 +47,42 @@ export function identityAt(
   if (!target) return null;
   switch (target.kind) {
     case "token-ref": {
-      const local = target.component
-        ? findLocalToken(target.component, target.word.group, target.word.name)
-        : null;
+      if (target.path.length < 2) return null;
+      const [group, name] = target.path;
+      const local = target.component ? findLocalToken(target.component, group!, name!) : null;
       return {
         identity: {
           kind: "token",
-          group: target.word.group,
-          name: target.word.name,
+          group: group!,
+          name: name!,
           component: local ? target.component : null,
         },
-        span: target.word.span,
-        placeholder: target.word.name,
+        span: target.span,
+        placeholder: name!,
       };
     }
     case "token-entry":
       return {
         identity: {
           kind: "token",
-          group: target.group.name,
-          name: target.name,
+          group: target.groupName,
+          name: localTokenName(target.entry.name),
           component: target.owner === "component" ? target.component : null,
         },
         span: target.span,
-        placeholder: target.name,
+        placeholder: localTokenName(target.entry.name),
       };
-    case "use-recipe":
+    case "compose-ref":
       return {
-        identity: { kind: "recipe", name: target.name },
+        identity: { kind: "style", name: target.name },
         span: target.span,
         placeholder: target.name,
       };
-    case "recipe-name":
+    case "style-name":
       return {
-        identity: { kind: "recipe", name: target.recipe.name },
-        span: target.recipe.nameSpan,
-        placeholder: target.recipe.name,
+        identity: { kind: "style", name: target.style.name },
+        span: target.style.nameSpan,
+        placeholder: target.style.name,
       };
     case "variant-name":
       return {
@@ -76,36 +90,17 @@ export function identityAt(
         span: target.variant.nameSpan,
         placeholder: target.variant.name,
       };
-    case "variant-value-name":
+    case "variant-arm-name":
       return {
         identity: {
-          kind: "variant-value",
+          kind: "variant-arm",
           component: target.component,
           variant: target.variant.name,
-          name: target.value.name,
+          name: target.arm.name,
         },
-        span: target.value.nameSpan,
-        placeholder: target.value.name,
+        span: target.arm.nameSpan,
+        placeholder: target.arm.name,
       };
-    case "variant-setting": {
-      if (target.part === "variant") {
-        return {
-          identity: { kind: "variant", component: target.component, name: target.entry.variant },
-          span: target.entry.variantSpan,
-          placeholder: target.entry.variant,
-        };
-      }
-      return {
-        identity: {
-          kind: "variant-value",
-          component: target.component,
-          variant: target.entry.variant,
-          name: target.entry.value,
-        },
-        span: target.entry.valueSpan,
-        placeholder: target.entry.value,
-      };
-    }
     case "slot-name":
       return {
         identity: { kind: "slot", component: target.component, name: target.name },
@@ -125,61 +120,39 @@ export function occurrencesInFile(ast: ArviaFile, identity: SymbolIdentity): Occ
     case "token": {
       const scoped = identity.component;
       for (const visit of walkTokenEntries(ast)) {
-        if (visit.group.name !== identity.group || visit.entry.name !== identity.name) continue;
+        if (visit.groupName !== identity.group || localTokenName(visit.entry.name) !== identity.name) {
+          continue;
+        }
         if (scoped ? visit.component !== scoped : visit.owner !== "theme") continue;
         occurrences.push({ span: visit.entry.nameSpan, role: "declaration" });
       }
-      for (const { decl, component } of walkDeclarations(ast)) {
-        for (const word of decl.value.words) {
-          if (word.kind !== "ref" || word.group !== identity.group || word.name !== identity.name) {
+      for (const { value, component } of walkValues(ast)) {
+        for (const ref of refsInValue(value)) {
+          if (ref.path.length < 2 || ref.path[0] !== identity.group || ref.path[1] !== identity.name) {
             continue;
           }
           const shadowed = component
             ? findLocalToken(component, identity.group, identity.name) !== null
             : false;
           if (scoped ? component !== scoped : shadowed) continue;
-          occurrences.push({
-            span: word.span,
-            role: "reference",
-            refPrefix: `${identity.group}.`,
-          });
-        }
-      }
-      // Theme alias values reference tokens too.
-      if (!scoped) {
-        for (const visit of walkTokenEntries(ast)) {
-          for (const word of visit.entry.value.words) {
-            if (
-              word.kind === "ref" &&
-              word.group === identity.group &&
-              word.name === identity.name
-            ) {
-              occurrences.push({
-                span: word.span,
-                role: "reference",
-                refPrefix: `${identity.group}.`,
-              });
-            }
-          }
+          occurrences.push({ span: ref.span, role: "reference", refPrefix: `${identity.group}.` });
         }
       }
       break;
     }
-    case "recipe": {
+    case "style": {
       for (const item of ast.items) {
-        if (item.kind === "recipe" && item.name === identity.name) {
+        if (item.kind === "style" && item.name === identity.name) {
           occurrences.push({ span: item.nameSpan, role: "declaration" });
         }
       }
-      for (const use of walkUses(ast)) {
-        if (use.recipe === identity.name) {
-          occurrences.push({ span: use.recipeSpan, role: "reference" });
-        }
+      for (const compose of walkComposes(ast)) {
+        if (compose.name === identity.name) occurrences.push({ span: compose.span, role: "reference" });
       }
       break;
     }
     case "variant":
-    case "variant-value":
+    case "variant-arm":
     case "slot": {
       const component = findComponent(ast, identity.component.name);
       if (component) occurrences.push(...componentOccurrences(component, identity));
@@ -191,79 +164,106 @@ export function occurrencesInFile(ast: ArviaFile, identity: SymbolIdentity): Occ
 
 function componentOccurrences(
   component: ComponentDecl,
-  identity: Extract<SymbolIdentity, { kind: "variant" | "variant-value" | "slot" }>,
+  identity: Extract<SymbolIdentity, { kind: "variant" | "variant-arm" | "slot" }>,
 ): Occurrence[] {
   const occurrences: Occurrence[] = [];
-  const settingEntries = (
-    entries: { variant: string; variantSpan: Span; value: string; valueSpan: Span }[],
-  ) => {
-    for (const entry of entries) {
-      if (identity.kind === "variant" && entry.variant === identity.name) {
-        occurrences.push({ span: entry.variantSpan, role: "reference" });
-      }
-      if (
-        identity.kind === "variant-value" &&
-        entry.variant === identity.variant &&
-        entry.value === identity.name
-      ) {
-        occurrences.push({ span: entry.valueSpan, role: "reference" });
-      }
-    }
-  };
+
   const slotName = (name: string, span: Span, role: Occurrence["role"] = "reference") => {
     if (identity.kind === "slot" && name === identity.name) occurrences.push({ span, role });
   };
+  const styleBody = (items: StyleBodyItem[]) => {
+    for (const item of items) {
+      if (item.kind === "nest") {
+        for (const slot of item.slots) {
+          slotName(slot.name, slot.nameSpan);
+          styleBody(slot.body);
+        }
+        styleBody(item.body);
+      } else if (item.kind === "context") {
+        styleBody(item.body);
+      }
+    }
+  };
+  const componentBody = (items: ComponentBodyItem[]) => {
+    for (const item of items) {
+      if (item.kind === "slotblock") {
+        slotName(item.name, item.nameSpan);
+        styleBody(item.body);
+      } else if (item.kind === "nest") {
+        for (const slot of item.slots) {
+          slotName(slot.name, slot.nameSpan);
+          styleBody(slot.body);
+        }
+        styleBody(item.body);
+      } else if (item.kind === "context") {
+        styleBody(item.body);
+      }
+    }
+  };
+  const whenConditions = (conditions: { variant: string; variantSpan: Span; value: string; valueSpan: Span }[]) => {
+    for (const c of conditions) {
+      if (identity.kind === "variant" && c.variant === identity.name) {
+        occurrences.push({ span: c.variantSpan, role: "reference" });
+      }
+      if (identity.kind === "variant-arm" && c.variant === identity.variant && c.value === identity.name) {
+        occurrences.push({ span: c.valueSpan, role: "reference" });
+      }
+    }
+  };
 
-  for (const item of component.items) {
+  for (const item of component.items as ComponentItem[]) {
     switch (item.kind) {
-      case "slots":
-        for (const slot of item.slots) slotName(slot.name, slot.nameSpan, "declaration");
+      case "slot":
+        slotName(item.name, item.nameSpan, "declaration");
+        styleBody(item.body);
+        break;
+      case "slotblock":
+        slotName(item.name, item.nameSpan);
+        styleBody(item.body);
+        break;
+      case "nest":
+        for (const slot of item.slots) {
+          slotName(slot.name, slot.nameSpan);
+          styleBody(slot.body);
+        }
+        styleBody(item.body);
+        break;
+      case "context":
+        styleBody(item.body);
         break;
       case "base":
-        for (const part of item.body.items) {
-          if (part.kind === "slotblock") slotName(part.name, part.nameSpan);
-          if (part.kind === "state") {
-            for (const slot of part.slots) slotName(slot.name, slot.nameSpan);
+        componentBody(item.body);
+        break;
+      case "variant":
+        if (identity.kind === "variant" && item.name === identity.name) {
+          occurrences.push({ span: item.nameSpan, role: "declaration" });
+        }
+        for (const arm of item.arms) {
+          if (
+            identity.kind === "variant-arm" &&
+            item.name === identity.variant &&
+            arm.name === identity.name
+          ) {
+            occurrences.push({ span: arm.nameSpan, role: "declaration" });
           }
+          componentBody(arm.body);
+        }
+        if (
+          identity.kind === "variant-arm" &&
+          item.name === identity.variant &&
+          item.defaultArm === identity.name &&
+          item.defaultSpan
+        ) {
+          occurrences.push({ span: item.defaultSpan, role: "reference" });
         }
         break;
-      case "variants":
-        for (const variant of item.variants) {
-          if (identity.kind === "variant" && variant.name === identity.name) {
-            occurrences.push({ span: variant.nameSpan, role: "declaration" });
-          }
-          for (const value of variant.values) {
-            if (
-              identity.kind === "variant-value" &&
-              variant.name === identity.variant &&
-              value.name === identity.name
-            ) {
-              occurrences.push({ span: value.nameSpan, role: "declaration" });
-            }
-            for (const part of value.body.items) {
-              if (part.kind === "slotblock") slotName(part.name, part.nameSpan);
-              if (part.kind === "state") {
-                for (const slot of part.slots) slotName(slot.name, slot.nameSpan);
-              }
-            }
-          }
-        }
-        break;
-      case "defaults":
-        settingEntries(item.entries);
-        break;
-      case "compound":
-        settingEntries(item.matchers);
-        for (const slot of item.slots) slotName(slot.name, slot.nameSpan);
+      case "when":
+        whenConditions(item.conditions);
+        componentBody(item.body);
         break;
     }
   }
   return occurrences;
 }
 
-export function findComponent(ast: ArviaFile, name: string): ComponentDecl | null {
-  for (const item of ast.items) {
-    if (item.kind === "component" && item.name === name) return item;
-  }
-  return null;
-}
+export { findComponent };

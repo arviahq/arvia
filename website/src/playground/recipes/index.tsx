@@ -44,13 +44,13 @@ export function getRecipes(): RecipeEntry[] {
     {
       id: "variants",
       file: "variants.arv",
-      title: <fbt desc="Playground recipe title">{"Variants & defaults"}</fbt>,
+      title: <fbt desc="Playground recipe title">{"Variants (inline defaults)"}</fbt>,
       source: variantsSource,
     },
     {
       id: "compound",
       file: "compound.arv",
-      title: <fbt desc="Playground recipe title">{"Compound variants"}</fbt>,
+      title: <fbt desc="Playground recipe title">{"when compounds"}</fbt>,
       source: compoundSource,
     },
     {
@@ -62,13 +62,13 @@ export function getRecipes(): RecipeEntry[] {
     {
       id: "use-recipe",
       file: "use-recipe.arv",
-      title: <fbt desc="Playground recipe title">{"use recipe"}</fbt>,
+      title: <fbt desc="Playground recipe title">{"composes"}</fbt>,
       source: useRecipeSource,
     },
     {
       id: "recipe-nested",
       file: "recipe-nested.arv",
-      title: <fbt desc="Playground recipe title">{"Nested recipes"}</fbt>,
+      title: <fbt desc="Playground recipe title">{"Nested composes"}</fbt>,
       source: recipeNestedSource,
     },
     {

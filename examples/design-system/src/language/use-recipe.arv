@@ -1,6 +1,22 @@
+// `composes` on a component `base` — same mechanism as on a `style`.
+token color {
+  text = #18181b
+  surface = #fff
+  border = #e4e4e7
+}
+token space = 4px * [0..8]
+token font = [12px, 14px, 16px] as [sm, md, lg]
+
+style Surface {
+  background: color.surface
+  border: 1px solid color.border
+  border-radius: 8px
+}
+
 component UseRecipeDemo {
-  use Surface;
-  padding: space.4;
-  font-size: font.sm;
-  color: color.text;
+  base composes Surface {
+    padding: space.4
+    font-size: font.sm
+    color: color.text
+  }
 }

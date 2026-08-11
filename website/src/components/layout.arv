@@ -1,471 +1,422 @@
 component DocsLayout {
   base {
-    display: grid;
-    max-width: 1240px;
-    margin: 0 auto;
-    min-height: calc(100vh - 57px);
+    display: grid
+    max-width: 1240px
+    margin: 0 auto
+    min-height: calc(100vh - 57px)
 
     // Single column on mobile; reveal the sidebar at lg, the TOC at xl.
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr
     @media (min-width: breakpoint.lg) {
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 240px 1fr
     }
     @media (min-width: breakpoint.xl) {
-      grid-template-columns: 240px 1fr 200px;
+      grid-template-columns: 240px 1fr 200px
     }
   }
 
-  slots {
-    root;
-    sidebar {
-      border-right: 1px solid color.border;
-      padding: space.5 space.4;
-      position: sticky;
-      top: 57px;
-      height: calc(100vh - 57px);
-      overflow-y: auto;
-      display: none;
-      @media (min-width: breakpoint.lg) {
-        display: block;
-      }
+  slot sidebar {
+    border-right: 1px solid color.border
+    padding: space.5 space.4
+    position: sticky
+    top: 57px
+    height: calc(100vh - 57px)
+    overflow-y: auto
+    display: none
+    @media (min-width: breakpoint.lg) {
+      display: block
     }
-    content {
-      padding: space.6 space.7;
-      min-width: 0;
-      width: 100%;
-    }
-    toc {
-      padding: space.6 space.4 space.6 0;
-      position: sticky;
-      top: 57px;
-      height: calc(100vh - 57px);
-      overflow-y: auto;
-      display: none;
-      @media (min-width: breakpoint.xl) {
-        display: block;
-      }
+  }
+
+  slot content {
+    padding: space.6 space.7
+    min-width: 0
+    width: 100%
+  }
+
+  slot toc {
+    padding: space.6 space.4 space.6 0
+    position: sticky
+    top: 57px
+    height: calc(100vh - 57px)
+    overflow-y: auto
+    display: none
+    @media (min-width: breakpoint.xl) {
+      display: block
     }
   }
 }
 
 component TocRail {
   base {
-    font-size: font.sm;
+    font-size: font.sm
 
     title {
-      font-size: font.xs;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: color.subtle;
-      margin: 0 0 space.2;
+      font-size: font.xs
+      font-weight: 600
+      text-transform: uppercase
+      letter-spacing: 0.05em
+      color: color.subtle
+      margin: 0 0 space.2
     }
 
     link {
-      display: block;
-      color: color.muted;
-      text-decoration: none;
-      padding: 3px 0 3px space.3;
-      border-left: 2px solid color.border;
-      &:hover { color: color.text; }
+      display: block
+      color: color.muted
+      text-decoration: none
+      padding: 3px 0 3px space.3
+      border-left: 2px solid color.border
+      &:hover { color: color.text }
       &[data-active="true"] {
-        color: color.accent;
-        border-left-color: color.accent;
+        color: color.accent
+        border-left-color: color.accent
       }
     }
 
     sub {
-      padding-left: space.5;
-      font-size: font.xs;
+      padding-left: space.5
+      font-size: font.xs
     }
-  }
-
-  slots {
-    root;
-    title;
-    link;
-    sub;
   }
 }
 
 component Pager {
   base {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: space.3;
-    max-width: 42rem;
-    margin-top: space.7;
+    display: grid
+    grid-template-columns: 1fr 1fr
+    gap: space.3
+    max-width: 42rem
+    margin-top: space.7
 
     item {
-      use Surface;
-      display: flex;
-      flex-direction: column;
-      gap: space.1;
-      padding: space.3 space.4;
-      text-decoration: none;
-      transition: border-color duration.fast;
-      &:hover { border-color: color.subtle; }
+      background: color.surface
+      border: 1px solid color.border
+      border-radius: radius.lg
+      display: flex
+      flex-direction: column
+      gap: space.1
+      padding: space.3 space.4
+      text-decoration: none
+      transition: border-color duration.fast
+      &:hover { border-color: color.subtle }
     }
 
     label {
-      font-size: font.xs;
-      color: color.muted;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-size: font.xs
+      color: color.muted
+      text-transform: uppercase
+      letter-spacing: 0.04em
     }
 
     title {
-      font-weight: 600;
-      font-size: font.sm;
-      color: color.text;
+      font-weight: 600
+      font-size: font.sm
+      color: color.text
     }
-  }
-
-  slots {
-    root;
-    item;
-    label;
-    title;
   }
 }
 
 component DocsMobileNav {
   base {
-    margin-bottom: space.5;
+    margin-bottom: space.5
 
     // Mobile-only: the docs sidebar takes over from lg up.
-    display: block;
+    display: block
     @media (min-width: breakpoint.lg) {
-      display: none;
+      display: none
     }
 
     trigger {
-      use FocusRing;
-      display: flex;
-      align-items: center;
-      gap: space.2;
-      width: 100%;
-      padding: space.2 space.3;
-      border: 1px solid color.border;
-      border-radius: radius.md;
-      background: color.surfaceRaised;
-      color: color.text;
-      font: inherit;
-      font-weight: 500;
-      cursor: pointer;
+      outline: none
+      &:focus-visible {
+        outline: 2px solid color.accent
+        outline-offset: 2px
+      }
+      display: flex
+      align-items: center
+      gap: space.2
+      width: 100%
+      padding: space.2 space.3
+      border: 1px solid color.border
+      border-radius: radius.md
+      background: color.surfaceRaised
+      color: color.text
+      font: inherit
+      font-weight: 500
+      cursor: pointer
     }
 
     chevron {
-      transition: transform duration.fast;
+      transition: transform duration.fast
     }
 
     panel {
-      display: none;
-      padding: space.3;
-      border: 1px solid color.border;
-      border-top: none;
-      border-radius: 0 0 radius.md radius.md;
+      display: none
+      padding: space.3
+      border: 1px solid color.border
+      border-top: none
+      border-radius: 0 0 radius.md radius.md
     }
 
     &[data-state="open"] {
-      trigger { border-radius: radius.md radius.md 0 0; }
-      chevron { transform: rotate(90deg); }
-      panel { display: block; }
+      trigger { border-radius: radius.md radius.md 0 0 }
+      chevron { transform: rotate(90deg) }
+      panel { display: block }
     }
-  }
-
-  slots {
-    root;
-    trigger;
-    chevron;
-    panel;
   }
 }
 
 style proseLink {
-  color: color.accent;
-  text-decoration: underline;
-  text-decoration-color: color.accentMuted;
-  text-underline-offset: 2px;
+  color: color.accent
+  text-decoration: underline
+  text-decoration-color: color.accentMuted
+  text-underline-offset: 2px
 }
 
 component Page {
   base {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: space.7 space.5;
+    max-width: 1200px
+    margin: 0 auto
+    padding: space.7 space.5
   }
 }
 
 component Stack {
-  variants {
-    direction {
-      column { display: flex; flex-direction: column; }
-      row { display: flex; flex-direction: row; flex-wrap: wrap; }
-    }
-    gap {
-      2 { gap: space.2; }
-      3 { gap: space.3; }
-      4 { gap: space.4; }
-      5 { gap: space.5; }
-      6 { gap: space.6; }
-    }
-    align {
-      start { align-items: flex-start; }
-      center { align-items: center; }
-    }
+  variant direction: column {
+    column { display: flex; flex-direction: column }
+    row { display: flex; flex-direction: row; flex-wrap: wrap }
   }
 
-  defaults {
-    direction: column;
-    gap: 4;
-    align: start;
+  variant gap: 4 {
+    2 { gap: space.2 }
+    3 { gap: space.3 }
+    4 { gap: space.4 }
+    5 { gap: space.5 }
+    6 { gap: space.6 }
+  }
+
+  variant align: start {
+    start { align-items: flex-start }
+    center { align-items: center }
   }
 }
 
 component Grid {
   base {
-    display: grid;
-    gap: space.4;
+    display: grid
+    gap: space.4
 
     // One column on mobile, two from md, three from lg.
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr
     @media (min-width: breakpoint.md) {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, 1fr)
     }
     @media (min-width: breakpoint.lg) {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, 1fr)
     }
   }
 }
 
 component SidebarSection {
   base {
-    margin-bottom: space.5;
+    margin-bottom: space.5
   }
 
-  slots {
-    root;
-    title {
-      font-size: font.xs;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: color.subtle;
-      margin: 0 0 space.2;
-    }
-    links {
-      display: flex;
-      flex-direction: column;
-      gap: space.1;
-    }
+  slot title {
+    font-size: font.xs
+    font-weight: 600
+    text-transform: uppercase
+    letter-spacing: 0.06em
+    color: color.subtle
+    margin: 0 0 space.2
+  }
+
+  slot links {
+    display: flex
+    flex-direction: column
+    gap: space.1
   }
 }
 
 component HeroShell {
   base {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
+    position: relative
+    overflow: hidden
+    width: 100%
   }
 
-  slots {
-    root;
-    backdrop {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-    }
-    content {
-      position: relative;
-      z-index: 1;
-    }
+  slot backdrop {
+    position: absolute
+    inset: 0
+    pointer-events: none
+    z-index: 0
+  }
+
+  slot content {
+    position: relative
+    z-index: 1
   }
 }
 
 component Hero {
   base {
-    text-align: center;
-    padding: space.9 space.5 space.8;
-    max-width: 800px;
-    margin: 0 auto;
+    text-align: center
+    padding: space.9 space.5 space.8
+    max-width: 800px
+    margin: 0 auto
   }
 
-  slots {
-    root;
-    badge { margin-bottom: space.4; }
-    title { margin-bottom: space.4; }
-    subtitle {
-      color: color.muted;
-      font-size: font.md;
-      max-width: 640px;
-      margin: 0 auto space.6;
-      line-height: 1.65;
-    }
-    actions {
-      display: flex;
-      gap: space.3;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    frameworks {
-      margin-top: space.5;
-      color: color.muted;
-      font-size: font.sm;
-      line-height: 1.5;
-    }
+  slot badge { margin-bottom: space.4 }
+  slot title { margin-bottom: space.4 }
+
+  slot subtitle {
+    color: color.muted
+    font-size: font.md
+    max-width: 640px
+    margin: 0 auto space.6
+    line-height: 1.65
+  }
+
+  slot actions {
+    display: flex
+    gap: space.3
+    justify-content: center
+    flex-wrap: wrap
+  }
+
+  slot frameworks {
+    margin-top: space.5
+    color: color.muted
+    font-size: font.sm
+    line-height: 1.5
   }
 }
 
 component InlineCode {
-  padding: 2px 6px;
-  border-radius: radius.sm;
-  background: color.surfaceRaised;
-  border: 1px solid color.border;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 0.9em;
-  color: color.accent;
+  padding: 2px 6px
+  border-radius: radius.sm
+  background: color.surfaceRaised
+  border: 1px solid color.border
+  font-family: "IBM Plex Mono", ui-monospace, monospace
+  font-size: 0.9em
+  color: color.accent
 }
 
 component Callout {
   base {
-    display: flex;
-    flex-direction: column;
-    gap: space.1;
-    max-width: 42rem;
-    margin: 0 0 space.4;
-    padding: space.3 space.4;
-    border: 1px solid color.border;
-    border-left-width: 3px;
-    border-radius: radius.md;
-    background: color.surfaceRaised;
-    font-size: font.sm;
-    line-height: 1.6;
+    display: flex
+    flex-direction: column
+    gap: space.1
+    max-width: 42rem
+    margin: 0 0 space.4
+    padding: space.3 space.4
+    border: 1px solid color.border
+    border-left-width: 3px
+    border-radius: radius.md
+    background: color.surfaceRaised
+    font-size: font.sm
+    line-height: 1.6
 
     label {
-      font-weight: 600;
-      font-size: font.xs;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-weight: 600
+      font-size: font.xs
+      text-transform: uppercase
+      letter-spacing: 0.04em
     }
 
     body {
-      color: color.muted;
+      color: color.muted
     }
   }
 
-  slots {
-    root;
-    label;
-    body;
-  }
-
-  variants {
-    tone {
-      info {
-        border-left-color: color.accent;
-        label { color: color.accent; }
-      }
-      warning {
-        border-left-color: color.warning;
-        label { color: color.warning; }
-      }
-      tip {
-        border-left-color: color.success;
-        label { color: color.success; }
-      }
+  variant tone: info {
+    info {
+      border-left-color: color.accent
+      label { color: color.accent }
     }
-  }
-
-  defaults {
-    tone: info;
+    warning {
+      border-left-color: color.warning
+      label { color: color.warning }
+    }
+    tip {
+      border-left-color: color.success
+      label { color: color.success }
+    }
   }
 }
 
 component DocTable {
   base {
-    max-width: 42rem;
-    margin: 0 0 space.4;
-    overflow-x: auto;
-    border: 1px solid color.border;
-    border-radius: radius.md;
+    max-width: 42rem
+    margin: 0 0 space.4
+    overflow-x: auto
+    border: 1px solid color.border
+    border-radius: radius.md
 
     table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: font.sm;
+      width: 100%
+      border-collapse: collapse
+      font-size: font.sm
     }
 
     th {
-      text-align: left;
-      padding: space.2 space.3;
-      background: color.surfaceRaised;
-      border-bottom: 1px solid color.border;
-      font-weight: 600;
-      color: color.text;
-      white-space: nowrap;
+      text-align: left
+      padding: space.2 space.3
+      background: color.surfaceRaised
+      border-bottom: 1px solid color.border
+      font-weight: 600
+      color: color.text
+      white-space: nowrap
     }
 
     td {
-      padding: space.2 space.3;
-      border-bottom: 1px solid color.border;
-      color: color.muted;
-      vertical-align: top;
+      padding: space.2 space.3
+      border-bottom: 1px solid color.border
+      color: color.muted
+      vertical-align: top
     }
 
     & tr:last-child td {
-      border-bottom: none;
+      border-bottom: none
     }
-  }
-
-  slots {
-    root;
-    table;
-    th;
-    td;
   }
 }
 
 component Prose {
   base {
-    max-width: 42rem;
-    line-height: 1.7;
+    max-width: 42rem
+    line-height: 1.7
   }
 
-  slots {
-    root;
+  slot p {
+    margin: 0 0 space.4
+    color: color.muted
+  }
 
-    p {
-      margin: 0 0 space.4;
-      color: color.muted;
-    }
+  slot ul {
+    margin: 0 0 space.4
+    padding-left: space.5
+    color: color.muted
+  }
 
-    ul {
-      margin: 0 0 space.4;
-      padding-left: space.5;
-      color: color.muted;
-    }
+  slot li {
+    margin-bottom: space.2
+  }
 
-    li {
-      margin-bottom: space.2;
-    }
+  slot h2 {
+    margin: space.7 0 space.3
+    font-size: font.xl
+    font-weight: 600
+    letter-spacing: -0.02em
+    color: color.text
+    scroll-margin-top: 70px
+  }
 
-    h2 {
-      margin: space.7 0 space.3;
-      font-size: font.xl;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: color.text;
-      scroll-margin-top: 70px;
-    }
-
-    h3 {
-      margin: space.5 0 space.2;
-      font-size: font.lg;
-      font-weight: 600;
-      color: color.text;
-      scroll-margin-top: 70px;
-    }
+  slot h3 {
+    margin: space.5 0 space.2
+    font-size: font.lg
+    font-weight: 600
+    color: color.text
+    scroll-margin-top: 70px
   }
 }
