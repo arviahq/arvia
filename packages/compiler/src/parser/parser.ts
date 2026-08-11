@@ -624,8 +624,10 @@ class Parser {
       kind: "context",
       refPath: path,
       refSpan,
-      // Keep trailing space (descendant combinator); drop only leading trivia.
-      middle: middleTok.text.replace(/^\s+/, ""),
+      // Drop leading trivia (`${card} :hover &` → `:hover `) but keep a
+      // whitespace-only middle as the descendant combinator (`${card} &`).
+      middle: normalizeContextMiddle(middleTok.text),
+      middleSpan: middleTok.span,
       body,
       span: this.spanMerge(start.span, end.span),
     };
@@ -1070,4 +1072,10 @@ class Parser {
     });
     return { kind: "raw", text: raw.text, span: raw.span };
   }
+}
+
+/** Context `middle`: strip leading trivia, keep whitespace-only as descendant. */
+function normalizeContextMiddle(text: string): string {
+  if (/^\s*$/.test(text)) return text.length > 0 ? " " : "";
+  return text.replace(/^\s+/, "");
 }

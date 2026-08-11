@@ -68,10 +68,14 @@ export interface ThemeEnv {
   keyframes: Record<string, string>;
   /** Exported style compose targets (flattened). */
   styles: Record<string, StyleIR>;
-  /** Compiled class names for `style` declarations (same-file + imported). */
-  styleClasses: Record<string, string>;
-  /** Compiled class names for `component` slots: `Component` → `slot` → class. */
-  componentClasses: Record<string, Record<string, string>>;
+  /**
+   * Compiled class names keyed by absolute/source filename, then declaration
+   * name. Context refs resolve through {@link buildContextScope}, which only
+   * exposes same-file names and explicit imports — never the whole registry.
+   */
+  styleClassesByFile: Record<string, Record<string, string>>;
+  /** Per-file component slot class names: file → Component → slot → class. */
+  componentClassesByFile: Record<string, Record<string, Record<string, string>>>;
 }
 
 export function emptyEnv(): ThemeEnv {
@@ -86,8 +90,8 @@ export function emptyEnv(): ThemeEnv {
     vars: {},
     keyframes: {},
     styles: {},
-    styleClasses: {},
-    componentClasses: {},
+    styleClassesByFile: {},
+    componentClassesByFile: {},
   };
 }
 

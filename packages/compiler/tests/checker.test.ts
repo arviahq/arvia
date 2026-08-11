@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "../src/index.js";
+import { compile, compileWithImports } from "../src/index.js";
 
 describe("checker v2", () => {
   it("ARV240: unknown token ref", () => {
@@ -59,6 +59,84 @@ theme light implements Mode { text = #111 }`,
     expect(css).toBeNull();
   });
 
+  it("ARV281: rejects selector injection in context middle", () => {
+    const { diagnostics, css } = compile(
+      `style card { padding: 8px }
+style evil {
+  \${card}, body & { color: red }
+}`,
+      { filename: "t.arv" },
+    );
+    const d = diagnostics.find((x) => x.code === "ARV281");
+    expect(d).toBeDefined();
+    expect(d?.severity).toBe("error");
+    expect(css).toBeNull();
+  });
+
+  it("ARV282: context bodies may only contain declarations", () => {
+    const { diagnostics, css } = compile(
+      `style card { padding: 8px }
+style title {
+  \${card}:hover & {
+    color: blue
+    &:focus { color: green }
+  }
+}`,
+      { filename: "t.arv" },
+    );
+    const d = diagnostics.find((x) => x.code === "ARV282");
+    expect(d).toBeDefined();
+    expect(d?.severity).toBe("error");
+    expect(css).toBeNull();
+  });
+
+  it("ARV280: unimported names are out of scope even if present in env", () => {
+    const card = compile(`style card { padding: 8px }`, { filename: "/proj/card.arv" });
+    expect(card.diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    const { diagnostics, css } = compile(
+      `style title {
+  \${card}:hover & { color: blue }
+}`,
+      { filename: "/proj/title.arv", env: card.env },
+    );
+    const d = diagnostics.find((x) => x.code === "ARV280");
+    expect(d).toBeDefined();
+    expect(d?.severity).toBe("error");
+    expect(css).toBeNull();
+  });
+
+  it("context refs resolve imported styles via compileWithImports", () => {
+    const files: Record<string, string> = {
+      "/proj/card.arv": `style card { padding: 8px }`,
+      "/proj/title.arv": `import { card } from "./card.arv"
+style title {
+  \${card}:hover & { color: blue }
+}`,
+    };
+    const { diagnostics, css } = compileWithImports(files["/proj/title.arv"]!, {
+      filename: "/proj/title.arv",
+      readFile: (p) => files[p] ?? null,
+    });
+    expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(css).toMatch(/\.card_\w+:hover \.title_\w+/);
+  });
+
+  it("context refs honor import aliases", () => {
+    const files: Record<string, string> = {
+      "/proj/card.arv": `style card { padding: 8px }`,
+      "/proj/title.arv": `import { card as Panel } from "./card.arv"
+style title {
+  \${Panel}:hover & { color: blue }
+}`,
+    };
+    const { diagnostics, css } = compileWithImports(files["/proj/title.arv"]!, {
+      filename: "/proj/title.arv",
+      readFile: (p) => files[p] ?? null,
+    });
+    expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(css).toMatch(/\.card_\w+:hover \.title_\w+/);
+  });
+
   it("context refs emit ancestor selectors in style bodies", () => {
     const { diagnostics, css } = compile(
       `style card { padding: 8px }
@@ -71,6 +149,18 @@ style title {
     expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
     expect(css).toMatch(/\.card_\w+:hover \.title_\w+/);
     expect(css).toMatch(/color:\s*blue/);
+  });
+
+  it("context refs compound without space before &", () => {
+    const { diagnostics, css } = compile(
+      `style card { padding: 8px }
+style title {
+  \${card}.active& { color: blue }
+}`,
+      { filename: "t.arv" },
+    );
+    expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(css).toMatch(/\.card_\w+\.active\.title_\w+/);
   });
 
   it("context refs resolve component root and slots", () => {
@@ -105,6 +195,54 @@ component Box {
     );
     expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
     expect(css).toMatch(/\.card_\w+:hover \.Box_root_\w+/);
+  });
+
+  it("context refs with bare space middle emit descendant selectors", () => {
+    const { diagnostics, css } = compile(
+      `style card { padding: 8px }
+style title {
+  \${card} & { color: blue }
+}`,
+      { filename: "t.arv" },
+    );
+    expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(css).toMatch(/\.card_\w+ \.title_\w+/);
+  });
+
+  it("same-named styles in different files do not collide in the registry", () => {
+    const a = compile(`style panel { color: red }`, { filename: "/proj/a.arv" });
+    const b = compile(`style panel { color: blue }`, {
+      filename: "/proj/b.arv",
+      env: a.env,
+    });
+    expect(b.diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(a.env.styleClassesByFile["/proj/a.arv"]?.panel).toBeTruthy();
+    expect(b.env.styleClassesByFile["/proj/b.arv"]?.panel).toBeTruthy();
+    expect(a.env.styleClassesByFile["/proj/a.arv"]!.panel).not.toBe(
+      b.env.styleClassesByFile["/proj/b.arv"]!.panel,
+    );
+
+    const files: Record<string, string> = {
+      "/proj/a.arv": `style panel { color: red }`,
+      "/proj/b.arv": `style panel { color: blue }`,
+      "/proj/use.arv": `import { panel as PanelA } from "./a.arv"
+import { panel as PanelB } from "./b.arv"
+style x {
+  \${PanelA} & { outline: 1px solid red }
+  \${PanelB} & { outline: 1px solid blue }
+}`,
+    };
+    const { diagnostics, css } = compileWithImports(files["/proj/use.arv"]!, {
+      filename: "/proj/use.arv",
+      readFile: (p) => files[p] ?? null,
+    });
+    expect(diagnostics.filter((d) => d.severity === "error")).toHaveLength(0);
+    expect(css).toMatch(/\.panel_\w+ \.x_\w+/);
+    const red = css!.match(/\.panel_(\w+) \.x_\w+ \{[^}]*outline:\s*1px solid red/)?.[1];
+    const blue = css!.match(/\.panel_(\w+) \.x_\w+ \{[^}]*outline:\s*1px solid blue/)?.[1];
+    expect(red).toBeTruthy();
+    expect(blue).toBeTruthy();
+    expect(red).not.toBe(blue);
   });
 
   it("ARV263: contradictory when", () => {

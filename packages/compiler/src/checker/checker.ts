@@ -1,6 +1,12 @@
 import type { ArviaFile, ComponentBodyItem, ComponentDecl, StyleBodyItem } from "../ast/nodes.js";
 import { makeDiagnostic, type Diagnostic, type Span } from "../diagnostics.js";
-import { registerFileClasses, resolveContextClass } from "../ir/context.js";
+import {
+  buildContextScope,
+  registerFileClasses,
+  resolveContextClass,
+  validateContextMiddle,
+  type ContextScope,
+} from "../ir/context.js";
 import { emptyEnv, emptyStyle, runtimeVarName, type StyleIR, type ThemeEnv, type TokenModes } from "../ir/ir.js";
 import { inferTypeFromRaw, resolveValue, valueType, type LocalTokens } from "../values.js";
 import { isKnownProperty, matchValueSyntax } from "./css-validate.js";
@@ -31,8 +37,9 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
     diagnostics.push(makeDiagnostic(code, "warning", message, file, span, hint));
   };
 
-  // Class names for context-ref resolution (same-file + previously compiled imports).
+  // Class names for context-ref resolution (keyed by file; scope is same-file + imports).
   registerFileClasses(ast, env, file, undefined, options.minify ?? false);
+  const contextScope = buildContextScope(ast, env, file);
 
   for (const item of ast.items) {
     switch (item.kind) {
@@ -121,7 +128,7 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         if (item.name === "tokens" && Object.keys(env.tokens).length > 0) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
-        const style = lowerStyleBody(item.body, env, null, error, warning, options.css);
+        const style = lowerStyleBody(item.body, env, null, error, warning, options.css, contextScope);
         for (const c of item.composes) {
           const src = env.styles[c] ?? env.recipes[c];
           if (!src)
@@ -142,7 +149,7 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         if (item.name === "tokens" && Object.keys(env.tokens).length > 0) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
-        checkComponent(item, env, error, warning, options.css);
+        checkComponent(item, env, error, warning, options.css, contextScope);
         break;
       }
       default:
@@ -183,8 +190,8 @@ function cloneEnv(env: ThemeEnv): ThemeEnv {
     vars: structuredClone(env.vars),
     keyframes: { ...env.keyframes },
     styles: { ...env.styles },
-    styleClasses: { ...env.styleClasses },
-    componentClasses: structuredClone(env.componentClasses),
+    styleClassesByFile: structuredClone(env.styleClassesByFile),
+    componentClassesByFile: structuredClone(env.componentClassesByFile),
   };
 }
 
@@ -246,6 +253,7 @@ function lowerStyleBody(
   error: (c: string, m: string, s: Span, hint?: string) => void,
   warning: (c: string, m: string, s: Span) => void,
   css: CheckOptions["css"],
+  contextScope: ContextScope,
 ): StyleIR {
   const style = emptyStyle();
   for (const item of body) {
@@ -275,31 +283,7 @@ function lowerStyleBody(
         (style.raw ??= []).push(item.css);
         break;
       case "context": {
-        const resolved = resolveContextClass(item.refPath, env);
-        if (!resolved) {
-          error(
-            "ARV280",
-            `unknown context reference '${item.refPath.join(".")}'`,
-            item.refSpan,
-            "Context refs must name a style or a component[.slot] in scope",
-          );
-        } else {
-          const decls: { property: string; value: string }[] = [];
-          for (const nested of item.body) {
-            if (nested.kind === "decl") {
-              const value = resolveValue(nested.value, env, local, (path, span) => {
-                error("ARV240", `unknown reference '${path.join(".")}'`, span);
-              });
-              if (css !== false) warnCss(nested.property, value, nested.span, warning);
-              decls.push({ property: nested.property, value });
-            }
-          }
-          (style.contexts ??= []).push({
-            contextClass: resolved,
-            middle: item.middle,
-            decls,
-          });
-        }
+        checkContextBlock(item, env, local, error, warning, css, contextScope, style);
         break;
       }
       case "atrule": {
@@ -324,6 +308,68 @@ function lowerStyleBody(
   return style;
 }
 
+function checkContextBlock(
+  item: Extract<StyleBodyItem, { kind: "context" }>,
+  env: ThemeEnv,
+  local: LocalTokens | null,
+  error: (c: string, m: string, s: Span, hint?: string) => void,
+  warning: (c: string, m: string, s: Span) => void,
+  css: CheckOptions["css"],
+  contextScope: ContextScope,
+  style: StyleIR,
+): void {
+  const middleErr = validateContextMiddle(item.middle);
+  if (middleErr) {
+    error(
+      "ARV281",
+      middleErr,
+      item.middleSpan,
+      "Use a pseudo-class, attribute selector, or combinator (e.g. `:hover `, `> `, `.active`)",
+    );
+  }
+
+  let bodyOk = true;
+  for (const nested of item.body) {
+    if (nested.kind !== "decl") {
+      bodyOk = false;
+      error(
+        "ARV282",
+        "context blocks may only contain declarations",
+        nested.span,
+        "Move nests, at-rules, and slots out of the context block",
+      );
+    }
+  }
+
+  const resolved = resolveContextClass(item.refPath, contextScope);
+  if (!resolved) {
+    error(
+      "ARV280",
+      `unknown context reference '${item.refPath.join(".")}'`,
+      item.refSpan,
+      "Context refs must name a style or a component[.slot] declared in this file or explicitly imported",
+    );
+    return;
+  }
+
+  if (middleErr || !bodyOk) return;
+
+  const decls: { property: string; value: string }[] = [];
+  for (const nested of item.body) {
+    if (nested.kind !== "decl") continue;
+    const value = resolveValue(nested.value, env, local, (path, span) => {
+      error("ARV240", `unknown reference '${path.join(".")}'`, span);
+    });
+    if (css !== false) warnCss(nested.property, value, nested.span, warning);
+    decls.push({ property: nested.property, value });
+  }
+  (style.contexts ??= []).push({
+    contextClass: resolved,
+    middle: item.middle,
+    decls,
+  });
+}
+
 function checkSelfStyling(
   body: StyleBodyItem[],
   error: (c: string, m: string, s: Span) => void,
@@ -339,7 +385,7 @@ function checkSelfStyling(
       }
       checkSelfStyling(item.body, error);
     }
-    if (item.kind === "context") checkSelfStyling(item.body, error);
+    // Context bodies are declaration-only (ARV282); don't recurse for ARV250.
   }
 }
 
@@ -349,6 +395,7 @@ function checkComponent(
   error: (c: string, m: string, s: Span, hint?: string) => void,
   warning: (c: string, m: string, s: Span, hint?: string) => void,
   css: CheckOptions["css"],
+  contextScope: ContextScope,
 ): void {
   const variantAxes = new Map<string, Set<string>>();
 
@@ -418,16 +465,9 @@ function checkComponent(
         }
       }
       if (b.kind === "context") {
-        const resolved = resolveContextClass(b.refPath, env);
-        if (!resolved) {
-          error(
-            "ARV280",
-            `unknown context reference '${b.refPath.join(".")}'`,
-            b.refSpan,
-            "Context refs must name a style or a component[.slot] in scope",
-          );
-        }
-        walkBody(b.body as ComponentBodyItem[]);
+        // Reuse style lowering for validation + IR fragment (decls only).
+        const tmp = emptyStyle();
+        checkContextBlock(b, env, local, error, warning, css, contextScope, tmp);
       }
       if (b.kind === "nest") walkBody(b.body as ComponentBodyItem[]);
       if (b.kind === "slotblock") walkBody(b.body as ComponentBodyItem[]);

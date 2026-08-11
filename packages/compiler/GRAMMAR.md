@@ -241,7 +241,7 @@ composes     = "composes" ident { "," ident } ;
 style_item   = decl | nest | context | raw | atrule ;
 decl         = ident ":" value [";"] ;
 nest         = "&" [ raw_selector ] "{" { style_item } "}" ;
-context      = "$" "{" path "}" raw_middle "&" "{" { style_item } "}" ;
+context      = "$" "{" path "}" raw_middle "&" "{" { decl } "}" ;
 path         = ident { "." ident } ;
 raw          = "raw" "{" css_text "}" ;
 ```
@@ -299,10 +299,16 @@ style cardTitle {
 ```
 
 `${Path}` is any dotted identifier path naming a `style` or a
-`component` / `component.slot` in scope (same file, or previously compiled
-import via `compileWithImports`). `middle` is copied verbatim up to `&`
-(including a trailing space when you write `${card}:hover &`, which is the
-descendant combinator). `&` is this element.
+`component` / `component.slot` **in scope**: declared in the same file, or
+explicitly imported (aliases honored). Names that merely exist in a shared
+`env` from another file are **not** visible until imported. `middle` is
+selector suffix text up to `&` (including a trailing space when you write
+`${card}:hover &` for the descendant combinator, or a bare `${card} &`).
+`&` is this element.
+
+`middle` must not contain `,` `{` `}` `;` (**ARV281**) — those would split
+or escape the emitted selector list. The context body may only contain
+declarations (**ARV282**); nests, at-rules, and slots are rejected for now.
 
 Compiles to:
 
@@ -312,10 +318,19 @@ Compiles to:
 }
 ```
 
+Compound (no space before `&`) attaches to the context class on the same
+element:
+
+```arv
+${card}.active& { … }
+```
+
+→ `.card_<hash>.active.cardTitle_<hash> { … }`
+
 - Bare `${Card}` resolves to the component's `root` slot class;
   `${Card.icon}` resolves to that slot.
-- Unknown paths are **ARV280**. Path segments beyond `Component.slot` are
-  rejected the same way (no deeper paths today).
+- Unknown or out-of-scope paths are **ARV280**. Path segments beyond
+  `Component.slot` are rejected the same way (no deeper paths today).
 - Context refs are the group-hover / ancestor-state pattern that self-styling
   forbids writing as `& .child` from the parent (ARV250).
 

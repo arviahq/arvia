@@ -159,6 +159,7 @@ export interface ContextBlock {
   refPath: string[];
   refSpan: Span;
   middle: string;
+  middleSpan: Span;
   body: StyleBodyItem[];
   span: Span;
 }

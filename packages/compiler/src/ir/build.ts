@@ -7,7 +7,13 @@ import type {
   StyleDecl,
 } from "../ast/nodes.js";
 import { resolveValue, type LocalTokens } from "../values.js";
-import { registerFileClasses, resolveContextClass } from "./context.js";
+import {
+  buildContextScope,
+  registerFileClasses,
+  resolveContextClass,
+  validateContextMiddle,
+  type ContextScope,
+} from "./context.js";
 import { hashName, relativeName } from "./hash.js";
 import {
   emptyStyle,
@@ -40,6 +46,7 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
   const minify = options.minify ?? false;
 
   registerFileClasses(ast, env, options.filename, options.root, minify);
+  const contextScope = buildContextScope(ast, env, options.filename);
 
   const globals: GlobalRuleIR[] = [];
   const globalAtRules: AtRuleIR[] = [];
@@ -104,10 +111,10 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
         break;
       }
       case "style":
-        styles.push(buildStyleDecl(item, env, rel, minify));
+        styles.push(buildStyleDecl(item, env, rel, minify, contextScope));
         break;
       case "component":
-        components.push(buildComponent(item, env, rel, minify));
+        components.push(buildComponent(item, env, rel, minify, contextScope));
         break;
       case "keyframes":
         keyframes.push({
@@ -128,14 +135,14 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
         if (item.body?.items.length) {
           for (const nested of item.body.items) {
             if (nested.kind === "component") {
-              const c = buildComponent(nested, env, rel, minify);
+              const c = buildComponent(nested, env, rel, minify, contextScope);
               c.layers = [
                 `@${item.name}${item.prelude ? " " + item.prelude : ""}`,
                 ...(c.layers ?? []),
               ];
               components.push(c);
             } else if (nested.kind === "style") {
-              const s = buildStyleDecl(nested, env, rel, minify);
+              const s = buildStyleDecl(nested, env, rel, minify, contextScope);
               s.layers = [
                 `@${item.name}${item.prelude ? " " + item.prelude : ""}`,
                 ...(s.layers ?? []),
@@ -191,10 +198,11 @@ function buildStyleDecl(
   env: ThemeEnv,
   rel: string,
   minify: boolean,
+  contextScope: ContextScope,
 ): StyleDeclIR {
   const hash = hashName(rel, item.name);
   const className = minify ? hash : `${item.name}_${hash}`;
-  const style = lowerStyleItems(item.body, env, null);
+  const style = lowerStyleItems(item.body, env, null, contextScope);
   for (const c of item.composes) {
     const src = env.styles[c] ?? env.recipes[c];
     if (src) {
@@ -221,6 +229,7 @@ function buildComponent(
   env: ThemeEnv,
   rel: string,
   minify: boolean,
+  contextScope: ContextScope,
 ): ComponentIR {
   const hash = hashName(rel, item.name);
   const slotSet = new Set<string>(["root"]);
@@ -263,17 +272,17 @@ function buildComponent(
       topDecls.push(it);
     }
     if (it.kind === "slotblock" || it.kind === "slot") {
-      mergeSlot(base, it.name, lowerStyleItems(it.body, env, local));
+      mergeSlot(base, it.name, lowerStyleItems(it.body, env, local, contextScope));
     }
     if (it.kind === "base") {
       for (const c of it.composes) {
         const src = env.styles[c] ?? env.recipes[c];
         if (src) mergeSlot(base, "root", src);
       }
-      applyBodyToSlots(base, it.body, env, local);
+      applyBodyToSlots(base, it.body, env, local, contextScope);
     }
   }
-  if (topDecls.length) applyBodyToSlots(base, topDecls, env, local);
+  if (topDecls.length) applyBodyToSlots(base, topDecls, env, local, contextScope);
 
   const variants: VariantIR[] = [];
   for (const it of item.items) {
@@ -283,7 +292,7 @@ function buildComponent(
       values: it.arms.map((arm) => {
         const slots: Record<string, StyleIR> = {};
         for (const s of slotNames) slots[s] = emptyStyle();
-        applyBodyToSlots(slots, arm.body, env, local);
+        applyBodyToSlots(slots, arm.body, env, local, contextScope);
         for (const s of Object.keys(slots)) {
           if (isEmptyStyle(slots[s]!)) delete slots[s];
         }
@@ -297,7 +306,7 @@ function buildComponent(
     if (it.kind !== "when") continue;
     const slots: Record<string, StyleIR> = {};
     for (const s of slotNames) slots[s] = emptyStyle();
-    applyBodyToSlots(slots, it.body, env, local);
+    applyBodyToSlots(slots, it.body, env, local, contextScope);
     for (const s of Object.keys(slots)) {
       if (isEmptyStyle(slots[s]!)) delete slots[s];
     }
@@ -347,6 +356,7 @@ function applyBodyToSlots(
   body: ComponentBodyItem[],
   env: ThemeEnv,
   local: LocalTokens,
+  contextScope: ContextScope,
 ): void {
   for (const b of body) {
     switch (b.kind) {
@@ -358,7 +368,7 @@ function applyBodyToSlots(
         });
         break;
       case "slotblock":
-        mergeSlot(slots, b.name, lowerStyleItems(b.body, env, local));
+        mergeSlot(slots, b.name, lowerStyleItems(b.body, env, local, contextScope));
         break;
       case "nest": {
         const rootDecls = lowerDecls(b.body, env, local);
@@ -380,15 +390,18 @@ function applyBodyToSlots(
         ((slots.root ??= emptyStyle()).raw ??= []).push(b.css);
         break;
       case "context": {
-        const contextClass = resolveContextClass(b.refPath, env);
-        if (contextClass) {
+        const contextClass = resolveContextClass(b.refPath, contextScope);
+        if (contextClass && !validateContextMiddle(b.middle)) {
           const decls = lowerDecls(b.body, env, local);
-          const root = (slots.root ??= emptyStyle());
-          (root.contexts ??= []).push({
-            contextClass,
-            middle: b.middle,
-            decls,
-          });
+          // Only emit when body is declaration-only (ARV282).
+          if (b.body.every((n) => n.kind === "decl")) {
+            const root = (slots.root ??= emptyStyle());
+            (root.contexts ??= []).push({
+              contextClass,
+              middle: b.middle,
+              decls,
+            });
+          }
         }
         break;
       }
@@ -416,6 +429,7 @@ function lowerStyleItems(
   body: StyleBodyItem[],
   env: ThemeEnv,
   local: LocalTokens | null,
+  contextScope: ContextScope,
 ): StyleIR {
   const style = emptyStyle();
   for (const item of body) {
@@ -439,13 +453,15 @@ function lowerStyleItems(
         (style.raw ??= []).push(item.css);
         break;
       case "context": {
-        const contextClass = resolveContextClass(item.refPath, env);
-        if (contextClass) {
-          (style.contexts ??= []).push({
-            contextClass,
-            middle: item.middle,
-            decls: lowerDecls(item.body, env, local),
-          });
+        const contextClass = resolveContextClass(item.refPath, contextScope);
+        if (contextClass && !validateContextMiddle(item.middle)) {
+          if (item.body.every((n) => n.kind === "decl")) {
+            (style.contexts ??= []).push({
+              contextClass,
+              middle: item.middle,
+              decls: lowerDecls(item.body, env, local),
+            });
+          }
         }
         break;
       }

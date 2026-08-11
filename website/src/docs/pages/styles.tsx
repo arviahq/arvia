@@ -161,7 +161,7 @@ style cardTitle {
       <DocP>
         <fbt desc="Docs content — styles: context refs emit">
           {
-            "That compiles to `.card_…:hover .cardTitle_… { color: … }` — the group-hover pattern, without the parent reaching into a child. Unknown paths are `ARV280`."
+            "That compiles to `.card_…:hover .cardTitle_… { color: … }` — the group-hover pattern, without the parent reaching into a child. Paths must be same-file or explicitly imported (`ARV280`). `middle` cannot contain `,` `{` `}` `;` (`ARV281`). The body is declarations only for now (`ARV282`)."
           }
         </fbt>
       </DocP>
