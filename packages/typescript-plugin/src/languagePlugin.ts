@@ -3,7 +3,6 @@ import type { CodeMapping, LanguagePlugin, VirtualCode } from "@volar/language-c
 // Side-effect type import: augments LanguagePlugin with the `typescript` option.
 import type {} from "@volar/typescript";
 import { compileDts } from "@arviahq/compiler";
-import { themeEnvFor } from "./resolveTheme.js";
 
 /**
  * Volar language plugin: presents each `.arv` file to TypeScript as a
@@ -52,7 +51,6 @@ export function createArviaVirtualCode(
   const source = snapshot.getText(0, snapshot.getLength());
   const { dts, anchors } = compileDts(source, {
     filename: scriptId,
-    env: themeEnvFor(scriptId),
   });
   // On parse errors, fall back to an empty module so one syntax typo doesn't
   // cascade "cannot find module" errors through every importer. The real

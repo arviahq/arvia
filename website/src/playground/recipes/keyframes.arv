@@ -1,3 +1,5 @@
+import { color, space, radius, font, duration, easing, pulse } from "./theme.arv"
+
 component RecipePulseBox {
   base {
     display: inline-flex

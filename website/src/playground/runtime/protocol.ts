@@ -1,4 +1,4 @@
-import type { CompileResult, ThemeEnv } from "@arviahq/compiler";
+import type { CompileResult } from "@arviahq/compiler";
 import type { SnippetLabels } from "./app-snippets";
 import type { FrameworkId } from "./frameworks";
 
@@ -9,9 +9,8 @@ export interface BuildRequest {
   /** null → the worker generates the default snippet from the compiled meta. */
   appSource: string | null;
   labels: SnippetLabels;
-  env?: ThemeEnv;
-  /** When provided, the worker compiles this to derive the token env (instead
-   *  of using `env`), making `theme.arv` editable in the playground. */
+  /** Virtual `./theme.arv` beside App.arv — demos import tokens from it.
+   *  When omitted, App.arv is compiled with no theme module. */
   themeSource?: string;
 }
 

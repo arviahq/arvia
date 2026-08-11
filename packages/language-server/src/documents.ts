@@ -1,5 +1,6 @@
 import path from "node:path";
-import { analyze, LineIndex, type AnalyzeResult } from "@arviahq/compiler";
+import fs from "node:fs";
+import { analyzeWithImports, LineIndex, type AnalyzeResult } from "@arviahq/compiler";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { WorkspaceState } from "./workspace.js";
 
@@ -25,9 +26,18 @@ export class DocumentStore {
     const file = fileForUri(doc.uri);
     const source = doc.getText();
     const workspace = this.workspaceFor(doc.uri);
-    const env = workspace.envFor(file);
     const sharedEnvFile = workspace.themePathFor(file) === path.resolve(file);
-    const result = analyze(source, { filename: file, env, sharedEnvFile });
+    const result = analyzeWithImports(source, {
+      filename: file,
+      sharedEnvFile,
+      readFile: (absolutePath) => {
+        try {
+          return fs.readFileSync(absolutePath, "utf8");
+        } catch {
+          return null;
+        }
+      },
+    });
     const analysis: DocumentAnalysis = {
       ...result,
       index: new LineIndex(source),

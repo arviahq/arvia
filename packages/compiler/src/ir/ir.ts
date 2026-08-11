@@ -87,6 +87,21 @@ export interface ThemeEnv {
   styleClassesByFile: Record<string, Record<string, string>>;
   /** Per-file component slot class names: file → Component → slot → class. */
   componentClassesByFile: Record<string, Record<string, Record<string, string>>>;
+  /**
+   * Declaration names exported by each file, used to project an import-scoped
+   * view of the env (tokens/styles/… resolve only when explicitly imported).
+   */
+  exportsByFile: Record<
+    string,
+    {
+      tokens: string[];
+      styles: string[];
+      keyframes: string[];
+      contracts: string[];
+      themes: string[];
+      vars: string[];
+    }
+  >;
 }
 
 export function emptyEnv(): ThemeEnv {
@@ -104,7 +119,12 @@ export function emptyEnv(): ThemeEnv {
     styles: {},
     styleClassesByFile: {},
     componentClassesByFile: {},
+    exportsByFile: {},
   };
+}
+
+export function emptyFileExports(): ThemeEnv["exportsByFile"][string] {
+  return { tokens: [], styles: [], keyframes: [], contracts: [], themes: [], vars: [] };
 }
 
 /** True when this token group should project as CSS custom properties. */

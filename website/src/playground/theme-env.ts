@@ -1,29 +1,29 @@
 import { compile, type ThemeEnv } from "@arviahq/compiler";
 import themeSource from "../theme.arv?raw";
 
-/** The site theme source, used to seed the editable `theme.arv` file in the
- *  full playground IDE. */
+/** The site theme source, used as the editable / virtual `theme.arv` in the
+ *  playground (demos `import { … } from "./theme.arv"`). */
 export const defaultThemeSource = themeSource;
 
 let cached: { env: ThemeEnv; css: string } | null = null;
 
-/** Compile the site theme once so playground sources can reference its tokens. */
+/** Compile the site theme once for its CSS (custom properties, keyframes,
+ *  globals) injected into playground previews. */
 function bootstrap() {
   if (!cached) {
-    const result = compile(themeSource, { filename: "theme.arv" });
+    const result = compile(themeSource, {
+      filename: "theme.arv",
+      sharedEnvFile: true,
+    });
     cached = { env: result.env, css: result.css ?? "" };
   }
   return cached;
 }
 
-export function getThemeEnv(): ThemeEnv {
-  return bootstrap().env;
-}
-
 /**
- * The theme CSS from the same in-browser compile as the env. The preview must
- * inject this rather than rely on the site's global CSS: the theme's global
- * rules, @keyframes and custom properties come from this compile.
+ * The theme CSS from the in-browser compile. The preview must inject this
+ * rather than rely on the site's global CSS: keyframes and custom properties
+ * come from this compile, while App.arv only emits component rules.
  */
 export function getThemeCss(): string {
   return bootstrap().css;

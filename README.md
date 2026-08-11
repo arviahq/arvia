@@ -79,7 +79,7 @@ import react from "@vitejs/plugin-react";
 import { arvia } from "@arviahq/vite-plugin-react";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), react()],
+  plugins: [arvia(), react()],
 });
 ```
 
@@ -96,7 +96,7 @@ import preact from "@preact/preset-vite";
 import { arvia } from "@arviahq/vite-plugin-preact";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), preact()],
+  plugins: [arvia(), preact()],
 });
 ```
 
@@ -113,7 +113,7 @@ import vue from "@vitejs/plugin-vue";
 import { arvia } from "@arviahq/vite-plugin-vue";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), vue()],
+  plugins: [arvia(), vue()],
 });
 ```
 

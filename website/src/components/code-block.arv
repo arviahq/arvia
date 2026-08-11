@@ -1,3 +1,5 @@
+import { color, space, radius } from "../theme.arv"
+
 component CodeBlock {
   tokens {
     light {

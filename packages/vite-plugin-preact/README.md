@@ -20,7 +20,7 @@ import preact from "@preact/preset-vite";
 import { arvia } from "@arviahq/vite-plugin-preact";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), preact()],
+  plugins: [arvia(), preact()],
 });
 ```
 

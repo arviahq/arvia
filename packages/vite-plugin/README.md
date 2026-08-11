@@ -8,7 +8,7 @@ plus optional `.d.ts` emission. Most projects use a framework wrapper
 import { arvia } from "@arviahq/vite-plugin";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" })],
+  plugins: [arvia()],
 });
 ```
 
@@ -16,8 +16,8 @@ export default defineConfig({
 
 | Option  | Type                                             | Default                    | Description                                               |
 | ------- | ------------------------------------------------ | -------------------------- | --------------------------------------------------------- |
-| `theme` | `string`                                         | `src/theme.arv` if present | Shared theme file whose tokens every `.arv` file can use. |
-| `dts`   | `boolean \| 'sibling' \| 'central' \| DtsConfig` | `'central'`                | How to emit `.d.ts` declarations (see below).             |
+| `theme` | `string`                                         | `src/theme.arv` if present | Theme file for `virtual:arvia/tokens` and HMR (not an ambient token scope). |
+| `dts`   | `boolean \| 'sibling' \| 'central' \| DtsConfig` | `'central'`                | How to emit `.d.ts` declarations (see below).                              |
 
 ### Virtual modules
 

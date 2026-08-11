@@ -1,3 +1,5 @@
+import { color, space, radius, font, duration, FocusRing } from "./theme.arv"
+
 component Button {
   base composes FocusRing {
     display: inline-flex

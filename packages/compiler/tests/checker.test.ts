@@ -276,13 +276,33 @@ style X { color: color.accent }`,
     expect(diagnostics.filter((d) => d.code === "ARV181")).toEqual([]);
   });
 
-  it("merges env from prior compile", () => {
+  it("merges env from prior compile only for imported names", () => {
+    const files: Record<string, string> = {
+      "/proj/theme.arv": `token color { primary = #635bff }`,
+      "/proj/x.arv": `import { color } from "./theme.arv"
+style X { color: color.primary }`,
+      "/proj/y.arv": `style Y { color: color.primary }`,
+    };
+    const ok = compileWithImports(files["/proj/x.arv"]!, {
+      filename: "/proj/x.arv",
+      readFile: (p) => files[p] ?? null,
+    });
+    expect(ok.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    expect(ok.css).toContain("#635bff");
+
+    const missing = compileWithImports(files["/proj/y.arv"]!, {
+      filename: "/proj/y.arv",
+      readFile: (p) => files[p] ?? null,
+    });
+    expect(missing.diagnostics.some((d) => d.code === "ARV240")).toBe(true);
+  });
+
+  it("does not resolve ambient env without an import", () => {
     const theme = compile(`token color { primary = #635bff }`, { filename: "theme.arv" });
-    const { diagnostics, css } = compile(`style X { color: color.primary }`, {
+    const { diagnostics } = compile(`style X { color: color.primary }`, {
       filename: "x.arv",
       env: theme.env,
     });
-    expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-    expect(css).toContain("#635bff");
+    expect(diagnostics.some((d) => d.code === "ARV240")).toBe(true);
   });
 });

@@ -1,3 +1,5 @@
+import { color, space, radius, font, duration, easing, container-size, Surface, FocusRing, fadeIn } from "./theme.arv"
+
 component ProductCard {
   base composes Surface {
     container-type: inline-size

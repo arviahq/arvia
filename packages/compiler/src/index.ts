@@ -67,7 +67,8 @@ export type { ModuleRecord, FileReader };
 
 /**
  * Compile a file after resolving its import graph. Dependencies are checked
- * first; their exported tokens/styles/themes merge into the shared env.
+ * first; their declarations merge into the shared env, but each file only
+ * *sees* names it declares or explicitly imports.
  */
 export function compileWithImports(
   source: string,
@@ -111,6 +112,47 @@ export function compileWithImports(
   return last
     ? { ...last, diagnostics: [...graphDiags, ...last.diagnostics] }
     : compile(source, options);
+}
+
+/** Parse + check with the import graph resolved (editor diagnostics). */
+export function analyzeWithImports(
+  source: string,
+  options: {
+    filename: string;
+    readFile: (absolutePath: string) => string | null;
+    env?: ThemeEnv;
+    css?: false | "names" | "syntax";
+    sharedEnvFile?: boolean;
+  },
+): AnalyzeResult {
+  const {
+    modules,
+    order,
+    diagnostics: graphDiags,
+  } = buildModuleGraph(options.filename, source, options.readFile);
+  if (graphDiags.some((d) => d.severity === "error")) {
+    const { ast } = parse(source, options.filename);
+    return { ast, diagnostics: graphDiags, env: options.env ?? emptyEnv() };
+  }
+
+  let env = options.env ?? emptyEnv();
+  let last: AnalyzeResult | null = null;
+  for (const filename of order) {
+    const src = filename === options.filename ? source : (options.readFile(filename) ?? "");
+    last = analyze(src, {
+      filename,
+      env,
+      css: options.css,
+      sharedEnvFile: filename === options.filename ? options.sharedEnvFile : true,
+    });
+    if (last.diagnostics.some((d) => d.severity === "error")) {
+      return { ...last, diagnostics: [...graphDiags, ...last.diagnostics] };
+    }
+    env = last.env;
+  }
+  return last
+    ? { ...last, diagnostics: [...graphDiags, ...last.diagnostics] }
+    : analyze(source, options);
 }
 
 // Editor tooling surface: the recovered AST, position utilities and a
@@ -178,7 +220,9 @@ export interface CompileOptions {
   /** Project root: class hashes are derived from the path relative to it so
    *  they are identical across machines. */
   root?: string;
-  /** Shared environment (tokens + recipes), typically from the theme file. */
+  /** Shared environment from prior compiles in an import graph. Prefer
+   *  explicit `import { color } from "./theme.arv"` over seeding this — the
+   *  checker only resolves names that are declared in-file or imported. */
   env?: ThemeEnv;
   /** CSS validation level (warnings): property names + value syntax
    *  (default), names only, or off. */
@@ -294,7 +338,7 @@ export function compile(source: string, options: CompileOptions): CompileResult 
     };
   }
 
-  const { diagnostics, env } = check(ast, {
+  const { diagnostics, env, visibleEnv } = check(ast, {
     filename: options.filename,
     env: options.env,
     css: options.css,
@@ -315,7 +359,7 @@ export function compile(source: string, options: CompileOptions): CompileResult 
     };
   }
 
-  const ir = buildIR(ast, env, {
+  const ir = buildIR(ast, visibleEnv, {
     filename: options.filename,
     root: options.root,
     minify: options.minify,

@@ -1,3 +1,5 @@
+import { color, space, Surface } from "./theme.arv"
+
 component Button {
   base composes Surface {
     padding: space.2 space.4

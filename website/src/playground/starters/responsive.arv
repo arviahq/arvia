@@ -1,3 +1,5 @@
+import { color, space, font, breakpoint, duration, easing, Surface, fadeIn } from "./theme.arv"
+
 component ResponsiveCard {
   base composes Surface {
     display: flex

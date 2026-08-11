@@ -1,3 +1,5 @@
+import { font } from "../theme.arv"
+
 component Heading {
   base {
     margin: 0

@@ -7,7 +7,7 @@
  * imports from `vscode-languageserver` (types-only is fine; enum values
  * come from `vscode-languageserver-types`).
  */
-import { analyze, LineIndex, type ThemeEnv } from "@arviahq/compiler";
+import { analyze, analyzeWithImports, LineIndex, type ThemeEnv } from "@arviahq/compiler";
 import type { DocumentAnalysis } from "./documents.js";
 
 export type { DocumentAnalysis };
@@ -28,13 +28,27 @@ export { nullThemeHost, themeHostFor, type ThemeHost, type ThemeInfo } from "./t
 /** Builds the analysis object every feature function consumes. */
 export function createDocumentAnalysis(
   source: string,
-  options: { filename?: string; env?: ThemeEnv; sharedEnvFile?: boolean } = {},
+  options: {
+    filename?: string;
+    env?: ThemeEnv;
+    sharedEnvFile?: boolean;
+    /** When set, resolve `import … from "./theme.arv"` (and other .arv imports)
+     *  via this virtual FS reader — same contract as `analyzeWithImports`. */
+    readFile?: (absolutePath: string) => string | null;
+  } = {},
 ): DocumentAnalysis {
   const file = options.filename ?? "playground.arv";
-  const result = analyze(source, {
-    filename: file,
-    env: options.env,
-    sharedEnvFile: options.sharedEnvFile,
-  });
+  const result = options.readFile
+    ? analyzeWithImports(source, {
+        filename: file,
+        readFile: options.readFile,
+        env: options.env,
+        sharedEnvFile: options.sharedEnvFile,
+      })
+    : analyze(source, {
+        filename: file,
+        env: options.env,
+        sharedEnvFile: options.sharedEnvFile,
+      });
   return { ...result, index: new LineIndex(source), file, source };
 }

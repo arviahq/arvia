@@ -1,3 +1,5 @@
+import { color, font } from "../theme.arv"
+
 component Text {
   variant size: md {
     xs { font-size: font.xs }

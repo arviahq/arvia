@@ -1,3 +1,5 @@
+import { color, font } from "./theme.arv"
+
 component DemoText {
   base {
     margin: 0

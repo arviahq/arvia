@@ -1,6 +1,5 @@
 // Card: composition + slots + container-query layout + entrance keyframe.
-import { color, space, duration, easing, container-size, Surface } from "../theme.arv"
-
+import { color, space, duration, easing, container-size, Surface, fadeIn } from "../theme.arv"
 component Card {
   base composes Surface {
     container-type: inline-size

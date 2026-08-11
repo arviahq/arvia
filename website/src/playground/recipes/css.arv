@@ -1,6 +1,8 @@
 // Arvia is CSS-first: any raw at-rule passes straight through. Token refs in a
 // prelude (breakpoint.lg, container-size.wide) inline to their literal value.
 
+import { color, space, font, breakpoint, duration, easing, container-size, Surface, fadeIn } from "./theme.arv"
+
 @layer base, components;
 
 @property --tilt {

@@ -102,9 +102,11 @@ type ImportStrategy = "side-effect" | "manual" | "manifest";
 
 export interface ArviaOptions {
   /**
-   * Path (relative to the Vite root) of the shared theme file whose tokens
-   * and recipes are available to every `.arv` file.
-   * Defaults to `src/theme.arv` when that file exists.
+   * Path (relative to the Vite root) of the shared theme file used for
+   * `virtual:arvia/tokens` and theme-file HMR. Defaults to `src/theme.arv`
+   * when that file exists. Token resolution in other `.arv` files requires
+   * an explicit `import { color } from "./theme.arv"` — this option does not
+   * seed an ambient env.
    */
   theme?: string;
   /** CSS output configuration. Defaults to `{ output: 'component' }`. */
@@ -267,11 +269,9 @@ export function arvia(options: ArviaOptions = {}): Plugin {
 
   const compileFile = (id: string, code: string): CompileResult => {
     const isTheme = id === themePath;
-    const env = isTheme ? undefined : loadThemeEnv();
     const result = compileWithImports(code, {
       filename: id,
       root,
-      env,
       sharedEnvFile: isTheme,
       minify: isBuild,
       cssOutput,

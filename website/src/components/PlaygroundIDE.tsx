@@ -7,7 +7,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { LineIndex, type CompileResult, type ThemeEnv } from "@arviahq/compiler";
+import { LineIndex, type CompileResult } from "@arviahq/compiler";
 import { headingText } from "../lib/render-prose";
 import { CodeBlock } from "./code-block.arv";
 import { Ide, Playground as PlaygroundStyles } from "./playground.arv";
@@ -80,7 +80,6 @@ function generatedEditor(
 /** Full-page playground: files sidebar, editor, and a browser-styled live
  *  preview that really executes the app (React/Preact/Vue). */
 export function PlaygroundIDE(props: {
-  env?: ThemeEnv;
   baseCss?: string;
   templates?: PlaygroundTemplateGroup[];
   initialSource?: string;

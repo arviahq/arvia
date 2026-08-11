@@ -2,6 +2,7 @@ import type { ArviaFile, ComponentBodyItem, ComponentDecl, StyleBodyItem } from 
 import { makeDiagnostic, type Diagnostic, type Span } from "../diagnostics.js";
 import {
   buildContextScope,
+  buildVisibleEnv,
   registerFileClasses,
   resolveContextClass,
   validateContextMiddle,
@@ -9,6 +10,7 @@ import {
 } from "../ir/context.js";
 import {
   emptyEnv,
+  emptyFileExports,
   emptyStyle,
   runtimeVarName,
   type StyleIR,
@@ -29,13 +31,17 @@ export interface CheckOptions {
 
 export interface CheckResult {
   diagnostics: Diagnostic[];
+  /** Full merged env (for import-graph accumulation). */
   env: ThemeEnv;
+  /** Import-scoped + same-file env used for codegen. */
+  visibleEnv: ThemeEnv;
 }
 
 export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
   const diagnostics: Diagnostic[] = [];
   const env: ThemeEnv = options.env ? cloneEnv(options.env) : emptyEnv();
   const file = options.filename;
+  const fileExports = (env.exportsByFile[file] ??= emptyFileExports());
 
   const error = (code: string, message: string, span: Span, hint?: string) => {
     diagnostics.push(makeDiagnostic(code, "error", message, file, span, hint));
@@ -44,9 +50,9 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
     diagnostics.push(makeDiagnostic(code, "warning", message, file, span, hint));
   };
 
-  // Class names for context-ref resolution (keyed by file; scope is same-file + imports).
   registerFileClasses(ast, env, file, undefined, options.minify ?? false);
   const contextScope = buildContextScope(ast, env, file);
+  const visible = buildVisibleEnv(ast, env, file);
   const emitsTokenCatalog = ast.items.some((item) => item.kind === "token");
 
   for (const item of ast.items) {
@@ -55,47 +61,68 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         if (item.modes) {
           env.groupModes[item.name] = [...item.modes];
           env.modes = env.modes ? [...new Set([...env.modes, ...item.modes])] : [...item.modes];
+          visible.groupModes[item.name] = [...item.modes];
+          visible.modes = visible.modes
+            ? [...new Set([...visible.modes, ...item.modes])]
+            : [...item.modes];
         }
         const group = item.name;
         env.tokens[group] ??= {};
         env.tokenDocs[group] ??= {};
         env.tokenTypes[group] ??= {};
-        if (item.scale) expandScale(item, env, error);
+        visible.tokens[group] ??= {};
+        visible.tokenDocs[group] ??= {};
+        visible.tokenTypes[group] ??= {};
+        if (!fileExports.tokens.includes(group)) fileExports.tokens.push(group);
+        if (item.scale) expandScale(item, env, visible, error);
         for (const e of item.entries) {
-          const resolved = resolveValue(e.value, env);
+          const resolved = resolveValue(e.value, visible);
           if (e.modeValues.length > 0 || item.modes) {
             const byMode: TokenModes = {};
             const modes = item.modes ?? env.groupModes[group] ?? ["default"];
             byMode[modes[0]!] = resolved;
             for (const mv of e.modeValues) {
-              byMode[mv.mode] = resolveValue(mv.value, env);
+              byMode[mv.mode] = resolveValue(mv.value, visible);
             }
             env.tokens[group]![e.name] = byMode;
+            visible.tokens[group]![e.name] = byMode;
             if (item.modes) {
               env.groupModes[group] = [...item.modes];
               env.modes ??= [...item.modes];
+              visible.groupModes[group] = [...item.modes];
+              visible.modes ??= [...item.modes];
             }
           } else {
             env.tokens[group]![e.name] = resolved;
+            visible.tokens[group]![e.name] = resolved;
           }
-          env.tokenTypes[group]![e.name] = inferTypeFromRaw(
+          const inferred = inferTypeFromRaw(
             typeof env.tokens[group]![e.name] === "string"
               ? (env.tokens[group]![e.name] as string)
               : resolved,
           );
-          if (e.doc) env.tokenDocs[group]![e.name] = e.doc;
+          env.tokenTypes[group]![e.name] = inferred;
+          visible.tokenTypes[group]![e.name] = inferred;
+          if (e.doc) {
+            env.tokenDocs[group]![e.name] = e.doc;
+            visible.tokenDocs[group]![e.name] = e.doc;
+          }
         }
         break;
       }
       case "contract": {
         env.contracts[item.name] = {};
+        visible.contracts[item.name] = {};
+        if (!fileExports.contracts.includes(item.name)) fileExports.contracts.push(item.name);
         for (const s of item.slots) {
-          env.contracts[item.name]![s.name] = s.type.kind === "css" ? s.type.name : "unknown";
+          const t = s.type.kind === "css" ? s.type.name : "unknown";
+          env.contracts[item.name]![s.name] = t;
+          visible.contracts[item.name]![s.name] = t;
         }
         break;
       }
       case "theme": {
-        const contract = env.contracts[item.contract];
+        const contract = visible.contracts[item.contract];
         if (!contract) {
           error("ARV210", `unknown contract '${item.contract}'`, item.contractSpan);
           break;
@@ -108,32 +135,37 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
             error("ARV211", `slot '${e.name}' is not in contract '${item.contract}'`, e.nameSpan);
             continue;
           }
-          const got = valueType(e.value, env);
+          const got = valueType(e.value, visible);
           const want = contract[e.name]!;
           if (got !== "unknown" && want !== "unknown" && got !== want) {
             error("ARV212", `slot '${e.name}' expects <${want}>, got <${got}>`, e.span);
           }
-          slots[e.name] = resolveValue(e.value, env);
+          slots[e.name] = resolveValue(e.value, visible);
         }
         for (const slot of Object.keys(contract)) {
           if (!seen.has(slot)) {
             error("ARV213", `theme '${item.name}' missing contract slot '${slot}'`, item.nameSpan);
           }
         }
-        env.themes[item.name] = {
+        const theme = {
           contract: item.contract,
           className: `arvia-theme-${item.name}`,
           slots,
         };
+        env.themes[item.name] = theme;
+        visible.themes[item.name] = theme;
+        if (!fileExports.themes.includes(item.name)) fileExports.themes.push(item.name);
         break;
       }
       case "var": {
-        const typeName = item.type.kind === "css" ? item.type.name : "unknown";
-        env.vars[item.name] = {
+        const entry = {
           cssVar: runtimeVarName(item.name),
-          type: typeName,
-          fallback: item.fallback ? resolveValue(item.fallback, env) : null,
+          type: item.type.kind === "css" ? item.type.name : "unknown",
+          fallback: item.fallback ? resolveValue(item.fallback, visible) : null,
         };
+        env.vars[item.name] = entry;
+        visible.vars[item.name] = entry;
+        if (!fileExports.vars.includes(item.name)) fileExports.vars.push(item.name);
         break;
       }
       case "style": {
@@ -142,38 +174,48 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         }
         const style = lowerStyleBody(
           item.body,
-          env,
+          visible,
           null,
           error,
           warning,
           options.css,
           contextScope,
         );
-        for (const c of item.composes) {
-          const src = env.styles[c] ?? env.recipes[c];
+        for (let i = 0; i < item.composes.length; i++) {
+          const c = item.composes[i]!;
+          const src = visible.styles[c] ?? visible.recipes[c];
           if (!src)
             error(
               "ARV220",
               `unknown compose target '${c}'`,
-              item.composesSpans[0] ?? item.nameSpan,
+              item.composesSpans[i] ?? item.nameSpan,
             );
         }
-        env.styles[item.name] = mergeStyles(
-          item.composes.map((c) => env.styles[c] ?? env.recipes[c]).filter(Boolean) as StyleIR[],
+        const merged = mergeStyles(
+          item.composes
+            .map((c) => visible.styles[c] ?? visible.recipes[c])
+            .filter(Boolean) as StyleIR[],
           style,
         );
-        env.recipes[item.name] = env.styles[item.name]!;
+        env.styles[item.name] = merged;
+        env.recipes[item.name] = merged;
+        visible.styles[item.name] = merged;
+        visible.recipes[item.name] = merged;
+        if (!fileExports.styles.includes(item.name)) fileExports.styles.push(item.name);
         break;
       }
       case "keyframes": {
-        env.keyframes[item.name] = `arvia-kf-${item.name}`;
+        const hashed = `arvia-kf-${item.name}`;
+        env.keyframes[item.name] = hashed;
+        visible.keyframes[item.name] = hashed;
+        if (!fileExports.keyframes.includes(item.name)) fileExports.keyframes.push(item.name);
         break;
       }
       case "component": {
         if (item.name === "tokens" && emitsTokenCatalog) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
-        checkComponent(item, env, error, warning, options.css, contextScope);
+        checkComponent(item, visible, error, warning, options.css, contextScope);
         break;
       }
       default:
@@ -185,8 +227,10 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
     if (item.kind === "style") checkSelfStyling(item.body, error);
   }
 
-  return { diagnostics, env };
+  visible.exportsByFile = env.exportsByFile;
+  return { diagnostics, env, visibleEnv: visible };
 }
+
 
 function warnCss(
   property: string,
@@ -217,20 +261,24 @@ function cloneEnv(env: ThemeEnv): ThemeEnv {
     styles: { ...env.styles },
     styleClassesByFile: structuredClone(env.styleClassesByFile),
     componentClassesByFile: structuredClone(env.componentClassesByFile),
+    exportsByFile: structuredClone(env.exportsByFile),
   };
 }
 
 function expandScale(
   item: Extract<ArviaFile["items"][number], { kind: "token" }>,
   env: ThemeEnv,
+  visible: ThemeEnv,
   error: (c: string, m: string, s: Span) => void,
 ): void {
   const scale = item.scale!;
   const group = item.name;
   env.tokens[group] ??= {};
   env.tokenTypes[group] ??= {};
+  visible.tokens[group] ??= {};
+  visible.tokenTypes[group] ??= {};
   if (scale.kind === "linear") {
-    const base = resolveValue(scale.base, env);
+    const base = resolveValue(scale.base, visible);
     const parsed = base.match(/^([\d.]+)([a-z%]*)$/i);
     if (!parsed) {
       error("ARV230", `linear scale base must be a dimension`, scale.span);
@@ -239,22 +287,30 @@ function expandScale(
     const n = Number(parsed[1]);
     const u = parsed[2]!;
     for (let i = scale.from; i <= scale.to; i++) {
-      env.tokens[group]![String(i)] = `${n * i}${u}`;
+      const v = `${n * i}${u}`;
+      env.tokens[group]![String(i)] = v;
       env.tokenTypes[group]![String(i)] = "length";
+      visible.tokens[group]![String(i)] = v;
+      visible.tokenTypes[group]![String(i)] = "length";
     }
   } else if (scale.kind === "enum") {
     scale.names.forEach((name, i) => {
-      const v = resolveValue(scale.values[i]!, env);
+      const v = resolveValue(scale.values[i]!, visible);
       env.tokens[group]![name] = v;
       env.tokenTypes[group]![name] = inferTypeFromRaw(v);
+      visible.tokens[group]![name] = v;
+      visible.tokenTypes[group]![name] = inferTypeFromRaw(v);
     });
   } else if (scale.kind === "oklch-scale") {
     const chroma = scale.chroma ?? 0.02;
     for (let i = 1; i <= scale.steps; i++) {
       const t = (i - 1) / Math.max(1, scale.steps - 1);
       const l = scale.fromL + (scale.toL - scale.fromL) * t;
-      env.tokens[group]![String(i)] = `oklch(${l.toFixed(4)} ${chroma} ${scale.hue})`;
+      const v = `oklch(${l.toFixed(4)} ${chroma} ${scale.hue})`;
+      env.tokens[group]![String(i)] = v;
       env.tokenTypes[group]![String(i)] = "color";
+      visible.tokens[group]![String(i)] = v;
+      visible.tokenTypes[group]![String(i)] = "color";
     }
   }
 }
@@ -504,7 +560,20 @@ function checkComponent(
   };
 
   for (const item of comp.items) {
-    if (item.kind === "base") walkBody(item.body);
+    if (item.kind === "base") {
+      for (let i = 0; i < item.composes.length; i++) {
+        const c = item.composes[i]!;
+        if (!(env.styles[c] || env.recipes[c])) {
+          error(
+            "ARV220",
+            `unknown compose target '${c}'`,
+            item.composesSpans[i] ?? item.nameSpan,
+            "Import the style from the file that declares it",
+          );
+        }
+      }
+      walkBody(item.body);
+    }
     if (item.kind === "variant") for (const arm of item.arms) walkBody(arm.body);
     if (item.kind === "when") walkBody(item.body);
     if (item.kind === "decl") walkBody([item]);

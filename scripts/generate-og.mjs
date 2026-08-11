@@ -1,6 +1,10 @@
-// Renders the Open Graph card (1200x630) shared by arvia.dev and the README.
+// Renders the shared social artwork:
 //
 //   node scripts/generate-og.mjs
+//
+//   - og.png             1200x630  Open Graph / Twitter card + README banner
+//   - twitter-banner.png 1500x500  X (Twitter) profile header
+//   - avatar.png          400x400  X (Twitter) profile picture
 //
 // The artwork mirrors the live hero: same backdrop algorithm as
 // website/src/components/HeroBackground.tsx, same tokens as
@@ -16,9 +20,6 @@ import { ARV_COLORS, tokenizeArv } from "../website/src/components/arv-tokens.ts
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fontCache = join(root, "node_modules/.cache/arvia-og-fonts");
-
-const WIDTH = 1200;
-const HEIGHT = 630;
 
 // website/src/theme.arv — light mode.
 const COLOR = {
@@ -36,20 +37,6 @@ const FONTS = {
   Figtree: [400, 500],
   "JetBrains Mono": [500],
 };
-
-const CODE = `component Button {
-  base {
-    padding: space.2 space.4
-    background: color.accent
-    border-radius: radius.md
-  }
-
-  variant tone {
-    danger {
-      background: color.danger
-    }
-  }
-}`;
 
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -107,26 +94,26 @@ const THREADS = Array.from({ length: 14 }, (_, i) => ({
   speed: 0.15 + (i % 3) * 0.05,
 }));
 
-function backdrop() {
+function backdrop(width, height) {
   const defs = [];
   const body = [];
   const spacing = 48;
 
   const grid = [];
-  for (let x = -spacing; x < WIDTH + spacing; x += spacing) {
+  for (let x = -spacing; x < width + spacing; x += spacing) {
     const wave = Math.sin(x * 0.008) * 6;
-    grid.push(`M${x} 0 L${(x + wave).toFixed(2)} ${HEIGHT}`);
+    grid.push(`M${x} 0 L${(x + wave).toFixed(2)} ${height}`);
   }
-  for (let y = -spacing; y < HEIGHT + spacing; y += spacing) {
+  for (let y = -spacing; y < height + spacing; y += spacing) {
     const wave = Math.cos(y * 0.01) * 5;
-    grid.push(`M0 ${y} L${WIDTH} ${(y + wave).toFixed(2)}`);
+    grid.push(`M0 ${y} L${width} ${(y + wave).toFixed(2)}`);
   }
   body.push(`<path d="${grid.join(" ")}" fill="none" stroke="${rgba(0.05)}" stroke-width="1"/>`);
 
   ORBS.forEach((orb, i) => {
-    const cx = (orb.x + Math.sin(orb.phase) * 0.08 + 0.03) * WIDTH;
-    const cy = (orb.y + Math.cos(orb.phase) * 0.1) * HEIGHT;
-    const r = orb.radius * Math.min(WIDTH, HEIGHT);
+    const cx = (orb.x + Math.sin(orb.phase) * 0.08 + 0.03) * width;
+    const cy = (orb.y + Math.cos(orb.phase) * 0.1) * height;
+    const r = orb.radius * Math.min(width, height);
     defs.push(
       `<radialGradient id="orb${i}" gradientUnits="userSpaceOnUse" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}">` +
         `<stop offset="0" stop-color="${rgba(0.38)}"/>` +
@@ -141,10 +128,10 @@ function backdrop() {
 
   THREADS.forEach((thread, i) => {
     const pulse = (Math.sin(thread.phase) + 1) * 0.5;
-    const x1 = (thread.x1 + Math.sin(thread.phase) * 0.04) * WIDTH;
-    const y1 = (thread.y1 + Math.cos(thread.phase) * 0.05) * HEIGHT;
-    const x2 = (thread.x2 + Math.cos(thread.phase) * 0.05) * WIDTH;
-    const y2 = (thread.y2 + Math.sin(thread.phase) * 0.06) * HEIGHT;
+    const x1 = (thread.x1 + Math.sin(thread.phase) * 0.04) * width;
+    const y1 = (thread.y1 + Math.cos(thread.phase) * 0.05) * height;
+    const x2 = (thread.x2 + Math.cos(thread.phase) * 0.05) * width;
+    const y2 = (thread.y2 + Math.sin(thread.phase) * 0.06) * height;
     const alpha = 0.28 * (0.35 + pulse * 0.65);
     defs.push(
       `<linearGradient id="thread${i}" gradientUnits="userSpaceOnUse" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}">` +
@@ -171,14 +158,45 @@ function backdrop() {
       `<stop offset="1" stop-color="#f4f4f5" stop-opacity="0.98"/>` +
       `</linearGradient>`,
   );
-  body.push(`<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#vignette)"/>`);
+  body.push(`<rect width="${width}" height="${height}" fill="url(#vignette)"/>`);
 
   return { defs, body };
 }
 
-// --- Card -----------------------------------------------------------------
+const BRAND_DEFS = [
+  `<linearGradient id="markFill" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="#6358ff"/>` +
+    `<stop offset="0.55" stop-color="#8b5cf6"/>` +
+    `<stop offset="1" stop-color="#b44df0"/>` +
+    `</linearGradient>`,
+  `<radialGradient id="markShine" cx="0.28" cy="0.16" r="0.95">` +
+    `<stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>` +
+    `<stop offset="0.45" stop-color="#ffffff" stop-opacity="0.07"/>` +
+    `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>` +
+    `</radialGradient>`,
+  `<filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">` +
+    `<feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#4f46e5" flood-opacity="0.14"/>` +
+    `</filter>`,
+];
 
-function codeCard({ x, y, width, height }) {
+// --- Pieces ---------------------------------------------------------------
+
+/** The bare glyph from website/public/logo.svg, in its 64x64 design space. */
+const MARK_GLYPH =
+  `<path d="M17.5 45.5 L32 16.5 L46.5 45.5" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<circle cx="32" cy="39.2" r="4.7" fill="#ffffff"/>`;
+
+function logoMark({ x, y, size }) {
+  return (
+    `<g transform="translate(${x}, ${y}) scale(${size / 64})">` +
+    `<rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#markFill)"/>` +
+    `<rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#markShine)"/>` +
+    MARK_GLYPH +
+    `</g>`
+  );
+}
+
+function codeCard({ x, y, width, height, code, label = "button.arv" }) {
   const pad = 22;
   const barHeight = 46;
   const fontSize = 16;
@@ -187,6 +205,7 @@ function codeCard({ x, y, width, height }) {
   const colors = ARV_COLORS.light;
 
   const parts = [
+    `<g filter="url(#cardShadow)"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="16" fill="${COLOR.surface}"/></g>`,
     `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="16" fill="${COLOR.surface}" stroke="${COLOR.border}"/>`,
     `<path d="M${x} ${y + barHeight} h${width}" stroke="${COLOR.border}"/>`,
   ];
@@ -197,7 +216,7 @@ function codeCard({ x, y, width, height }) {
     );
   });
   parts.push(
-    `<text x="${x + pad + 78}" y="${y + barHeight / 2 + 5}" font-family="JetBrains Mono" font-size="14" font-weight="500" fill="${COLOR.muted}">button.arv</text>`,
+    `<text x="${x + pad + 78}" y="${y + barHeight / 2 + 5}" font-family="JetBrains Mono" font-size="14" font-weight="500" fill="${COLOR.muted}">${label}</text>`,
   );
 
   // One <text> per line so runs share a baseline without relying on text-anchor
@@ -216,7 +235,7 @@ function codeCard({ x, y, width, height }) {
     lineIndex += 1;
   };
 
-  for (const run of tokenizeArv(CODE)) {
+  for (const run of tokenizeArv(code)) {
     const segments = run.text.split("\n");
     segments.forEach((segment, i) => {
       if (i > 0) flush();
@@ -230,75 +249,129 @@ function codeCard({ x, y, width, height }) {
   return parts.join("");
 }
 
-function logoMark({ x, y, size }) {
-  const scale = size / 64;
+function svg(width, height, defs, layers) {
   return (
-    `<g transform="translate(${x}, ${y}) scale(${scale})">` +
-    `<rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#markFill)"/>` +
-    `<rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#markShine)"/>` +
-    `<path d="M17.5 45.5 L32 16.5 L46.5 45.5" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<circle cx="32" cy="39.2" r="4.7" fill="#ffffff"/>` +
-    `</g>`
-  );
-}
-
-function buildSvg() {
-  const { defs, body } = backdrop();
-
-  defs.push(
-    `<linearGradient id="markFill" x1="0" y1="0" x2="1" y2="1">` +
-      `<stop offset="0" stop-color="#6358ff"/>` +
-      `<stop offset="0.55" stop-color="#8b5cf6"/>` +
-      `<stop offset="1" stop-color="#b44df0"/>` +
-      `</linearGradient>`,
-    `<radialGradient id="markShine" cx="0.28" cy="0.16" r="0.95">` +
-      `<stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>` +
-      `<stop offset="0.45" stop-color="#ffffff" stop-opacity="0.07"/>` +
-      `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>` +
-      `</radialGradient>`,
-    `<filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">` +
-      `<feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#4f46e5" flood-opacity="0.14"/>` +
-      `</filter>`,
-  );
-
-  const left = 76;
-  const content = [
-    logoMark({ x: left, y: 62, size: 52 }),
-    `<text x="${left}" y="238" font-family="Syne" font-size="112" font-weight="800" letter-spacing="-6" fill="${COLOR.text}">Arvia</text>`,
-    `<text x="${left}" y="308" font-family="Syne" font-size="34" font-weight="600" letter-spacing="-1" fill="${COLOR.text}">The CSS you already love —</text>`,
-    `<text x="${left}" y="352" font-family="Syne" font-size="34" font-weight="600" letter-spacing="-1" fill="${COLOR.text}">supercharged.</text>`,
-    `<text x="${left}" y="414" font-family="Figtree" font-size="23" font-weight="400" fill="${COLOR.muted}">Variants, slots, tokens, and theming —</text>`,
-    `<text x="${left}" y="448" font-family="Figtree" font-size="23" font-weight="400" fill="${COLOR.muted}">compiled to plain CSS and typed APIs.</text>`,
-    `<rect x="${left}" y="516" width="150" height="42" rx="21" fill="${rgba(0.1)}"/>`,
-    `<text x="${left + 20}" y="543" font-family="JetBrains Mono" font-size="18" font-weight="500" fill="#4f46e5">arvia.dev</text>`,
-    `<text x="${left + 174}" y="543" font-family="Figtree" font-size="20" font-weight="500" fill="${COLOR.subtle}">Zero runtime · React · Preact · Vue</text>`,
-  ];
-
-  const card = { x: 664, y: 104, width: 462, height: 422 };
-  content.push(
-    `<g filter="url(#cardShadow)"><rect x="${card.x}" y="${card.y}" width="${card.width}" height="${card.height}" rx="16" fill="${COLOR.surface}"/></g>`,
-    codeCard(card),
-  );
-
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
     `<defs>${defs.join("")}</defs>` +
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="${COLOR.background}"/>` +
-    body.join("") +
-    content.join("") +
+    layers.join("") +
     `</svg>`
   );
 }
 
-const fontDir = await loadFonts();
-const png = new Resvg(buildSvg(), {
-  fitTo: { mode: "width", value: WIDTH },
-  font: { fontDirs: [fontDir], loadSystemFonts: false, defaultFontFamily: "Figtree" },
-})
-  .render()
-  .asPng();
+// --- Targets --------------------------------------------------------------
 
-for (const target of ["website/public/og.png", "assets/og.png"]) {
-  await writeFile(join(root, target), png);
-  console.log(`wrote ${target} (${(png.length / 1024).toFixed(0)} kB)`);
+/** 1200x630 — Open Graph / Twitter card and the README banner. */
+function buildCard() {
+  const [width, height] = [1200, 630];
+  const { defs, body } = backdrop(width, height);
+  const left = 76;
+
+  const code = `component Button {
+  base {
+    padding: space.2 space.4
+    background: color.accent
+    border-radius: radius.md
+  }
+
+  variant tone {
+    danger {
+      background: color.danger
+    }
+  }
+}`;
+
+  return svg(
+    width,
+    height,
+    [...defs, ...BRAND_DEFS],
+    [
+      `<rect width="${width}" height="${height}" fill="${COLOR.background}"/>`,
+      ...body,
+      logoMark({ x: left, y: 62, size: 52 }),
+      `<text x="${left}" y="238" font-family="Syne" font-size="112" font-weight="800" letter-spacing="-6" fill="${COLOR.text}">Arvia</text>`,
+      `<text x="${left}" y="308" font-family="Syne" font-size="34" font-weight="600" letter-spacing="-1" fill="${COLOR.text}">The CSS you already love —</text>`,
+      `<text x="${left}" y="352" font-family="Syne" font-size="34" font-weight="600" letter-spacing="-1" fill="${COLOR.text}">supercharged.</text>`,
+      `<text x="${left}" y="414" font-family="Figtree" font-size="23" font-weight="400" fill="${COLOR.muted}">Variants, slots, tokens, and theming —</text>`,
+      `<text x="${left}" y="448" font-family="Figtree" font-size="23" font-weight="400" fill="${COLOR.muted}">compiled to plain CSS and typed APIs.</text>`,
+      `<rect x="${left}" y="516" width="150" height="42" rx="21" fill="${rgba(0.1)}"/>`,
+      `<text x="${left + 20}" y="543" font-family="JetBrains Mono" font-size="18" font-weight="500" fill="#4f46e5">arvia.dev</text>`,
+      `<text x="${left + 174}" y="543" font-family="Figtree" font-size="20" font-weight="500" fill="${COLOR.subtle}">Zero runtime · React · Preact · Vue</text>`,
+      codeCard({ x: 664, y: 104, width: 462, height: 422, code }),
+    ],
+  );
+}
+
+/**
+ * 1500x500 — X profile header. The avatar overlaps the lower-left corner and
+ * narrow viewports crop the sides, so copy stays above y=360 and inside the
+ * middle ~1200px.
+ */
+function buildBanner() {
+  const [width, height] = [1500, 500];
+  const { defs, body } = backdrop(width, height);
+  const left = 150;
+
+  const code = `component Button {
+  base {
+    padding: space.2 space.4
+    background: color.accent
+  }
+
+  variant tone {
+    danger { background: color.danger }
+  }
+}`;
+
+  return svg(
+    width,
+    height,
+    [...defs, ...BRAND_DEFS],
+    [
+      `<rect width="${width}" height="${height}" fill="${COLOR.background}"/>`,
+      ...body,
+      logoMark({ x: left, y: 104, size: 62 }),
+      `<text x="${left + 84}" y="163" font-family="Syne" font-size="76" font-weight="800" letter-spacing="-4" fill="${COLOR.text}">Arvia</text>`,
+      `<text x="${left}" y="242" font-family="Syne" font-size="32" font-weight="600" letter-spacing="-1" fill="${COLOR.text}">The CSS you already love — supercharged.</text>`,
+      `<text x="${left}" y="288" font-family="Figtree" font-size="21" font-weight="400" fill="${COLOR.muted}">Variants, slots, tokens, and theming — compiled to plain CSS and typed APIs.</text>`,
+      `<rect x="${left}" y="316" width="146" height="40" rx="20" fill="${rgba(0.1)}"/>`,
+      `<text x="${left + 20}" y="342" font-family="JetBrains Mono" font-size="17" font-weight="500" fill="#4f46e5">arvia.dev</text>`,
+      `<text x="${left + 168}" y="342" font-family="Figtree" font-size="19" font-weight="500" fill="${COLOR.subtle}">Zero runtime · React · Preact · Vue</text>`,
+      codeCard({ x: 910, y: 62, width: 500, height: 376, code }),
+    ],
+  );
+}
+
+/** 400x400 — X profile picture: full-bleed brand gradient, cropped to a circle. */
+function buildAvatar() {
+  const size = 400;
+  const scale = 5.2;
+  // Centre the glyph's ink box (x 32, y 31 in the 64x64 design space).
+  const offsetX = size / 2 - 32 * scale;
+  const offsetY = size / 2 - 31 * scale;
+
+  return svg(size, size, BRAND_DEFS, [
+    `<rect width="${size}" height="${size}" fill="url(#markFill)"/>`,
+    `<rect width="${size}" height="${size}" fill="url(#markShine)"/>`,
+    `<g transform="translate(${offsetX.toFixed(2)}, ${offsetY.toFixed(2)}) scale(${scale})">${MARK_GLYPH}</g>`,
+  ]);
+}
+
+const TARGETS = [
+  { build: buildCard, files: ["website/public/og.png", "assets/og.png"] },
+  { build: buildBanner, files: ["assets/twitter-banner.png"] },
+  { build: buildAvatar, files: ["assets/avatar.png"] },
+];
+
+const fontDir = await loadFonts();
+for (const target of TARGETS) {
+  const png = new Resvg(target.build(), {
+    font: { fontDirs: [fontDir], loadSystemFonts: false, defaultFontFamily: "Figtree" },
+  })
+    .render()
+    .asPng();
+
+  for (const file of target.files) {
+    await writeFile(join(root, file), png);
+    console.log(`wrote ${file} (${(png.length / 1024).toFixed(0)} kB)`);
+  }
 }

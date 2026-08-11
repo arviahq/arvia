@@ -15,7 +15,7 @@ export const importsMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 0 },
   searchText:
-    'An .arv file is an ordinary ES module. Every top-level declaration — token, contract, theme, var, style, keyframes — is implicitly exported under its own name; there is no export keyword. import { button } from "./button.arv"; import { color, space } from "./tokens.arv". Relative paths only, extension required. The braces are required even when importing nothing. Pull in a file purely for its global rules or top-level at-rules with an empty-braces import: import {} from "./reset.arv";. There is no global environment — a name is visible only if you import it, exactly like TypeScript. (The one exception: the Vite plugin\'s theme option seeds every file\'s checker with the shared theme\'s tokens, so token refs resolve without an import — see Installation — but you still need one import somewhere for its CSS to ship.) An unimported reference is a compile error with a did-you-mean suggestion, the same as a genuinely unknown name. Import cycles (A imports B which imports A, directly or through composes) are a compile error. Related: Tokens, Contracts & theme implements, From Arvia 0.x.',
+    'An .arv file is an ordinary ES module. Every top-level declaration — token, contract, theme, var, style, keyframes — is implicitly exported under its own name; there is no export keyword. import { button } from "./button.arv"; import { color, space } from "./tokens.arv". Relative paths only, extension required. The braces are required even when importing nothing. Pull in a file purely for its global rules or top-level at-rules with an empty-braces import: import {} from "./reset.arv";. There is no global environment — a name is visible only if you import it, exactly like TypeScript. Theme tokens follow the same rule: import the groups you use from theme.arv, and side-effect import the theme once from your app entry so its CSS ships. An unimported reference is a compile error with a did-you-mean suggestion, the same as a genuinely unknown name. Import cycles (A imports B which imports A, directly or through composes) are a compile error. Related: Tokens, Contracts & theme implements, From Arvia 0.x.',
 };
 
 export function ImportsPage() {
@@ -58,7 +58,7 @@ style button {
       <DocCallout tone="info">
         <fbt desc="Docs note — imports: no ambient">
           {
-            "Arvia has no general global environment. Every name — a token group, a style, a `keyframes` — is visible only where you import it, exactly like TypeScript. Referencing a name you haven't imported is a compile error with a did-you-mean suggestion, the same as a genuinely unknown one. The one built-in exception is the shared theme file: the Vite plugin's `theme` option seeds every `.arv` file's checker with its tokens, so `color.primary` resolves without an import — see [Installation](/docs/installation)."
+            "Arvia has no ambient environment. Every name — a token group, a style, a `keyframes` — is visible only where you import it, exactly like TypeScript. Referencing a name you haven't imported is a compile error with a did-you-mean suggestion. Theme tokens are the same: write `import { color, space } from \"./theme.arv\"` in each file that uses them, and still side-effect import the theme once from your app entry so its CSS variables ship."
           }
         </fbt>
       </DocCallout>

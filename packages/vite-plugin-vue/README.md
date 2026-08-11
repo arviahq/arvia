@@ -29,7 +29,7 @@ import vue from "@vitejs/plugin-vue";
 import { arvia } from "@arviahq/vite-plugin-vue";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), vue()],
+  plugins: [arvia(), vue()],
 });
 ```
 
@@ -54,7 +54,7 @@ anyway, so `.arvia/types` would go unused. To skip generating those files, set
 `dts: false`:
 
 ```ts
-arvia({ theme: "src/theme.arv", dts: false });
+arvia({ dts: false });
 ```
 
 Use central mode only if you also import `.arv` from plain `.ts`/`.tsx` files and

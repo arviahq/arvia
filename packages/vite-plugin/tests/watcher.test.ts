@@ -133,13 +133,14 @@ describe("watcher", () => {
 
   it("activates a theme file created mid-session", async () => {
     const { root, server } = await createApp({
-      "src/button.arv": "component Button { background: color.primary; }\n",
+      "src/button.arv": `import { color } from "./theme.arv"
+component Button { background: color.primary; }
+`,
     });
     const cssUrl = `${root}/src/button.arv.css`;
 
-    // No theme yet: the token ref is unresolved, so the file fails to compile
-    // (v2 has no pass-through-as-literal fallback for an unresolvable ref).
-    await expect(server.transformRequest(cssUrl)).rejects.toThrow(/ARV240/);
+    // Theme missing: import graph fails (or token unresolved).
+    await expect(server.transformRequest(cssUrl)).rejects.toThrow(/ARV201|ARV240/);
 
     writeFileSync(path.join(root, "src/theme.arv"), "token color {\n  primary = #123456;\n}\n");
     await waitFor(async () => {
@@ -155,7 +156,9 @@ describe("watcher", () => {
   it("deactivates a deleted conventional theme", async () => {
     const { root, server } = await createApp({
       "src/theme.arv": "token color {\n  primary = #123456;\n}\n",
-      "src/button.arv": "component Button { background: color.primary; }\n",
+      "src/button.arv": `import { color } from "./theme.arv"
+component Button { background: color.primary; }
+`,
     });
     const cssUrl = `${root}/src/button.arv.css`;
 
@@ -168,8 +171,7 @@ describe("watcher", () => {
         await server.transformRequest(cssUrl);
         return false;
       } catch (error) {
-        // Once the theme is gone, color.primary is unresolved again.
-        return String(error).includes("ARV240");
+        return /ARV201|ARV240/.test(String(error));
       }
     }, "button css to fail once the theme token is gone");
   });

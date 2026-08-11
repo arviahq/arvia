@@ -1,3 +1,5 @@
+import { color, space, radius, font, duration, easing, Surface, fadeIn } from "./theme.arv"
+
 component RecipeTokenCard {
   base composes Surface {
     display: flex

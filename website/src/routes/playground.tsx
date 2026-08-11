@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { PlaygroundIDE } from "../components/PlaygroundIDE";
-import { getThemeCss, getThemeEnv } from "../playground/theme-env";
+import { getThemeCss } from "../playground/theme-env";
 import { getTemplateGroups } from "../playground/templates";
 import { decodeShared } from "../playground/share";
 import { usePageMeta } from "../page-meta";
@@ -24,7 +24,6 @@ function PlaygroundRoute() {
     <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
       <PlaygroundIDE
         key={shared ? shared.source : "default"}
-        env={getThemeEnv()}
         baseCss={getThemeCss()}
         templates={getTemplateGroups()}
         initialSource={shared?.source}

@@ -1,3 +1,5 @@
+import { color, FocusRing } from "../theme.arv"
+
 component Link {
   base composes FocusRing {
     color: color.text

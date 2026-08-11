@@ -15,7 +15,7 @@ export const vueMeta: DocPageMeta = {
   ),
   nav: { section: "frameworks", order: 2 },
   searchText:
-    'Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. vite.config.ts import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; import { arvia } from "@arviahq/vite-plugin-vue"; export default defineConfig({ plugins: [arvia({ theme: "src/theme.arv" }), vue()] }); Use a component in an SFC. App.vue <script setup lang="ts"> import { Button } from "./button.arv"; const s = Button(); </script> <template> <button :class="s.root">Save</button> </template> Type checking. Vue projects type-check with the Vue-aware arvia-tsc, because plain tsc cannot check .vue single-file components. Set dts false and use arvia-tsc in place of vue-tsc. typecheck arvia-tsc --noEmit.',
+    'Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. vite.config.ts import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; import { arvia } from "@arviahq/vite-plugin-vue"; export default defineConfig({ plugins: [arvia(), vue()] }); Use a component in an SFC. App.vue <script setup lang="ts"> import { Button } from "./button.arv"; const s = Button(); </script> <template> <button :class="s.root">Save</button> </template> Type checking. Vue projects type-check with the Vue-aware arvia-tsc, because plain tsc cannot check .vue single-file components. Set dts false and use arvia-tsc in place of vue-tsc. typecheck arvia-tsc --noEmit.',
 };
 
 export function VuePage() {
@@ -50,7 +50,7 @@ import vue from "@vitejs/plugin-vue";
 import { arvia } from "@arviahq/vite-plugin-vue";
 
 export default defineConfig({
-  plugins: [arvia({ theme: "src/theme.arv" }), vue()],
+  plugins: [arvia(), vue()],
 });`}
       />
       <DocH2>

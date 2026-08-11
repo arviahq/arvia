@@ -1,3 +1,5 @@
+import { color, space, radius, font } from "./theme.arv"
+
 style StackChip {
   display: flex
   align-items: center

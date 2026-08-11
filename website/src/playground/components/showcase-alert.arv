@@ -1,3 +1,5 @@
+import { color, space, font, duration, easing, Surface, fadeIn } from "./theme.arv"
+
 component Alert {
   base composes Surface {
     display: flex

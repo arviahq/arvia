@@ -1,3 +1,5 @@
+import { color, space, radius, font, breakpoint, duration, easing, fadeIn, riseIn } from "../theme.arv"
+
 component DocsLayout {
   base {
     display: grid

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile, compileDts } from "../src/index.js";
+import { compile, compileDts, compileWithImports } from "../src/index.js";
 
 async function load(js: string, name: string): Promise<unknown> {
   const url = `data:text/javascript;base64,${Buffer.from(js).toString("base64")}`;
@@ -81,11 +81,15 @@ describe("theme tokens export", () => {
     expect(dts).toContain("export {};");
   });
 
-  it("component files that inherit a theme env do not re-export tokens", () => {
-    const theme = compile(MODED, { filename: "theme.arv" });
-    const { js, dts, diagnostics } = compile(`component Button { base { color: color.accent } }`, {
-      filename: "button.arv",
-      env: theme.env,
+  it("component files that import theme tokens do not re-export them", () => {
+    const files: Record<string, string> = {
+      "/proj/theme.arv": MODED,
+      "/proj/button.arv": `import { color } from "./theme.arv"
+component Button { base { color: color.accent } }`,
+    };
+    const { js, dts, diagnostics } = compileWithImports(files["/proj/button.arv"]!, {
+      filename: "/proj/button.arv",
+      readFile: (p) => files[p] ?? null,
     });
     expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
     expect(js).not.toContain("export const tokens");

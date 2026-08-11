@@ -74,7 +74,8 @@ describe("SyntheticPreview product card", () => {
         clickMe: "Click",
       }),
     );
-    expect(html).not.toMatch(/<\/div>\s*<\/div>/);
+    // Closing tags must not leak as text (escaped) — nested </div></div> is fine.
+    expect(html).not.toMatch(/&lt;\/\w+/);
     expect(html).toContain("Design System Kit");
     expect(html).toContain("$49");
     expect(html).toContain("Add to cart");

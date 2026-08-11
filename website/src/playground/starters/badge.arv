@@ -1,3 +1,5 @@
+import { color, space, radius, font } from "./theme.arv"
+
 component Badge {
   base {
     display: inline-flex

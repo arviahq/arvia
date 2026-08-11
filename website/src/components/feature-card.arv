@@ -1,3 +1,5 @@
+import { color, space, radius, font, duration, easing } from "../theme.arv"
+
 component FeatureCard {
   base {
     position: relative

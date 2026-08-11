@@ -1,5 +1,8 @@
 // Component-scoped tokens shadow the theme inside this component only:
 // `space.pad` is local, `space.2` still comes from the theme.
+
+import { color, space, font } from "./theme.arv"
+
 component RecipeLocalTokenChip {
   tokens {
     space {

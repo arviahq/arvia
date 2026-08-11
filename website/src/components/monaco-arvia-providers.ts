@@ -14,14 +14,30 @@ import {
   type DocumentAnalysis,
 } from "@arviahq/language-server/browser";
 import themeSource from "../theme.arv?raw";
-import { getThemeEnv } from "../playground/theme-env";
 
 const themeHost = themeHostFor(themeSource, "site-theme.arv");
+const PLAY_APP = "/play/App.arv";
+const PLAY_THEME = "/play/theme.arv";
 
 function analysisOf(model: monaco.editor.ITextModel): DocumentAnalysis {
-  return createDocumentAnalysis(model.getValue(), {
-    filename: "App.arv",
-    env: getThemeEnv(),
+  // Match the build worker: App.arv resolves `./theme.arv` from a virtual FS.
+  // When the user is editing theme.arv itself, analyze it as the theme file
+  // (no import graph) so its own declarations are visible.
+  const value = model.getValue();
+  const path = model.uri.path;
+  if (path.endsWith("/theme.arv") || path.endsWith("theme.arv")) {
+    return createDocumentAnalysis(value, {
+      filename: PLAY_THEME,
+      sharedEnvFile: true,
+    });
+  }
+  return createDocumentAnalysis(value, {
+    filename: PLAY_APP,
+    readFile: (absolutePath) => {
+      const norm = absolutePath.replace(/\\/g, "/");
+      if (norm === PLAY_THEME || norm.endsWith("/theme.arv")) return themeSource;
+      return null;
+    },
   });
 }
 

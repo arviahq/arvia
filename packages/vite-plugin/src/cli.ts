@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { glob } from "tinyglobby";
-import { compile, renderDiagnostic, type FileCss, type ThemeEnv } from "@arviahq/compiler";
+import { compile, compileWithImports, renderDiagnostic, type FileCss } from "@arviahq/compiler";
 import { writeCssOutput } from "./css-writer.js";
 import { mirrorPathFor } from "./dts-paths.js";
 import { ensureCentralGitignore, sweepDtsDir, writeDtsNow } from "./dts-writer.js";
@@ -10,8 +10,9 @@ import { ensureCentralGitignore, sweepDtsDir, writeDtsNow } from "./dts-writer.j
 const USAGE = `Usage: arvia gen [dir] [--theme <path>] [--dts-mode sibling|central] [--dts-dir <dir>] [--src-root <dir>] [--clean] [--css] [--css-dir <dir>] [--layers] [--storybook|--docs] [--out <dir>] [--include <dirs>] [--format md|json]
 
 Compiles every .arv file under [dir] (default: .) and writes .d.ts declaration
-files, so TypeScript can typecheck without running Vite. The theme defaults to
-the first file named theme.arv found under [dir].
+files, so TypeScript can typecheck without running Vite. Pass --theme to name
+the shared theme file for virtual:arvia/tokens-style tooling; token resolution
+requires explicit \`import { color } from "./theme.arv"\` in each file.
 
 By default declarations are mirrored into --dts-dir (default .arvia/types,
 relative to cwd) under paths relative to --src-root (default src); add
@@ -197,12 +198,24 @@ Full automated rewriter lands in a follow-up release.
   }
 
   let failed = false;
-  let env: ThemeEnv | undefined;
+  let failed = false;
   const written = new Set<string>();
   const cssParts: FileCss[] = [];
 
-  const generate = (file: string, fileEnv: ThemeEnv | undefined): ThemeEnv | undefined => {
-    const result = compile(fs.readFileSync(file, "utf8"), { filename: file, env: fileEnv });
+  const readFile = (absolutePath: string): string | null => {
+    try {
+      return fs.readFileSync(absolutePath, "utf8");
+    } catch {
+      return null;
+    }
+  };
+
+  const generate = (file: string): void => {
+    const result = compileWithImports(fs.readFileSync(file, "utf8"), {
+      filename: file,
+      sharedEnvFile: themePath === file,
+      readFile,
+    });
     for (const diagnostic of result.diagnostics) {
       console.error(renderDiagnostic(diagnostic));
       if (diagnostic.severity === "error") failed = true;
@@ -214,15 +227,13 @@ Full automated rewriter lands in a follow-up release.
       console.log(`generated ${path.relative(process.cwd(), target)}`);
     }
     if (css && result.cssParts) cssParts.push({ parts: result.cssParts });
-    return result.env;
   };
 
-  if (themePath) {
-    env = generate(themePath, undefined);
-  }
+  // Theme first so dts/CSS for it exist even when nothing imports it yet.
+  if (themePath) generate(themePath);
   for (const file of files) {
     if (file === themePath) continue;
-    generate(file, env);
+    generate(file);
   }
 
   // Mark-and-sweep: the central dir is CLI-owned, so prune any stale mirror

@@ -1,3 +1,5 @@
+import { color, space, radius, font, Surface, FocusRing } from "./theme.arv"
+
 component SiteHeader {
   base composes Surface {
     display: flex

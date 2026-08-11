@@ -1,5 +1,7 @@
 /** Docs-only chrome — shell, sidebar nav, article header, TOC, pager. */
 
+import { color, space, radius, font, breakpoint, duration, easing, FocusRing, fadeIn } from "../theme.arv"
+
 component DocsFrame {
   base {
     display: grid

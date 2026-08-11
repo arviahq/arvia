@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LineIndex, type CompileResult, type ThemeEnv } from "@arviahq/compiler";
+import { LineIndex, type CompileResult } from "@arviahq/compiler";
 import { headingText } from "../lib/render-prose";
 import { CodeBlock } from "./code-block.arv";
 import { Playground as PlaygroundStyles } from "./playground.arv";
@@ -8,7 +8,7 @@ import { useSiteTheme } from "../site-theme";
 import type { ArviaMarker } from "./MonacoArvia";
 import { SyntheticPreview } from "../playground/runtime/SyntheticPreview";
 import { BuildClient, type BuildResponse } from "../playground/runtime/worker-client";
-import { getThemeEnv } from "../playground/theme-env";
+import { defaultThemeSource, getThemeCss } from "../playground/theme-env";
 import defaultSource from "../playground/components/showcase-confirm.arv?raw";
 import defaultApp from "../playground/components/showcase-confirm.app.txt?raw";
 import { TemplateMenu } from "./TemplateMenu";
@@ -60,9 +60,9 @@ export function Playground(
   props: {
     /** Pane height in px — editor, output, and preview all match. */
     height?: number;
-    /** Theme environment so sources can reference site tokens (color.*, space.*…). */
-    env?: ThemeEnv;
-    /** CSS compiled alongside `env` — injected into the preview so hashed names (keyframes) resolve. */
+    /** Virtual theme.arv source demos import from (`./theme.arv`). */
+    themeSource?: string;
+    /** Extra CSS injected into the preview (keyframes / custom properties). */
     baseCss?: string;
     /** When set, a template select replaces the "editable" header label. */
     templates?: PlaygroundTemplateGroup[];
@@ -77,12 +77,11 @@ export function Playground(
   const outputBlock = CodeBlock();
   const siteTheme = useSiteTheme();
   const height = props.height ?? 300;
-  // Homepage / docs embeds omit env — seed the site theme so `color.primary`
-  // resolves (to `var(--arvia-…)`). Compiling with that env also emits the
-  // `:root` custom properties into `css`, so we only inject `baseCss` when the
-  // caller supplies extra theme/globals (full IDE).
-  const themeEnv = props.env ?? getThemeEnv();
-  const themeCss = props.baseCss ?? "";
+  // Homepage / docs embeds omit themeSource — use the site theme as a virtual
+  // `./theme.arv` so demo imports resolve. Inject its CSS so keyframes / vars
+  // exist in the preview (App compile no longer re-emits the theme stylesheet).
+  const themeSource = props.themeSource ?? defaultThemeSource;
+  const themeCss = props.baseCss ?? getThemeCss();
   const outputTabs = [
     { id: "preview" as const, label: <fbt desc="Playground output tab label">{"preview"}</fbt> },
     { id: "css" as const, label: <fbt desc="Playground output tab label">{"css"}</fbt> },
@@ -144,9 +143,9 @@ export function Playground(
       arvSource: source,
       appSource: editedTsx,
       labels: { clickMe, sampleText },
-      env: themeEnv,
+      themeSource,
     });
-  }, [source, editedTsx, themeEnv, clickMe, sampleText]);
+  }, [source, editedTsx, themeSource, clickMe, sampleText]);
 
   const lastGood = useRef<LastGood>({ css: "", js: "", dts: "", meta: { ...emptyMeta } });
   if (build && build.css !== null) {

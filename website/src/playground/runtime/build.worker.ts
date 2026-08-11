@@ -1,4 +1,4 @@
-import { compile, type CompileResult, type ThemeEnv } from "@arviahq/compiler";
+import { compile, compileWithImports, type CompileResult } from "@arviahq/compiler";
 import { transform } from "sucrase";
 import { defaultAppSource } from "./app-snippets";
 import type { BuildRequest, BuildResponse } from "./protocol";
@@ -12,8 +12,19 @@ let lastGood: { meta: CompileResult["meta"]; css: string } = {
 };
 
 /** Last successfully-compiled theme, so a transient error while editing
- *  theme.arv doesn't blank the env (and thus the whole preview). */
-let lastGoodTheme: { env: ThemeEnv | undefined; css: string } = { env: undefined, css: "" };
+ *  theme.arv doesn't blank imports (and thus the whole preview). */
+let lastGoodTheme: { source: string; css: string } = { source: "", css: "" };
+
+const PLAY_APP = "/play/App.arv";
+const PLAY_THEME = "/play/theme.arv";
+
+function themeReader(themeSource: string): (absolutePath: string) => string | null {
+  return (absolutePath) => {
+    const norm = absolutePath.replace(/\\/g, "/");
+    if (norm === PLAY_THEME || /(^|\/)theme\.arv$/.test(norm)) return themeSource;
+    return null;
+  };
+}
 
 /** Point `.arv` imports at the placeholder the iframe swaps for a blob URL. */
 function rewriteArvImports(js: string): string {
@@ -99,23 +110,74 @@ function errorMessage(error: unknown): string {
 
 self.addEventListener("message", async (event: MessageEvent<BuildRequest>) => {
   const request = event.data;
+  try {
+    await handleBuild(request);
+  } catch (error) {
+    const message: BuildResponse = {
+      id: request.id,
+      css: null,
+      dts: null,
+      designJs: null,
+      meta: { components: [], tokens: [], styles: [] },
+      diagnostics: [
+        {
+          code: "ARV000",
+          severity: "error",
+          message: errorMessage(error),
+          file: PLAY_APP,
+          line: 1,
+          col: 1,
+          span: { start: 0, end: 0, line: 1, col: 1 },
+        },
+      ],
+      appSource: request.appSource ?? "",
+      appJs: null,
+      appCss: "",
+      appError: errorMessage(error),
+      themeCss: "",
+      themeDiagnostics: [],
+    };
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin
+    self.postMessage(message);
+  }
+});
 
-  // Editable theme: compile theme.arv to derive the token env. Falls back to a
-  // request-supplied env (the simple playground) when no themeSource is sent.
-  let env = request.env;
+async function handleBuild(request: BuildRequest): Promise<void> {
+  // Editable theme: compile theme.arv for its CSS (injected into the preview).
+  // App files resolve tokens via `import { … } from "./theme.arv"` against a
+  // virtual FS — no ambient ThemeEnv.
   let themeCss = "";
   let themeDiagnostics: CompileResult["diagnostics"] = [];
+  let themeForImports = lastGoodTheme.source;
+
   if (request.themeSource !== undefined) {
-    const themeResult = compile(request.themeSource, { filename: "theme.arv" });
+    const themeResult = compile(request.themeSource, {
+      filename: PLAY_THEME,
+      sharedEnvFile: true,
+    });
     themeDiagnostics = themeResult.diagnostics;
     if (!themeResult.diagnostics.some((d) => d.severity === "error")) {
-      lastGoodTheme = { env: themeResult.env, css: themeResult.css ?? "" };
+      lastGoodTheme = { source: request.themeSource, css: themeResult.css ?? "" };
     }
-    env = lastGoodTheme.env;
+    themeForImports = lastGoodTheme.source || request.themeSource;
     themeCss = lastGoodTheme.css;
   }
 
-  const result = compile(request.arvSource, { filename: "App.arv", env });
+  const result =
+    themeForImports.length > 0
+      ? compileWithImports(request.arvSource, {
+          filename: PLAY_APP,
+          readFile: themeReader(themeForImports),
+        })
+      : compile(request.arvSource, { filename: PLAY_APP });
+
+  // Surface only App.arv diagnostics in the component pane; theme errors stay
+  // on themeDiagnostics (from the dedicated theme compile above).
+  const appDiagnostics = result.diagnostics.filter((d) => {
+    const file = (d.file ?? "").replace(/\\/g, "/");
+    return !file.endsWith("/theme.arv") && file !== "theme.arv";
+  });
+
   if (result.css !== null) {
     lastGood = { meta: result.meta, css: result.css };
   }
@@ -145,7 +207,7 @@ self.addEventListener("message", async (event: MessageEvent<BuildRequest>) => {
     dts: result.dts,
     designJs: result.js,
     meta: result.meta,
-    diagnostics: result.diagnostics,
+    diagnostics: appDiagnostics,
     appSource,
     appJs,
     appCss,
@@ -156,4 +218,4 @@ self.addEventListener("message", async (event: MessageEvent<BuildRequest>) => {
   // Worker.postMessage has no targetOrigin (unlike window.postMessage).
   // oxlint-disable-next-line unicorn/require-post-message-target-origin
   self.postMessage(response);
-});
+}

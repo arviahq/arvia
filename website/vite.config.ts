@@ -9,7 +9,7 @@ export default defineConfig({
   // @vue/compiler-sfc code-splits into a lazy, worker-only chunk.
   worker: { format: "es" },
   plugins: [
-    arvia({ theme: "src/theme.arv" }),
+    arvia(),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,

@@ -1,4 +1,6 @@
 // Live playground: editable .arv on the left, compiled output on the right.
+import { color, space, radius, font, duration } from "../theme.arv"
+
 component Playground {
   tokens {
     color {

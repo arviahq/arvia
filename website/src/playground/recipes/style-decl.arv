@@ -1,4 +1,6 @@
 // `style` — a standalone exported class, no component ceremony.
+import { color, space, radius, font } from "./theme.arv"
+
 style RecipeTruncate {
   max-width: 220px
   overflow: hidden

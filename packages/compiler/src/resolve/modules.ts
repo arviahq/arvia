@@ -1,4 +1,3 @@
-import * as path from "node:path";
 import type { ArviaFile, ImportDecl } from "../ast/nodes.js";
 import { parse } from "../parser/parser.js";
 import type { Diagnostic } from "../diagnostics.js";
@@ -15,12 +14,31 @@ export type FileReader = (absolutePath: string) => string | null;
 /**
  * Resolve a module specifier relative to the importing file.
  * Supports relative paths; `.arv` extension is optional.
+ *
+ * Pure POSIX string logic (no `node:path`) so this works in browser workers
+ * where Node builtins aren't available.
  */
 export function resolveSpecifier(fromFile: string, specifier: string): string {
-  const dir = path.dirname(fromFile);
-  let target = path.normalize(path.resolve(dir, specifier));
-  if (!target.endsWith(".arv")) target += ".arv";
-  return target;
+  const from = fromFile.replace(/\\/g, "/");
+  let spec = specifier.replace(/\\/g, "/");
+  if (!spec.endsWith(".arv")) spec += ".arv";
+  if (spec.startsWith("/")) return spec;
+
+  const slash = from.lastIndexOf("/");
+  const dir = slash === -1 ? "" : from.slice(0, slash);
+  const combined = dir ? `${dir}/${spec}` : spec;
+  const parts: string[] = [];
+  const absolute = combined.startsWith("/");
+  for (const part of combined.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (parts.length > 0) parts.pop();
+      continue;
+    }
+    parts.push(part);
+  }
+  const joined = parts.join("/");
+  return absolute ? `/${joined}` : joined;
 }
 
 /**

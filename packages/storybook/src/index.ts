@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { compile, type ThemeEnv } from "@arviahq/compiler";
+import { compileWithImports } from "@arviahq/compiler";
 
 export interface StorybookGenerateOptions {
   /** Directory to scan for .arv files. */
@@ -302,24 +302,24 @@ export async function generateStorybook(
     ? path.resolve(options.theme)
     : arvFiles.find((f) => path.basename(f) === "theme.arv");
 
-  let env: ThemeEnv | undefined;
-  if (themePath && fs.existsSync(themePath)) {
-    const themeResult = compile(fs.readFileSync(themePath, "utf8"), {
-      filename: themePath,
-      root: cwd,
-    });
-    for (const d of themeResult.diagnostics) {
-      if (d.severity === "error") errors.push(`${themePath}: ${d.message}`);
+  const readFile = (absolutePath: string): string | null => {
+    try {
+      return fs.readFileSync(absolutePath, "utf8");
+    } catch {
+      return null;
     }
-    env = themeResult.env;
-  }
+  };
 
   fs.mkdirSync(outDir, { recursive: true });
 
   for (const arviaPath of arvFiles) {
     if (arviaPath === themePath) continue;
     const source = fs.readFileSync(arviaPath, "utf8");
-    const result = compile(source, { filename: arviaPath, env, root: cwd });
+    const result = compileWithImports(source, {
+      filename: arviaPath,
+      root: cwd,
+      readFile,
+    });
     let fileFailed = false;
     for (const d of result.diagnostics) {
       if (d.severity === "error") {

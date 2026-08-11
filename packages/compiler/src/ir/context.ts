@@ -1,8 +1,9 @@
+import type { ThemeEnv } from "./ir.js";
+import { emptyEnv } from "./ir.js";
 import type { ArviaFile, ComponentBodyItem, ComponentDecl, ImportDecl } from "../ast/nodes.js";
 import type { Span } from "../diagnostics.js";
 import { resolveSpecifier } from "../resolve/modules.js";
 import { hashClass, hashName, relativeName } from "./hash.js";
-import type { ThemeEnv } from "./ir.js";
 
 /** Names visible to context refs in one file (same-file + explicit imports). */
 export interface ContextScope {
@@ -141,6 +142,68 @@ function bindImport(item: ImportDecl, env: ThemeEnv, filename: string, scope: Co
     const comp = env.componentClassesByFile[fromFile]?.[remote];
     if (comp) scope.components[local] = { ...comp };
   }
+}
+
+/**
+ * Project an import-scoped env for resolving tokens / composes / keyframes in
+ * `filename`. Starts empty and copies only explicitly imported bindings from
+ * `env` (aliases honored). Same-file declarations are added by the checker as
+ * it walks the AST — call this before that walk.
+ */
+export function buildVisibleEnv(ast: ArviaFile, env: ThemeEnv, filename: string): ThemeEnv {
+  const visible = emptyEnv();
+  // Preserve class registries so context refs and later imports still resolve.
+  visible.styleClassesByFile = structuredClone(env.styleClassesByFile);
+  visible.componentClassesByFile = structuredClone(env.componentClassesByFile);
+  visible.exportsByFile = structuredClone(env.exportsByFile);
+
+  for (const item of ast.items) {
+    if (item.kind !== "import") continue;
+    let fromFile: string;
+    try {
+      fromFile = resolveSpecifier(filename, item.from);
+    } catch {
+      continue;
+    }
+    const exported = env.exportsByFile[fromFile];
+    for (const n of item.names) {
+      const local = n.alias ?? n.name;
+      const remote = n.name;
+      if (exported?.tokens.includes(remote) && env.tokens[remote]) {
+        visible.tokens[local] = structuredClone(env.tokens[remote]!);
+        if (env.tokenDocs[remote]) visible.tokenDocs[local] = structuredClone(env.tokenDocs[remote]!);
+        if (env.tokenTypes[remote])
+          visible.tokenTypes[local] = structuredClone(env.tokenTypes[remote]!);
+        if (env.groupModes[remote]) {
+          visible.groupModes[local] = [...env.groupModes[remote]!];
+          visible.modes = visible.modes
+            ? [...new Set([...visible.modes, ...env.groupModes[remote]!])]
+            : [...env.groupModes[remote]!];
+        }
+      }
+      if (exported?.styles.includes(remote)) {
+        const style = env.styles[remote] ?? env.recipes[remote];
+        if (style) {
+          visible.styles[local] = style;
+          visible.recipes[local] = style;
+        }
+      }
+      if (exported?.keyframes.includes(remote) && env.keyframes[remote]) {
+        // Keyframe CSS names stay globally hashed under the remote name.
+        visible.keyframes[local] = env.keyframes[remote]!;
+      }
+      if (exported?.contracts.includes(remote) && env.contracts[remote]) {
+        visible.contracts[local] = structuredClone(env.contracts[remote]!);
+      }
+      if (exported?.themes.includes(remote) && env.themes[remote]) {
+        visible.themes[local] = structuredClone(env.themes[remote]!);
+      }
+      if (exported?.vars.includes(remote) && env.vars[remote]) {
+        visible.vars[local] = structuredClone(env.vars[remote]!);
+      }
+    }
+  }
+  return visible;
 }
 
 /** Span helper for docs/tests — re-export Span for callers. */
