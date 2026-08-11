@@ -1,9 +1,30 @@
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { compile } from "../src/index.js";
 
+const compilerRoot = fileURLToPath(new URL("..", import.meta.url));
+
 async function load(js: string) {
-  const url = `data:text/javascript;base64,${Buffer.from(js).toString("base64")}`;
-  return import(url) as Promise<Record<string, unknown>>;
+  const dir = mkdtempSync(join(tmpdir(), "arvia-rt-"));
+  const file = join(dir, "gen.mjs");
+  writeFileSync(file, js);
+
+  // Link @arviahq/runtime so `import … from "@arviahq/runtime/recipe"` resolves.
+  const nm = join(dir, "node_modules", "@arviahq");
+  mkdirSync(nm, { recursive: true });
+  const runtimePkg = join(compilerRoot, "node_modules", "@arviahq", "runtime");
+  const fallback = join(compilerRoot, "..", "runtime");
+  const target = existsSync(runtimePkg) ? runtimePkg : fallback;
+  try {
+    symlinkSync(target, join(nm, "runtime"), "dir");
+  } catch {
+    // Already linked or unsupported — rely on workspace resolution.
+  }
+
+  return import(`${pathToFileURL(file).href}?t=${Date.now()}`) as Promise<Record<string, unknown>>;
 }
 
 describe("generated JS behaves per spec", () => {
@@ -43,5 +64,15 @@ describe("generated JS behaves per spec", () => {
     const hit = Tag({ size: "sm", tone: "danger" });
     const miss = Tag({ size: "md", tone: "danger" });
     expect(hit.root.split(" ").length).toBeGreaterThan(miss.root.split(" ").length);
+  });
+
+  it("static components need no props", async () => {
+    const { js, diagnostics } = compile(`component Icon { base { display: block } }`, {
+      filename: "i.arv",
+    });
+    expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    const mod = await load(js!);
+    const Icon = mod.Icon as () => { root: string };
+    expect(Icon().root).toBeTruthy();
   });
 });

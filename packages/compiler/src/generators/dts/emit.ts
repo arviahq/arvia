@@ -53,21 +53,30 @@ function emitTokensDts(ir: FileIR, takenNames: Set<string>): string[] {
   const groups = new Map<string, { name: string; doc: string | null; type: string }[]>();
   for (const v of ir.themeVars) {
     const entries = groups.get(v.group) ?? [];
-    const type = ir.themeModes ? JSON.stringify(`var(${cssVarName(v.group, v.name)})`) : "string";
+    const moded = Boolean(ir.groupModes[v.group]?.length);
+    const type = moded ? JSON.stringify(`var(${cssVarName(v.group, v.name)})`) : "string";
     entries.push({ name: v.name, doc: v.doc, type });
     groups.set(v.group, entries);
   }
 
   const groupParts: string[] = [];
+  const namedExports: string[] = [];
   for (const [group, entries] of groups) {
     const lines = entries.map((e) => {
       const doc = e.doc ? `    /** ${e.doc.replaceAll("*/", "*\\/")} */\n` : "";
       return `${doc}    readonly ${key(e.name)}: ${e.type};`;
     });
-    groupParts.push(`  readonly ${key(group)}: {\n${lines.join("\n")}\n  };`);
+    const shape = `{\n${lines.join("\n")}\n  }`;
+    groupParts.push(`  readonly ${key(group)}: ${shape};`);
+    if (TS_IDENT_RE.test(group) && !takenNames.has(group)) {
+      takenNames.add(group);
+      namedExports.push(
+        `export declare const ${group}: (typeof tokens)[${JSON.stringify(group)}];`,
+      );
+    }
   }
 
-  const parts = [`export declare const tokens: {\n${groupParts.join("\n")}\n};`];
+  const parts = [`export declare const tokens: {\n${groupParts.join("\n")}\n};`, ...namedExports];
   for (const group of groups.keys()) {
     const alias = tokenAliasName(group);
     if (!alias || takenNames.has(alias)) continue;

@@ -47,9 +47,11 @@
     "tinyglobby": "^0.2.14"
   },
   "devDependencies": {
+    "@arviahq/runtime": "workspace:*",
     "vite": "^7.3.0"
   },
   "peerDependencies": {
+    "@arviahq/runtime": "workspace:^",
     "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
   }
 }

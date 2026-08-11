@@ -26,13 +26,21 @@ token font {
 }`;
 
 describe("theme tokens export", () => {
-  it("moded themes export var() references", async () => {
+  it("moded groups export var() refs; non-moded groups stay literals", async () => {
     const { js, diagnostics } = compile(MODED, { filename: "theme.arv" });
     expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
     const tokens = (await load(js!, "tokens")) as Record<string, Record<string, string>>;
     expect(tokens.color!.accent).toBe("var(--arvia-color-accent)");
     expect(tokens.color!.surface).toBe("var(--arvia-color-surface)");
-    expect(tokens.space!["1"]).toBe("var(--arvia-space-1)");
+    expect(tokens.space!["1"]).toBe("4px");
+    expect(tokens.space!["2"]).toBe("8px");
+  });
+
+  it("exports per-group named bindings for tree-shaking", () => {
+    const { js } = compile(MODED, { filename: "theme.arv" });
+    expect(js).toContain("export const color = ");
+    expect(js).toContain("export const space = ");
+    expect(js).toMatch(/export const tokens = \{ color, space \}/);
   });
 
   it("single-mode themes export resolved literal values", async () => {
@@ -47,6 +55,8 @@ describe("theme tokens export", () => {
     expect(dts).toContain('readonly accent: "var(--arvia-color-accent)";');
     expect(dts).toContain("/** Primary accent */");
     expect(dts).toContain('export type ColorToken = keyof (typeof tokens)["color"];');
+    // Non-moded `space` group projects as string literals in the type surface.
+    expect(dts).toMatch(/readonly "1": string;/);
   });
 
   it("single-mode themes type token values as string", () => {
@@ -67,6 +77,18 @@ describe("theme tokens export", () => {
     const { js, dts } = compile(`global "body" { margin: 0 }`, { filename: "g.arv" });
     expect(js).toContain("export {};");
     expect(dts).toContain("export {};");
+  });
+
+  it("component files that inherit a theme env do not re-export tokens", () => {
+    const theme = compile(MODED, { filename: "theme.arv" });
+    const { js, dts, diagnostics } = compile(`component Button { base { color: color.accent } }`, {
+      filename: "button.arv",
+      env: theme.env,
+    });
+    expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    expect(js).not.toContain("export const tokens");
+    expect(js).not.toContain("export const color");
+    expect(dts).not.toContain("export declare const tokens");
   });
 
   it("breakpoint and container-size are ordinary token groups", () => {

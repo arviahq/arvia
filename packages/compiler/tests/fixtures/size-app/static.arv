@@ -1,0 +1,6 @@
+component Static {
+  base {
+    display: inline-flex
+    padding: 4px 8px
+  }
+}

@@ -1,5 +1,5 @@
 import type { ValueExpr } from "./ast/nodes.js";
-import { cssVarName, runtimeVarName, themeSlotVar, type ThemeEnv } from "./ir/ir.js";
+import { cssVarName, groupIsModed, runtimeVarName, themeSlotVar, type ThemeEnv } from "./ir/ir.js";
 
 export type LocalTokens = Record<string, Record<string, string>>;
 
@@ -37,7 +37,7 @@ export function resolveValue(
           if (local !== undefined) return local;
           const entry = env.tokens[group]?.[name];
           if (entry === undefined) return full;
-          if (env.modes) return `var(${cssVarName(group, name)})`;
+          if (groupIsModed(env, group)) return `var(${cssVarName(group, name)})`;
           if (typeof entry === "string") return entry;
           return Object.values(entry)[0] ?? full;
         },
@@ -73,10 +73,10 @@ export function resolveValue(
 
         const bucket = env.tokens[a!];
         if (bucket && bucket[b!] !== undefined) {
-          if (env.modes) return `var(${cssVarName(a!, b!)})`;
+          if (groupIsModed(env, a!)) return `var(${cssVarName(a!, b!)})`;
           const entry = bucket[b!]!;
           if (typeof entry === "string") return entry;
-          const first = env.modes?.[0] ?? Object.keys(entry)[0];
+          const first = env.groupModes[a!]?.[0] ?? Object.keys(entry)[0];
           return (first && entry[first]) || Object.values(entry)[0] || "";
         }
         // keyframes ref

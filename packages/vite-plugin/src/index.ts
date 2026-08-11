@@ -158,6 +158,12 @@ const ARV_CSS_RE = /\.arv\.css$/;
 const VIRTUAL_MANIFEST_ID = "virtual:arvia/css-manifest";
 const RESOLVED_MANIFEST_ID = `\0${VIRTUAL_MANIFEST_ID}`;
 
+/** Shared theme token catalog. Re-exports the theme file's token bindings so
+ *  app code can `import { tokens, color } from "virtual:arvia/tokens"` without
+ *  depending on the theme file path. */
+const VIRTUAL_TOKENS_ID = "virtual:arvia/tokens";
+const RESOLVED_TOKENS_ID = `\0${VIRTUAL_TOKENS_ID}`;
+
 /** Validates and defaults the CSS output mode. `'chunk'` is reserved. */
 function resolveCssOutput(css: ArviaOptions["css"]): CssOutputMode {
   const output = css?.output ?? "component";
@@ -181,6 +187,9 @@ export function arvia(options: ArviaOptions = {}): Plugin {
   /** Memoized `virtual:arvia/css-manifest` module body; invalidated on any
    *  `.arv` change so the manifest tracks added/removed components. */
   let manifestModule: string | null = null;
+  /** Memoized `virtual:arvia/tokens` module body; invalidated when the theme
+   *  file changes. */
+  let tokensModule: string | null = null;
   let dts: ResolvedDts | null = null;
   let logger: Logger | undefined;
   let hintedRootDirs = false;
@@ -377,6 +386,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       warnedCollisions.clear();
       wroteGitignore = false;
       manifestModule = null;
+      tokensModule = null;
     },
 
     async buildEnd() {
@@ -412,6 +422,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         cssCache.clear();
         jsCache.clear();
         manifestModule = null;
+        tokensModule = null;
         server.moduleGraph.invalidateAll();
         server.ws.send({ type: "full-reload" });
       };
@@ -482,6 +493,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
 
     resolveId(source, importer) {
       if (source === VIRTUAL_MANIFEST_ID) return RESOLVED_MANIFEST_ID;
+      if (source === VIRTUAL_TOKENS_ID) return RESOLVED_TOKENS_ID;
       if (!ARV_CSS_RE.test(source)) return;
       // Mark the phantom CSS id as resolved so Vite's CSS pipeline owns it
       // (dev injection, build extraction/minification) without touching disk.
@@ -505,6 +517,20 @@ export function arvia(options: ArviaOptions = {}): Plugin {
           manifestModule = `export default ${JSON.stringify(manifest)};\n`;
         }
         return manifestModule;
+      }
+      if (id === RESOLVED_TOKENS_ID) {
+        if (tokensModule === null) {
+          if (!themePath || !fs.existsSync(themePath)) {
+            tokensModule = "export const tokens = {};\n";
+          } else {
+            const result = compileFile(themePath, fs.readFileSync(themePath, "utf8"));
+            const error = firstError(result.diagnostics);
+            if (error) this.error(renderDiagnostic(error));
+            // Theme JS already carries named group exports + `tokens`.
+            tokensModule = result.js ?? "export const tokens = {};\n";
+          }
+        }
+        return tokensModule;
       }
       if (!ARV_CSS_RE.test(id)) return;
       const arviaPath = id.slice(0, -".css".length);
@@ -568,6 +594,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         themeEnv = undefined;
         cssCache.clear();
         jsCache.clear();
+        tokensModule = null;
         ctx.server.moduleGraph.invalidateAll();
         ctx.server.ws.send({ type: "full-reload" });
         return [];

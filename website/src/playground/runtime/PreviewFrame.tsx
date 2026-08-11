@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ARVIA_RECIPE_JS } from "./arvia-recipe";
 import type { FrameworkId } from "./frameworks";
 import { buildSrcdoc, type PreviewMessage, type PreviewUpdate } from "./srcdoc";
 
@@ -64,6 +65,7 @@ export function PreviewFrame(props: {
       css: props.css,
       designJs: props.designJs,
       appJs: props.appJs,
+      recipeJs: ARVIA_RECIPE_JS,
       theme: props.theme,
     };
     latestRef.current = update;

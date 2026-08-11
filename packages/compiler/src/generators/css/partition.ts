@@ -22,6 +22,7 @@ export interface GlobalStyleBucket {
   /** `@import` / `@charset` / `@layer a, b;` — must precede every other rule. */
   statementAtRules: AtRuleIR[];
   themeVars: ThemeVarIR[];
+  groupModes: Record<string, string[]>;
   themeModes: string[] | null;
   /** Block at-rules from the top level / `global {}` (font-face, keyframes, …). */
   globalAtRules: AtRuleIR[];
@@ -57,6 +58,7 @@ export function classify(ir: FileIR): StyleGraph {
     global: {
       statementAtRules,
       themeVars: ir.themeVars,
+      groupModes: ir.groupModes,
       themeModes: ir.themeModes,
       globalAtRules,
       globals: ir.globals,

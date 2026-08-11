@@ -1,5 +1,5 @@
 import type { Span } from "../../diagnostics.js";
-import type { AtRuleIR, DeclIR, FileIR, RawRuleIR, StyleIR } from "../../ir/ir.js";
+import type { AtRuleIR, DeclIR, FileIR, RawRuleIR, StyleIR, ThemeVarIR } from "../../ir/ir.js";
 import { cssVarName, isColorValue } from "../../ir/ir.js";
 import { baseClass, compoundClass, variantClass } from "../../ir/names.js";
 import { classify } from "./partition.js";
@@ -182,7 +182,8 @@ export function emitCssWithMap(
     anchor = null;
   };
 
-  const { statementAtRules, themeVars, themeModes, globalAtRules, globals } = graph.global;
+  const { statementAtRules, themeVars, groupModes, themeModes, globalAtRules, globals } =
+    graph.global;
 
   // Statement at-rules (`@import`, `@charset`, `@layer a, b;`) must precede all
   // other rules — hoist them to the very top of the output.
@@ -192,7 +193,12 @@ export function emitCssWithMap(
   }
   anchor = null;
 
-  if (themeVars.length > 0 && themeModes) {
+  const modedThemeVars = themeVars.filter((v) => {
+    const modes = groupModes[v.group];
+    return Boolean(modes && modes.length > 0);
+  });
+
+  if (modedThemeVars.length > 0 && themeModes) {
     const defaultMode = themeModes[0]!;
     const altModes = themeModes.slice(1);
 
@@ -214,9 +220,9 @@ export function emitCssWithMap(
       const lightOverrides: DeclIR[] = [];
       const darkOverrides: DeclIR[] = [];
 
-      for (const v of themeVars) {
+      for (const v of modedThemeVars) {
         const prop = cssVarName(v.group, v.name);
-        const light = v.byMode.light!;
+        const light = v.byMode.light ?? v.byMode.default ?? Object.values(v.byMode)[0]!;
         const dark = v.byMode.dark;
         if (dark === undefined || dark === light) {
           rootDecls.push({ property: prop, value: light }); // invariant
@@ -246,17 +252,21 @@ export function emitCssWithMap(
         ...darkOverrides,
       ]);
     } else {
+      const modeValue = (v: ThemeVarIR, mode: string): string =>
+        v.byMode[mode] ?? v.byMode.default ?? Object.values(v.byMode)[0]!;
+
       const fullDecls = (mode: string): DeclIR[] =>
-        themeVars.map((v) => ({
+        modedThemeVars.map((v) => ({
           property: cssVarName(v.group, v.name),
-          value: v.byMode[mode]!,
+          value: modeValue(v, mode),
         }));
 
       const overrideDecls = (mode: string): DeclIR[] => {
         const decls: DeclIR[] = [];
-        for (const v of themeVars) {
+        for (const v of modedThemeVars) {
           const value = v.byMode[mode];
-          if (value !== undefined && value !== v.byMode[defaultMode]) {
+          const base = modeValue(v, defaultMode);
+          if (value !== undefined && value !== base) {
             decls.push({ property: cssVarName(v.group, v.name), value });
           }
         }

@@ -56,21 +56,29 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
   const vars: VarIR[] = [];
   const keyframes: KeyframesIR[] = [];
 
+  // Only files that declare `token` blocks emit the token catalog (JS/DTS) and
+  // the CSS custom-property definitions. Component files that inherit a shared
+  // theme env must not re-ship the catalog — consumers import tokens from the
+  // theme module (or `virtual:arvia/tokens` under Vite).
+  const emitTokenCatalog = ast.items.some((item) => item.kind === "token");
   const themeVars: ThemeVarIR[] = [];
-  for (const [group, bucket] of Object.entries(env.tokens)) {
-    for (const [name, entry] of Object.entries(bucket)) {
-      const byMode: Record<string, string> = {};
-      if (typeof entry === "string") {
-        byMode[env.modes?.[0] ?? "default"] = entry;
-      } else {
-        Object.assign(byMode, entry);
+  if (emitTokenCatalog) {
+    for (const [group, bucket] of Object.entries(env.tokens)) {
+      for (const [name, entry] of Object.entries(bucket)) {
+        const byMode: Record<string, string> = {};
+        if (typeof entry === "string") {
+          // Non-moded groups keep a single "default" key (literals / invariant CSS).
+          byMode[env.groupModes[group]?.[0] ?? "default"] = entry;
+        } else {
+          Object.assign(byMode, entry);
+        }
+        themeVars.push({
+          group,
+          name,
+          doc: env.tokenDocs[group]?.[name] ?? null,
+          byMode,
+        });
       }
-      themeVars.push({
-        group,
-        name,
-        doc: env.tokenDocs[group]?.[name] ?? null,
-        byMode,
-      });
     }
   }
 
@@ -185,6 +193,7 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
     components,
     styles,
     themeVars,
+    groupModes: { ...env.groupModes },
     themeModes: env.modes,
     themes,
     vars,
