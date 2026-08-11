@@ -7,7 +7,14 @@ import {
   validateContextMiddle,
   type ContextScope,
 } from "../ir/context.js";
-import { emptyEnv, emptyStyle, runtimeVarName, type StyleIR, type ThemeEnv, type TokenModes } from "../ir/ir.js";
+import {
+  emptyEnv,
+  emptyStyle,
+  runtimeVarName,
+  type StyleIR,
+  type ThemeEnv,
+  type TokenModes,
+} from "../ir/ir.js";
 import { inferTypeFromRaw, resolveValue, valueType, type LocalTokens } from "../values.js";
 import { isKnownProperty, matchValueSyntax } from "./css-validate.js";
 
@@ -128,11 +135,23 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         if (item.name === "tokens" && Object.keys(env.tokens).length > 0) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
-        const style = lowerStyleBody(item.body, env, null, error, warning, options.css, contextScope);
+        const style = lowerStyleBody(
+          item.body,
+          env,
+          null,
+          error,
+          warning,
+          options.css,
+          contextScope,
+        );
         for (const c of item.composes) {
           const src = env.styles[c] ?? env.recipes[c];
           if (!src)
-            error("ARV220", `unknown compose target '${c}'`, item.composesSpans[0] ?? item.nameSpan);
+            error(
+              "ARV220",
+              `unknown compose target '${c}'`,
+              item.composesSpans[0] ?? item.nameSpan,
+            );
         }
         env.styles[item.name] = mergeStyles(
           item.composes.map((c) => env.styles[c] ?? env.recipes[c]).filter(Boolean) as StyleIR[],

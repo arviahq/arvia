@@ -28,10 +28,7 @@ export function ContainerQueriesPage() {
           }
         </fbt>
       </DocP>
-      <DocCode
-        label={"src/theme.arv"}
-        code={`token container-size { wide = 480px; }`}
-      />
+      <DocCode label={"src/theme.arv"} code={`token container-size { wide = 480px; }`} />
       <DocCode
         label={"card.arv"}
         code={`component Card {

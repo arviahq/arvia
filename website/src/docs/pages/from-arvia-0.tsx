@@ -13,12 +13,14 @@ export const from_arvia_0Meta: DocPageMeta = {
   title: <fbt desc="Docs page title — Coming from Arvia 0.x">{"Coming from Arvia 0.x"}</fbt>,
   description: (
     <fbt desc="Docs page description — Migrating from 0.x.">
-      {"component and slots stay — recipes, compound, defaults, and the ambient theme are what changed."}
+      {
+        "component and slots stay — recipes, compound, defaults, and the ambient theme are what changed."
+      }
     </fbt>
   ),
   nav: { section: "migrate", order: 3 },
   searchText:
-    "Arvia v2 keeps the .arv extension, all of the tooling, and — importantly — component with slots; it is not dropped. What changed: recipe X { } / use X; do not parse at all in v2 — replaced by style X { } plus a composes clause, which inlines the composed style's declarations into one compiled class at compile time (not a second concatenated class). compound { } does not parse — replaced by when axis == value && axis2 == value2 { }. The standalone defaults { } block does not parse — replaced by an inline variant axis: default { arms } on the variant declaration itself; a variant with no : default is a required prop. An ambient theme { } block (referenced project-wide with no import) does not parse — split into token blocks (plain named value groups) and contract + theme NAME implements CONTRACT (typed, named, coexisting skins), each explicitly imported wherever used. modes: light | dark and @dark = value moved from the theme block onto an ordinary token block instead of the removed ambient theme. A raw @keyframes passthrough still parses verbatim; the new keyframes keyword is prefixed (arvia-kf-name) but not hashed, so names can still collide across files, and has no TypeScript/JavaScript projection at all — unlike token/contract/var/style/component. The module system did not change: ES import { x } from \"./file.arv\", every top-level declaration implicitly exported, import {} from \"./file.arv\" for side effects only. A worked example: recipe + use on a component's base becomes style + composes on that same component's base. Related: Files & imports, Components, Contracts and theme implements.",
+    'Arvia v2 keeps the .arv extension, all of the tooling, and — importantly — component with slots; it is not dropped. What changed: recipe X { } / use X; do not parse at all in v2 — replaced by style X { } plus a composes clause, which inlines the composed style\'s declarations into one compiled class at compile time (not a second concatenated class). compound { } does not parse — replaced by when axis == value && axis2 == value2 { }. The standalone defaults { } block does not parse — replaced by an inline variant axis: default { arms } on the variant declaration itself; a variant with no : default is a required prop. An ambient theme { } block (referenced project-wide with no import) does not parse — split into token blocks (plain named value groups) and contract + theme NAME implements CONTRACT (typed, named, coexisting skins), each explicitly imported wherever used. modes: light | dark and @dark = value moved from the theme block onto an ordinary token block instead of the removed ambient theme. A raw @keyframes passthrough still parses verbatim; the new keyframes keyword is prefixed (arvia-kf-name) but not hashed, so names can still collide across files, and has no TypeScript/JavaScript projection at all — unlike token/contract/var/style/component. The module system did not change: ES import { x } from "./file.arv", every top-level declaration implicitly exported, import {} from "./file.arv" for side effects only. A worked example: recipe + use on a component\'s base becomes style + composes on that same component\'s base. Related: Files & imports, Components, Contracts and theme implements.',
 };
 
 const OLD_CARD = `recipe FocusRing {
@@ -112,7 +114,9 @@ export function FromArvia0Page() {
           [
             "recipe X { … } / use X;",
             <fbt desc="from-arvia-0 cell — recipe">
-              {"`style X { … }` / `composes X` — see [Styles](/docs/styles) and [Composition](/docs/composition)."}
+              {
+                "`style X { … }` / `composes X` — see [Styles](/docs/styles) and [Composition](/docs/composition)."
+              }
             </fbt>,
           ],
           [
@@ -124,25 +128,37 @@ export function FromArvia0Page() {
           [
             "defaults { axis: value; }",
             <fbt desc="from-arvia-0 cell — defaults">
-              {"Inline `variant axis: default { arms }` — no separate block. See [Variants & when](/docs/variants)."}
+              {
+                "Inline `variant axis: default { arms }` — no separate block. See [Variants & when](/docs/variants)."
+              }
             </fbt>,
           ],
           [
-            <fbt desc="from-arvia-0 cell — ambient theme label">{"Ambient `theme { }` (no import needed)"}</fbt>,
+            <fbt desc="from-arvia-0 cell — ambient theme label">
+              {"Ambient `theme { }` (no import needed)"}
+            </fbt>,
             <fbt desc="from-arvia-0 cell — ambient theme">
-              {"`token` blocks, explicitly imported wherever used. See [Theme](/docs/theme) and [Tokens](/docs/tokens)."}
+              {
+                "`token` blocks, explicitly imported wherever used. See [Theme](/docs/theme) and [Tokens](/docs/tokens)."
+              }
             </fbt>,
           ],
           [
             "modes: light | dark; + @dark { … } (in theme)",
             <fbt desc="from-arvia-0 cell — modes">
-              {"The same shape, moved onto an ordinary `token` block. See [Theme modes](/docs/theme-modes)."}
+              {
+                "The same shape, moved onto an ordinary `token` block. See [Theme modes](/docs/theme-modes)."
+              }
             </fbt>,
           ],
           [
-            <fbt desc="from-arvia-0 cell — theme skins label">{"Multiple named skins in one theme"}</fbt>,
+            <fbt desc="from-arvia-0 cell — theme skins label">
+              {"Multiple named skins in one theme"}
+            </fbt>,
             <fbt desc="from-arvia-0 cell — theme skins">
-              {"`contract` + one `theme NAME implements` per skin. See [Contracts](/docs/contracts)."}
+              {
+                "`contract` + one `theme NAME implements` per skin. See [Contracts](/docs/contracts)."
+              }
             </fbt>,
           ],
           [
@@ -154,7 +170,9 @@ export function FromArvia0Page() {
             </fbt>,
           ],
           [
-            <fbt desc="from-arvia-0 cell — component label">{"component { base { … } slots { … } }"}</fbt>,
+            <fbt desc="from-arvia-0 cell — component label">
+              {"component { base { … } slots { … } }"}
+            </fbt>,
             <fbt desc="from-arvia-0 cell — component">
               {
                 "Kept — `slots { avatar { … } }` becomes a bare `avatar { … }` block (or `slot avatar { }`) directly inside `component`, sibling to `base`. See [Components](/docs/components) and [Slots](/docs/slots)."
@@ -168,14 +186,18 @@ export function FromArvia0Page() {
       </DocH2>
       <DocP>
         <fbt desc="Docs content — from-arvia-0: worked example intro">
-          {"A `component` using `recipe`/`use`, `variants`/`defaults`, and `compound` moves its base styling to `composes` and its variant logic inline:"}
+          {
+            "A `component` using `recipe`/`use`, `variants`/`defaults`, and `compound` moves its base styling to `composes` and its variant logic inline:"
+          }
         </fbt>
       </DocP>
       <DocCode label={"0.x — card.arv"} code={OLD_CARD} />
       <DocCode label={"v2 — card.arv"} code={NEW_CARD} />
       <DocP>
         <fbt desc="Docs content — from-arvia-0: worked example usage">
-          {"The call site is unchanged in shape — a component still returns one object keyed by slot name:"}
+          {
+            "The call site is unchanged in shape — a component still returns one object keyed by slot name:"
+          }
         </fbt>
       </DocP>
       <DocCode
@@ -202,7 +224,9 @@ const s = Card({ tone: "quiet" });
       <DocUl>
         <DocLi>
           <fbt desc="Docs list item — stays component">
-            {"`component` with slots — the core differentiator, unchanged in spirit. Only `variant`/`when` moved inline and `slots { }` became bare blocks."}
+            {
+              "`component` with slots — the core differentiator, unchanged in spirit. Only `variant`/`when` moved inline and `slots { }` became bare blocks."
+            }
           </fbt>
         </DocLi>
         <DocLi>
@@ -217,7 +241,9 @@ const s = Card({ tone: "quiet" });
         </DocLi>
         <DocLi>
           <fbt desc="Docs list item — stays modules">
-            {'ES-style `import { x } from "./file.arv"`, with every top-level declaration implicitly exported — unchanged.'}
+            {
+              'ES-style `import { x } from "./file.arv"`, with every top-level declaration implicitly exported — unchanged.'
+            }
           </fbt>
         </DocLi>
         <DocLi>
@@ -231,7 +257,9 @@ const s = Card({ tone: "quiet" });
       </DocH2>
       <DocP>
         <fbt desc="Docs content — from-arvia-0: related">
-          {"[Files & imports](/docs/imports) · [Components](/docs/components) · [Contracts & theme implements](/docs/contracts)."}
+          {
+            "[Files & imports](/docs/imports) · [Components](/docs/components) · [Contracts & theme implements](/docs/contracts)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

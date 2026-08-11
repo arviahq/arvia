@@ -154,7 +154,8 @@ export function walkDeclarations(ast: ArviaFile): DeclVisit[] {
         visitComponent(top);
         break;
       case "keyframes":
-        for (const step of top.steps) for (const decl of step.decls) out.push({ decl, component: null });
+        for (const step of top.steps)
+          for (const decl of step.decls) out.push({ decl, component: null });
         break;
       default:
         break;
@@ -192,7 +193,8 @@ export function walkTokenEntries(ast: ArviaFile): EntryVisit[] {
  *  for token-ref resolution, color swatches, and inlay hints. */
 export function walkValues(ast: ArviaFile): ValueVisit[] {
   const out: ValueVisit[] = [];
-  for (const { decl, component } of walkDeclarations(ast)) out.push({ value: decl.value, component });
+  for (const { decl, component } of walkDeclarations(ast))
+    out.push({ value: decl.value, component });
   for (const { entry, component } of walkTokenEntries(ast)) {
     out.push({ value: entry.value, component });
     for (const mv of entry.modeValues) out.push({ value: mv.value, component });

@@ -18,7 +18,7 @@ characters in source, not meta-notation.
 
 - Identifiers: `[A-Za-z_][A-Za-z0-9_-]*` (hyphenated — covers custom
   properties and vendor prefixes as raw values, and kebab-case names).
-- A token that *starts* with a digit lexes as kind `number` but its body still
+- A token that _starts_ with a digit lexes as kind `number` but its body still
   consumes identifier characters (letters, digits, `_`, `-`), so `2xl` and
   `space`'s scale member `2` both lex as one token — token/scale names may
   start with a digit (`token space { 2 = 8px }`). A digit-only token followed
@@ -125,13 +125,13 @@ token color {
   its own `@mode = value` suffix. **There is no group-level `@mode { entries }`
   override block** — only the inline per-entry `@mode = value` suffix shown
   above exists in the grammar.
-- `env.modes` is a **file-wide**, not per-group, concept: if *any* `token`
+- `env.modes` is a **file-wide**, not per-group, concept: if _any_ `token`
   block in the file declares `modes`, the checker merges those mode names into
   one shared list for the whole file (`checker.ts`, the `case "token"` arm).
   This has a real, surprising consequence for the compiled `.d.ts`: whether a
-  *given* group's entries become `var()`-string types or plain `string` types
+  _given_ group's entries become `var()`-string types or plain `string` types
   is decided by whether the **file** has any modes declared anywhere, not by
-  whether *that* group personally declared `modes` — see
+  whether _that_ group personally declared `modes` — see
   [.d.ts shapes](../../website/src/docs/pages/ts-projection.tsx) for the
   worked example.
 - A bare CSS-typed value (`#635bff`, `4px`, `12`, `100ms`, `45deg`) infers a
@@ -216,7 +216,7 @@ var progress = <percentage> default 0%
 var accent = <color>
 ```
 
-- `var` is the only *runtime*-settable value in the language; every other
+- `var` is the only _runtime_-settable value in the language; every other
   construct resolves entirely at compile time.
 - Compiles to a CSS custom property (`--arvia-var-<name>`) and this exact TS
   shape (`dts/emit.ts`): `{ readonly name: "--arvia-var-<name>"; set(v: T): import("csstype").Properties }`
@@ -263,11 +263,11 @@ style button composes focusRing {
   never have variants, so there's nothing to forward).
 - **`composes` inlines, it does not concatenate classes.** `ir/build.ts`'s
   `buildStyleDecl` splices the composed style's declarations/states/at-rules
-  in *before* the composing style's own, all under `button`'s single compiled
+  in _before_ the composing style's own, all under `button`'s single compiled
   class — `button` still exports exactly one class name (`export const button
-  = "button_<hash>"`), never a space-joined pair. Because the composing
+= "button_<hash>"`), never a space-joined pair. Because the composing
   style's own declarations are appended after the composed ones inside the
-  *same* CSS rule, they win any same-property conflict via plain CSS
+  _same_ CSS rule, they win any same-property conflict via plain CSS
   declaration order — no cascade layers or specificity games needed. If the
   composed style (`focusRing`) is also imported and used directly elsewhere,
   its CSS is emitted a second time under its own class; nothing is
@@ -313,7 +313,7 @@ declarations (**ARV282**); nests, at-rules, and slots are rejected for now.
 Compiles to:
 
 ```css
-.card_<hash>:hover .cardTitle_<hash> {
+.card_<hash > :hover .cardTitle_<hash > {
   color: …;
 }
 ```
@@ -397,7 +397,7 @@ component Button {
   pre-registers a slot (its body may be empty, `slot icon {}`) without
   requiring it to be referenced elsewhere.
 - **Scoping is component-local and unchecked.** A slot block only ever
-  addresses *this* component's own slots — there's no `Other.slot { … }`
+  addresses _this_ component's own slots — there's no `Other.slot { … }`
   addressing syntax at all (a slotblock name is a single bare identifier, not
   a dotted path). This is a structural fact (the grammar has no path form
   here), not something the checker separately validates — there's no
@@ -441,7 +441,7 @@ keyframes pulse {
 
 - `keyframes NAME { … }` is a first-class, top-level declaration and the only
   way to name an animation for reference from a `value` (`animation: pulse …`)
-  inside the *same compiled project* — the checker resolves it exactly like a
+  inside the _same compiled project_ — the checker resolves it exactly like a
   token/var reference (`ARV240` if unresolved).
 - **The compiled `@keyframes` name is `arvia-kf-<NAME>` — a fixed prefix, not
   a per-file hash.** (`checker.ts`: `env.keyframes[item.name] = \`arvia-kf-${item.name}\`\`.)
@@ -451,7 +451,7 @@ keyframes pulse {
   now, the same discipline a global `@keyframes` always required.
 - **`keyframes` has no TypeScript/JavaScript projection at all** — it never
   appears in `dts/emit.ts` or `js/emit.ts`'s output loops. It can be imported
-  and referenced from *another `.arv` file* (compile-time value resolution),
+  and referenced from _another `.arv` file_ (compile-time value resolution),
   but there is no way to `import { pulse } from "./motion.arv"` into an
   application `.ts`/`.tsx` file — there is no binding to import.
 - A raw `@keyframes` at-rule (the generic [at-rule](#at-rules) form) also

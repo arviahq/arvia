@@ -86,13 +86,13 @@ function Row({ color, children }: { color: string; children: ReactNode }) {
         ]}
         rows={[
           ["color", <fbt desc="vars cell — color">{"any valid CSS color string"}</fbt>],
-          ["length", <fbt desc="vars cell — length">{"a length with unit, e.g. `\"12px\"`"}</fbt>],
-          ["angle", <fbt desc="vars cell — angle">{"an angle, e.g. `\"45deg\"`"}</fbt>],
-          ["time", <fbt desc="vars cell — time">{"a duration, e.g. `\"200ms\"`"}</fbt>],
+          ["length", <fbt desc="vars cell — length">{'a length with unit, e.g. `"12px"`'}</fbt>],
+          ["angle", <fbt desc="vars cell — angle">{'an angle, e.g. `"45deg"`'}</fbt>],
+          ["time", <fbt desc="vars cell — time">{'a duration, e.g. `"200ms"`'}</fbt>],
           ["number / integer", <fbt desc="vars cell — number">{"a bare number, e.g. `1.5`"}</fbt>],
           [
             "percentage",
-            <fbt desc="vars cell — percentage">{"a percentage string, e.g. `\"50%\"`"}</fbt>,
+            <fbt desc="vars cell — percentage">{'a percentage string, e.g. `"50%"`'}</fbt>,
           ],
           [
             "<color> | <length>",

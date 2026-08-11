@@ -23,6 +23,8 @@ token color { a = red }`,
       { filename: "i.arv" },
     );
     expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-    expect(css!.indexOf("@import")).toBeLessThan(css!.indexOf("--arvia-color-a") >= 0 ? css!.indexOf("--arvia-color-a") : css!.length);
+    expect(css!.indexOf("@import")).toBeLessThan(
+      css!.indexOf("--arvia-color-a") >= 0 ? css!.indexOf("--arvia-color-a") : css!.length,
+    );
   });
 });

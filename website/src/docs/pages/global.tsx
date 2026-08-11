@@ -10,7 +10,9 @@ export const globalMeta: DocPageMeta = {
   title: <fbt desc="Docs page title — Global & raw">{"global & raw"}</fbt>,
   description: (
     <fbt desc="Docs page description — Document-level CSS.">
-      {"Document-level CSS that isn't scoped to a component — resets, body styles, and verbatim CSS."}
+      {
+        "Document-level CSS that isn't scoped to a component — resets, body styles, and verbatim CSS."
+      }
     </fbt>
   ),
   nav: { section: "language", order: 14 },
@@ -24,7 +26,7 @@ export function GlobalPage() {
       <DocP>
         <fbt desc="Docs content — global: what">
           {
-            "`global \"selector\" { }` writes CSS for a selector that lives outside any component's scoping — `html`, `body`, resets, or hooking into a third-party class name."
+            '`global "selector" { }` writes CSS for a selector that lives outside any component\'s scoping — `html`, `body`, resets, or hooking into a third-party class name.'
           }
         </fbt>
       </DocP>
@@ -41,7 +43,9 @@ global "*, *::before, *::after" {
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — global: string selector required">
-          {'The selector is always a quoted string. `global { sel { } }` without a string does not parse in v2.'}
+          {
+            "The selector is always a quoted string. `global { sel { } }` without a string does not parse in v2."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -65,7 +69,9 @@ global "*, *::before, *::after" {
       />
       <DocCallout tone="warning">
         <fbt desc="Docs note — global: no interpolation">
-          {"There's no `${}` interpolation inside `raw { }` — you can't splice in a token or var reference. For CSS driven by a token, use `global` with property declarations instead."}
+          {
+            "There's no `${}` interpolation inside `raw { }` — you can't splice in a token or var reference. For CSS driven by a token, use `global` with property declarations instead."
+          }
         </fbt>
       </DocCallout>
       <DocP>
@@ -79,7 +85,9 @@ global "*, *::before, *::after" {
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — global: related">{"[Imports](/docs/imports) · [Composition](/docs/composition)."}</fbt>
+        <fbt desc="Docs content — global: related">
+          {"[Imports](/docs/imports) · [Composition](/docs/composition)."}
+        </fbt>
       </DocP>
     </DocArticle>
   );

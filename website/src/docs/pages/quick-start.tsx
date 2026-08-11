@@ -80,7 +80,7 @@ component Button {
       <DocP>
         <fbt desc="Docs content — quickstart: usage">
           {
-            'Importing a component gives you a function. Call it to get a slot map — `root` is always there — and the `tone` prop is typed from the `.arv` source:'
+            "Importing a component gives you a function. Call it to get a slot map — `root` is always there — and the `tone` prop is typed from the `.arv` source:"
           }
         </fbt>
       </DocP>

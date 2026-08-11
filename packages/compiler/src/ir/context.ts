@@ -126,12 +126,7 @@ export function buildContextScope(ast: ArviaFile, env: ThemeEnv, filename: strin
   return scope;
 }
 
-function bindImport(
-  item: ImportDecl,
-  env: ThemeEnv,
-  filename: string,
-  scope: ContextScope,
-): void {
+function bindImport(item: ImportDecl, env: ThemeEnv, filename: string, scope: ContextScope): void {
   let fromFile: string;
   try {
     fromFile = resolveSpecifier(filename, item.from);

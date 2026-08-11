@@ -28,7 +28,9 @@ export function RecipesPage() {
         </fbt>
       </DocCallout>
       <DocP>
-        <fbt desc="Docs content — recipes: mapping">{"0.x's `recipe` + `use` map onto v2's `style` + `composes`:"}</fbt>
+        <fbt desc="Docs content — recipes: mapping">
+          {"0.x's `recipe` + `use` map onto v2's `style` + `composes`:"}
+        </fbt>
       </DocP>
       <DocCode
         label={"0.x"}
@@ -64,7 +66,9 @@ component Button {
       </DocP>
       <DocP>
         <fbt desc="Docs content — recipes: related">
-          {"[Styles](/docs/styles) · [Composition](/docs/composition) · [Coming from Arvia 0.x](/docs/from-arvia-0)."}
+          {
+            "[Styles](/docs/styles) · [Composition](/docs/composition) · [Coming from Arvia 0.x](/docs/from-arvia-0)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

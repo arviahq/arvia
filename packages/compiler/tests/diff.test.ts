@@ -18,10 +18,10 @@ component Button {
 }
 `;
     const { changes, text } = diffArvia(before, after);
-    expect(changes.some((c) => c.kind === "changed" && c.property === "background")).toBe(
-      true,
+    expect(changes.some((c) => c.kind === "changed" && c.property === "background")).toBe(true);
+    expect(text).toMatch(
+      /Button\[tone=danger\]\.root background changed `#e5484d` → `color\.danger`/,
     );
-    expect(text).toMatch(/Button\[tone=danger\]\.root background changed `#e5484d` → `color\.danger`/);
   });
 
   it("reports gained hover state", () => {
@@ -65,10 +65,7 @@ component Box {
   });
 
   it("diffs tokens", () => {
-    const { text } = diffArvia(
-      `token color { primary = #111 }`,
-      `token color { primary = #222 }`,
-    );
+    const { text } = diffArvia(`token color { primary = #111 }`, `token color { primary = #222 }`);
     expect(text).toMatch(/token color\.primary changed `#111` → `#222`/);
   });
 

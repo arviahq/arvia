@@ -196,7 +196,9 @@ style Surface {
       </DocP>
       <DocPlayground source={PATTERN_DEMO_SOURCE} height={280} />
       <DocH2>
-        <fbt desc="Docs content — heading: pattern data state">{"Data-attribute state machines"}</fbt>
+        <fbt desc="Docs content — heading: pattern data state">
+          {"Data-attribute state machines"}
+        </fbt>
       </DocH2>
       <DocP>
         <fbt desc="Docs content — patterns: data state lead-in">

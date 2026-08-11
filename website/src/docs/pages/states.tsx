@@ -80,7 +80,9 @@ style cardTitle {
       </DocH2>
       <DocP>
         <fbt desc="Docs content — states: related">
-          {"[Styles](/docs/styles) · [Components](/docs/components) · [Variants & when](/docs/variants)."}
+          {
+            "[Styles](/docs/styles) · [Components](/docs/components) · [Variants & when](/docs/variants)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

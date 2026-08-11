@@ -88,7 +88,9 @@ export type ColorToken = keyof (typeof tokens)["color"];`}
       </DocH2>
       <DocP>
         <fbt desc="Docs content — ts-projection: style what">
-          {"A `style` always types as a plain string constant, no matter how many declarations or states it has — `style` has no `variant` blocks in v2, so there's no function-returning form to speak of:"}
+          {
+            "A `style` always types as a plain string constant, no matter how many declarations or states it has — `style` has no `variant` blocks in v2, so there's no function-returning form to speak of:"
+          }
         </fbt>
       </DocP>
       <DocCode label={".d.ts"} code={"export declare const card: string;"} />
@@ -146,7 +148,9 @@ export declare function Button(props: ButtonProps): ButtonSlots;`}
       </DocH2>
       <DocP>
         <fbt desc="Docs content — ts-projection: related">
-          {"[Runtime API](/docs/api-runtime) · [Compiler API](/docs/api-compiler) · [TypeScript checking](/docs/typecheck)."}
+          {
+            "[Runtime API](/docs/api-runtime) · [Compiler API](/docs/api-compiler) · [TypeScript checking](/docs/typecheck)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

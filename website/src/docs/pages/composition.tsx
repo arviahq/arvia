@@ -10,12 +10,14 @@ export const compositionMeta: DocPageMeta = {
   title: <fbt desc="Docs page title — Composition">{"Composition"}</fbt>,
   description: (
     <fbt desc="Docs page description — How composes and cascade order work.">
-      {"composes has no cascade order to manage — it's inlined at compile time. Here's what does need ordering, and how."}
+      {
+        "composes has no cascade order to manage — it's inlined at compile time. Here's what does need ordering, and how."
+      }
     </fbt>
   ),
   nav: { section: "language", order: 9 },
   searchText:
-    'composes has no cascade-order problem to solve: it inlines the composed style\'s declarations directly into the composing style\'s one compiled class at compile time (see Styles), composed declarations first — so there is only ever one class, and the composing style\'s own declarations always win a property collision by plain CSS source order, regardless of import order or bundler chunking. What genuinely does need ordering is a component\'s variant and when classes, since those really are separate classes concatenated at call time. Within one component, Arvia emits CSS in a fixed order — base rules, then each variant\'s arms in declaration order, then each when in declaration order — so a later-declared when or variant rule always wins a tie over base, purely from source order; no layers are needed for this because it all lives in one component\'s output. Separately, an opt-in, project-wide bucket system keeps whole-project ordering stable regardless of which files a bundler happens to process first: @layer arvia.tokens, arvia.reset, arvia.base, arvia.components, arvia.utilities — enabled with a layers build option, wrapping aggregated token/global CSS in arvia.base, each component\'s CSS in arvia.components, and plain (variant-less) styles in arvia.utilities; arvia.tokens and arvia.reset are reserved positions for your own project CSS to opt into. This bucket system is orthogonal to composes and to a single component\'s internal ordering — it only matters once you\'re bundling many files together and want cross-file order to stop depending on import graph shape. Related: Styles, Components, CSS output.',
+    "composes has no cascade-order problem to solve: it inlines the composed style's declarations directly into the composing style's one compiled class at compile time (see Styles), composed declarations first — so there is only ever one class, and the composing style's own declarations always win a property collision by plain CSS source order, regardless of import order or bundler chunking. What genuinely does need ordering is a component's variant and when classes, since those really are separate classes concatenated at call time. Within one component, Arvia emits CSS in a fixed order — base rules, then each variant's arms in declaration order, then each when in declaration order — so a later-declared when or variant rule always wins a tie over base, purely from source order; no layers are needed for this because it all lives in one component's output. Separately, an opt-in, project-wide bucket system keeps whole-project ordering stable regardless of which files a bundler happens to process first: @layer arvia.tokens, arvia.reset, arvia.base, arvia.components, arvia.utilities — enabled with a layers build option, wrapping aggregated token/global CSS in arvia.base, each component's CSS in arvia.components, and plain (variant-less) styles in arvia.utilities; arvia.tokens and arvia.reset are reserved positions for your own project CSS to opt into. This bucket system is orthogonal to composes and to a single component's internal ordering — it only matters once you're bundling many files together and want cross-file order to stop depending on import graph shape. Related: Styles, Components, CSS output.",
 };
 
 export function CompositionPage() {
@@ -111,7 +113,11 @@ export function CompositionPage() {
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — composition: related">{"[Styles](/docs/styles) · [Components](/docs/components) · [CSS output](/docs/css-output)."}</fbt>
+        <fbt desc="Docs content — composition: related">
+          {
+            "[Styles](/docs/styles) · [Components](/docs/components) · [CSS output](/docs/css-output)."
+          }
+        </fbt>
       </DocP>
     </DocArticle>
   );

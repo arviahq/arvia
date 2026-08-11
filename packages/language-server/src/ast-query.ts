@@ -167,7 +167,8 @@ function componentTarget(component: ComponentDecl, offset: number): AstTarget | 
         break;
       }
       case "variant": {
-        if (onSpan(offset, item.nameSpan)) return { kind: "variant-name", component, variant: item };
+        if (onSpan(offset, item.nameSpan))
+          return { kind: "variant-name", component, variant: item };
         if (item.defaultSpan && onSpan(offset, item.defaultSpan)) {
           const arm = item.arms.find((a) => a.name === item.defaultArm);
           if (arm) return { kind: "variant-arm-name", component, variant: item, arm };

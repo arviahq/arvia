@@ -146,7 +146,10 @@ class Parser {
   parseFile(): ParseResult {
     const items: TopLevelItem[] = [];
     while (this.peek().kind !== "eof") {
-      const item = this.recoverable(() => this.parseTopLevel(), () => this.syncToTop());
+      const item = this.recoverable(
+        () => this.parseTopLevel(),
+        () => this.syncToTop(),
+      );
       if (item) items.push(item);
     }
     return { ast: { items }, diagnostics: this.diagnostics };
@@ -321,7 +324,15 @@ class Parser {
         else if (key.text === "chroma") chroma = num;
       }
       const end = this.expect("rparen");
-      return { kind: "oklch-scale", fromL, toL, hue, steps, chroma, span: this.spanMerge(start.span, end.span) };
+      return {
+        kind: "oklch-scale",
+        fromL,
+        toL,
+        hue,
+        steps,
+        chroma,
+        span: this.spanMerge(start.span, end.span),
+      };
     }
     if (this.peek().kind === "lbracket") {
       this.bump();
@@ -342,7 +353,12 @@ class Parser {
         else break;
       }
       const end = this.expect("rbracket");
-      return { kind: "enum", values, names, span: this.spanMerge(values[0]?.span ?? asKw.span, end.span) };
+      return {
+        kind: "enum",
+        values,
+        names,
+        span: this.spanMerge(values[0]?.span ?? asKw.span, end.span),
+      };
     }
     // linear: base * [from..to]
     const baseStart = this.peek();
@@ -509,22 +525,25 @@ class Parser {
   private parseStyleBody(): StyleBodyItem[] {
     const items: StyleBodyItem[] = [];
     while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
-      const item = this.recoverable(() => this.parseStyleBodyItem(), () => {
-        while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
-          if (this.peek().kind === "semicolon") {
+      const item = this.recoverable(
+        () => this.parseStyleBodyItem(),
+        () => {
+          while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+            if (this.peek().kind === "semicolon") {
+              this.bump();
+              return;
+            }
+            if (
+              this.peek().kind === "ident" ||
+              this.peek().kind === "amp" ||
+              this.peek().kind === "at" ||
+              this.peek().kind === "dollar"
+            )
+              return;
             this.bump();
-            return;
           }
-          if (
-            this.peek().kind === "ident" ||
-            this.peek().kind === "amp" ||
-            this.peek().kind === "at" ||
-            this.peek().kind === "dollar"
-          )
-            return;
-          this.bump();
-        }
-      });
+        },
+      );
       if (item) items.push(item);
     }
     return items;
@@ -647,17 +666,24 @@ class Parser {
     this.expect("lbrace");
     const items: ComponentItem[] = [];
     while (this.peek().kind !== "rbrace") {
-      const item = this.recoverable(() => this.parseComponentItem(), () => {
-        while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
-          if (this.peek().kind === "semicolon") {
+      const item = this.recoverable(
+        () => this.parseComponentItem(),
+        () => {
+          while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+            if (this.peek().kind === "semicolon") {
+              this.bump();
+              return;
+            }
+            if (
+              this.peek().kind === "ident" ||
+              this.peek().kind === "amp" ||
+              this.peek().kind === "at"
+            )
+              return;
             this.bump();
-            return;
           }
-          if (this.peek().kind === "ident" || this.peek().kind === "amp" || this.peek().kind === "at")
-            return;
-          this.bump();
-        }
-      });
+        },
+      );
       if (item) items.push(item);
     }
     const end = this.expect("rbrace");
@@ -1014,43 +1040,43 @@ class Parser {
           this.lx.reset(afterDot);
           this.lx.reset(mark);
         } else {
-        const path = [first.text];
-        let endSpan = first.span;
-        while (this.peek().kind === "dot") {
-          this.bump();
-          const part = this.expectIdent();
-          if (this.peek().kind === "lparen") {
+          const path = [first.text];
+          let endSpan = first.span;
+          while (this.peek().kind === "dot") {
             this.bump();
-            const args: ValueExpr[] = [];
-            while (this.peek().kind !== "rparen") {
-              args.push(this.parseValueExpr({ stopOnNewline: false }));
-              if (this.peek().kind === "comma") this.bump();
-              else break;
+            const part = this.expectIdent();
+            if (this.peek().kind === "lparen") {
+              this.bump();
+              const args: ValueExpr[] = [];
+              while (this.peek().kind !== "rparen") {
+                args.push(this.parseValueExpr({ stopOnNewline: false }));
+                if (this.peek().kind === "comma") this.bump();
+                else break;
+              }
+              const end = this.expect("rparen");
+              return {
+                kind: "call",
+                name: part.text,
+                args,
+                callee: { kind: "ref", path, span: this.spanMerge(first.span, endSpan) },
+                span: this.spanMerge(first.span, end.span),
+              };
             }
-            const end = this.expect("rparen");
-            return {
-              kind: "call",
-              name: part.text,
-              args,
-              callee: { kind: "ref", path, span: this.spanMerge(first.span, endSpan) },
-              span: this.spanMerge(first.span, end.span),
-            };
+            path.push(part.text);
+            endSpan = part.span;
           }
-          path.push(part.text);
-          endSpan = part.span;
-        }
-        const next = this.peek();
-        const ends =
-          next.kind === "semicolon" ||
-          next.kind === "rbrace" ||
-          next.kind === "comma" ||
-          next.kind === "rparen" ||
-          next.kind === "rbracket" ||
-          next.kind === "eof" ||
-          next.kind === "at" ||
-          (next.kind === "ident" &&
-            (next.text === "or" || next.text === "doc" || next.text === "default"));
-        if (ends) return { kind: "ref", path, span: this.spanMerge(first.span, endSpan) };
+          const next = this.peek();
+          const ends =
+            next.kind === "semicolon" ||
+            next.kind === "rbrace" ||
+            next.kind === "comma" ||
+            next.kind === "rparen" ||
+            next.kind === "rbracket" ||
+            next.kind === "eof" ||
+            next.kind === "at" ||
+            (next.kind === "ident" &&
+              (next.text === "or" || next.text === "doc" || next.text === "default"));
+          if (ends) return { kind: "ref", path, span: this.spanMerge(first.span, endSpan) };
         }
       } else if (/^[A-Z]/.test(first.text)) {
         const next = this.peek();

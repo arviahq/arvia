@@ -10,7 +10,9 @@ export const keyframesMeta: DocPageMeta = {
   title: <fbt desc="Docs page title — Keyframes">{"Keyframes"}</fbt>,
   description: (
     <fbt desc="Docs page description — Named animations.">
-      {"A first-class, referenceable-by-name construct — with a fixed compiled name, not a per-file hash."}
+      {
+        "A first-class, referenceable-by-name construct — with a fixed compiled name, not a per-file hash."
+      }
     </fbt>
   ),
   nav: { section: "language", order: 10 },

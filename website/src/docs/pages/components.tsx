@@ -15,7 +15,7 @@ export const componentsMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 6 },
   searchText:
-    'component NAME { } declares a multi-part UI piece with one or more named slots — root always exists implicitly, others are declared by writing a bare block for them. component Button { base { display: inline-flex; padding: space.2 space.4; background: color.primary } icon { margin-right: space.1 } } A bare NAME { } block styles that slot directly; slot NAME { } is the same thing spelled explicitly, useful for registering a slot with no styles of its own so it still appears in the generated Slots type. Calling the component always returns an object keyed by slot name — never a plain string, even with only root: import { Button } from "./button.arv"; const classes = Button(); <button className={classes.root}><span className={classes.icon} /></button>. base can composes another (variant-less) style into the root slot: base composes focusRing { }, the same compile-time inlining as a style\'s own composes. variant NAME: default { arm { } arm2 { } } declares a named axis with an inline default arm; a variant with no : default is a required prop, checked by TypeScript. Each arm\'s body can hold plain declarations (root) or nested named-slot blocks. when axis == value && axis2 == value2 { } — replacing 0.x compound — applies its body only when every listed condition matches, matched against a slot the same way an arm is. Diagnostics: ARV260 default not an arm of its variant, ARV261 unknown variant in when, ARV262 unknown arm value in when, ARV263 contradictory when conditions. Related: Slots, Variants and when, Styles, Composition.',
+    "component NAME { } declares a multi-part UI piece with one or more named slots — root always exists implicitly, others are declared by writing a bare block for them. component Button { base { display: inline-flex; padding: space.2 space.4; background: color.primary } icon { margin-right: space.1 } } A bare NAME { } block styles that slot directly; slot NAME { } is the same thing spelled explicitly, useful for registering a slot with no styles of its own so it still appears in the generated Slots type. Calling the component always returns an object keyed by slot name — never a plain string, even with only root: import { Button } from \"./button.arv\"; const classes = Button(); <button className={classes.root}><span className={classes.icon} /></button>. base can composes another (variant-less) style into the root slot: base composes focusRing { }, the same compile-time inlining as a style's own composes. variant NAME: default { arm { } arm2 { } } declares a named axis with an inline default arm; a variant with no : default is a required prop, checked by TypeScript. Each arm's body can hold plain declarations (root) or nested named-slot blocks. when axis == value && axis2 == value2 { } — replacing 0.x compound — applies its body only when every listed condition matches, matched against a slot the same way an arm is. Diagnostics: ARV260 default not an arm of its variant, ARV261 unknown variant in when, ARV262 unknown arm value in when, ARV263 contradictory when conditions. Related: Slots, Variants and when, Styles, Composition.",
 };
 
 export function ComponentsPage() {
@@ -47,7 +47,7 @@ export function ComponentsPage() {
       <DocP>
         <fbt desc="Docs content — components: calling">
           {
-            "Calling the component always returns an object keyed by slot name — even a component with only `root` returns `{ root: \"…\" }`, never a plain string:"
+            'Calling the component always returns an object keyed by slot name — even a component with only `root` returns `{ root: "…" }`, never a plain string:'
           }
         </fbt>
       </DocP>
@@ -64,12 +64,16 @@ const classes = Button();
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — components: slot vs bare">
-          {"A bare `NAME { }` block styles that slot directly. `slot NAME { }` is the explicit spelling of the same thing — reach for it to register a slot with no styles of its own, so it still shows up in the generated `ButtonSlots` type for variants/`when` to target."}
+          {
+            "A bare `NAME { }` block styles that slot directly. `slot NAME { }` is the explicit spelling of the same thing — reach for it to register a slot with no styles of its own, so it still shows up in the generated `ButtonSlots` type for variants/`when` to target."
+          }
         </fbt>
       </DocCallout>
       <DocCallout tone="tip">
         <fbt desc="Docs note — components: base composes">
-          {"`base composes focusRing { }` inlines another (variant-less) style's declarations into `root` at compile time — the same compile-time flattening as a plain `style`'s [`composes`](/docs/styles#composes)."}
+          {
+            "`base composes focusRing { }` inlines another (variant-less) style's declarations into `root` at compile time — the same compile-time flattening as a plain `style`'s [`composes`](/docs/styles#composes)."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -133,7 +137,9 @@ const b = Button({ tone: "danger", size: "sm" });        // root also gets the w
       </DocH2>
       <DocP>
         <fbt desc="Docs content — components: related">
-          {"[Slots](/docs/slots) · [Variants & when](/docs/variants) · [Styles](/docs/styles) · [Composition](/docs/composition)."}
+          {
+            "[Slots](/docs/slots) · [Variants & when](/docs/variants) · [Styles](/docs/styles) · [Composition](/docs/composition)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

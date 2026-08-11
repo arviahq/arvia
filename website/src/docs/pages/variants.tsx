@@ -23,7 +23,9 @@ export function VariantsPage() {
     <DocArticle meta={variantsMeta}>
       <DocP>
         <fbt desc="Docs content — variants: what">
-          {"A `variant` is a named axis of choices on a [`component`](/docs/components) — like `tone` or `size`. `variant NAME: default { arms }` declares the axis and its default arm in one line:"}
+          {
+            "A `variant` is a named axis of choices on a [`component`](/docs/components) — like `tone` or `size`. `variant NAME: default { arms }` declares the axis and its default arm in one line:"
+          }
         </fbt>
       </DocP>
       <DocCode
@@ -44,7 +46,9 @@ export function VariantsPage() {
       />
       <DocP>
         <fbt desc="Docs content — variants: usage">
-          {"Calling a component always returns an object keyed by slot name — props are typed, and each value is a string union:"}
+          {
+            "Calling a component always returns an object keyed by slot name — props are typed, and each value is a string union:"
+          }
         </fbt>
       </DocP>
       <DocCode
@@ -58,7 +62,9 @@ const b = Button({ tone: "danger", size: "lg" });
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — variants: required">
-          {"`tone: primary` gives `tone` a default, so it's optional. `size` has no `: default`, so it's a **required** prop — passing an unlisted value for either is a TypeScript error. `variant NAME { … }` with no `: default` is the whole story for a required axis; there is no separate `defaults { }` block to add in v2."}
+          {
+            "`tone: primary` gives `tone` a default, so it's optional. `size` has no `: default`, so it's a **required** prop — passing an unlisted value for either is a TypeScript error. `variant NAME { … }` with no `: default` is the whole story for a required axis; there is no separate `defaults { }` block to add in v2."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -66,7 +72,9 @@ const b = Button({ tone: "danger", size: "lg" });
       </DocH2>
       <DocP>
         <fbt desc="Docs content — variants: when what">
-          {"Sometimes a style should apply only for a specific combination — a small danger button, say. `when` replaces 0.x's `compound` block: chain conditions with `==` and `&&`, matching a declared variant against one of its arms:"}
+          {
+            "Sometimes a style should apply only for a specific combination — a small danger button, say. `when` replaces 0.x's `compound` block: chain conditions with `==` and `&&`, matching a declared variant against one of its arms:"
+          }
         </fbt>
       </DocP>
       <DocCode
@@ -85,17 +93,23 @@ const b = Button({ tone: "danger", size: "lg" });
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — when: AND">
-          {"The block applies only when every listed condition matches (`tone == danger` **and** `size == sm`). Add more `when` blocks for more combinations, and target a slot inside one — `when …  { icon { … } } ` — the same as inside `base` or a variant arm."}
+          {
+            "The block applies only when every listed condition matches (`tone == danger` **and** `size == sm`). Add more `when` blocks for more combinations, and target a slot inside one — `when …  { icon { … } } ` — the same as inside `base` or a variant arm."
+          }
         </fbt>
       </DocCallout>
       <DocCallout tone="warning">
         <fbt desc="Docs note — variants: diagnostics">
-          {"Checked at compile time: `variant x: y` where `y` isn't an arm of `x` (`ARV260`), a `when` naming a variant that isn't declared (`ARV261`) or a value that isn't one of its arms (`ARV262`), and a `when` with contradictory conditions on the same axis, like `tone == a && tone == b` (`ARV263`)."}
+          {
+            "Checked at compile time: `variant x: y` where `y` isn't an arm of `x` (`ARV260`), a `when` naming a variant that isn't declared (`ARV261`) or a value that isn't one of its arms (`ARV262`), and a `when` with contradictory conditions on the same axis, like `tone == a && tone == b` (`ARV263`)."
+          }
         </fbt>
       </DocCallout>
       <DocCallout tone="warning">
         <fbt desc="Docs note — variants: legacy forms removed">
-          {"0.x's standalone `defaults { axis: value; }` block and `compound { axis: value; … }` block don't parse in v2 at all — both are hard syntax errors, not deprecation warnings. Use the inline `variant axis: default { … }` form and [`when`](#when-styling-a-combination) instead."}
+          {
+            "0.x's standalone `defaults { axis: value; }` block and `compound { axis: value; … }` block don't parse in v2 at all — both are hard syntax errors, not deprecation warnings. Use the inline `variant axis: default { … }` form and [`when`](#when-styling-a-combination) instead."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -103,7 +117,9 @@ const b = Button({ tone: "danger", size: "lg" });
       </DocH2>
       <DocP>
         <fbt desc="Docs content — variants: related">
-          {"[Components](/docs/components) · [Slots](/docs/slots) for styling a part from inside an arm · [Responsive](/docs/responsive) to switch a variant by breakpoint."}
+          {
+            "[Components](/docs/components) · [Slots](/docs/slots) for styling a part from inside an arm · [Responsive](/docs/responsive) to switch a variant by breakpoint."
+          }
         </fbt>
       </DocP>
     </DocArticle>

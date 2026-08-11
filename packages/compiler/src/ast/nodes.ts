@@ -128,12 +128,7 @@ export interface StyleDecl {
   span: Span;
 }
 
-export type StyleBodyItem =
-  | Declaration
-  | NestBlock
-  | ContextBlock
-  | AtRule
-  | RawBlock;
+export type StyleBodyItem = Declaration | NestBlock | ContextBlock | AtRule | RawBlock;
 
 export interface Declaration {
   kind: "decl";

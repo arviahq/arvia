@@ -64,7 +64,7 @@ export function DiagnosticsPage() {
             <fbt desc="Docs table cell — severity error">{"error"}</fbt>,
             <fbt desc="Docs table cell — diag 004">
               {
-                "Malformed selector — missing `{` after it, or a `{` with no selector before it. Covers both `global \"…\"` and a `&` nesting suffix."
+                'Malformed selector — missing `{` after it, or a `{` with no selector before it. Covers both `global "…"` and a `&` nesting suffix.'
               }
             </fbt>,
           ],
@@ -205,7 +205,9 @@ export function DiagnosticsPage() {
             "ARV230",
             <fbt desc="Docs table cell — severity error">{"error"}</fbt>,
             <fbt desc="Docs table cell — diag 230">
-              {"A linear token scale's (`value * [from..to]`) base isn't a dimension the scale can multiply."}
+              {
+                "A linear token scale's (`value * [from..to]`) base isn't a dimension the scale can multiply."
+              }
             </fbt>,
           ],
         ]}
@@ -253,9 +255,7 @@ export function DiagnosticsPage() {
         ]}
       />
       <DocH2>
-        <fbt desc="Docs content — heading: diag variants">
-          {"Variants & when (ARV260–ARV263)"}
-        </fbt>
+        <fbt desc="Docs content — heading: diag variants">{"Variants & when (ARV260–ARV263)"}</fbt>
       </DocH2>
       <DocTable
         headers={[

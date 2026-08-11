@@ -48,7 +48,9 @@ export function ThinkingInArviaPage() {
         </fbt>
       </DocP>
       <DocH2>
-        <fbt desc="Docs content — heading: self-styling">{"Self-styling — and where component fits in"}</fbt>
+        <fbt desc="Docs content — heading: self-styling">
+          {"Self-styling — and where component fits in"}
+        </fbt>
       </DocH2>
       <DocP>
         <fbt desc="Docs content — thinking: self-styling">
@@ -69,7 +71,9 @@ export function ThinkingInArviaPage() {
       </DocH2>
       <DocP>
         <fbt desc="Docs content — thinking: ladder lead-in">
-          {"Reach for the least amount of construct that expresses what you need, and add on top as requirements grow:"}
+          {
+            "Reach for the least amount of construct that expresses what you need, and add on top as requirements grow:"
+          }
         </fbt>
       </DocP>
       <DocTable
@@ -84,7 +88,10 @@ export function ThinkingInArviaPage() {
               {"Document-level rules, outside any style's scope."}
             </fbt>,
           ],
-          ["style", <fbt desc="Docs table cell — style">{"One class, self-styling only, no props."}</fbt>],
+          [
+            "style",
+            <fbt desc="Docs table cell — style">{"One class, self-styling only, no props."}</fbt>,
+          ],
           [
             "+ composes",
             <fbt desc="Docs table cell — composes">
@@ -94,7 +101,9 @@ export function ThinkingInArviaPage() {
           [
             "component",
             <fbt desc="Docs table cell — component">
-              {"A second element (implicit `root` slot) or a prop — the moment `style` isn't enough."}
+              {
+                "A second element (implicit `root` slot) or a prop — the moment `style` isn't enough."
+              }
             </fbt>,
           ],
           [
@@ -105,11 +114,15 @@ export function ThinkingInArviaPage() {
           ],
           [
             "+ variant : default",
-            <fbt desc="Docs table cell — variant">{"A typed choice from the call site, optional by default."}</fbt>,
+            <fbt desc="Docs table cell — variant">
+              {"A typed choice from the call site, optional by default."}
+            </fbt>,
           ],
           [
             "+ when",
-            <fbt desc="Docs table cell — when">{"Styles for one specific combination of variant values."}</fbt>,
+            <fbt desc="Docs table cell — when">
+              {"Styles for one specific combination of variant values."}
+            </fbt>,
           ],
         ]}
       />
@@ -124,7 +137,9 @@ export function ThinkingInArviaPage() {
       <DocUl>
         <DocLi>
           <fbt desc="Docs list item — token">
-            {"A [`token`](/docs/tokens) is a fixed compile-time constant — inlined when its group has no modes, a `var()` when it does."}
+            {
+              "A [`token`](/docs/tokens) is a fixed compile-time constant — inlined when its group has no modes, a `var()` when it does."
+            }
           </fbt>
         </DocLi>
         <DocLi>

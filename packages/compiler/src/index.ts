@@ -73,11 +73,11 @@ export function compileWithImports(
   source: string,
   options: CompileOptions & { readFile: (absolutePath: string) => string | null },
 ): CompileResult {
-  const { modules, order, diagnostics: graphDiags } = buildModuleGraph(
-    options.filename,
-    source,
-    options.readFile,
-  );
+  const {
+    modules,
+    order,
+    diagnostics: graphDiags,
+  } = buildModuleGraph(options.filename, source, options.readFile);
   if (graphDiags.some((d) => d.severity === "error")) {
     return {
       css: null,
@@ -96,10 +96,7 @@ export function compileWithImports(
   for (const filename of order) {
     const mod = modules.find((m) => m.filename === filename);
     if (!mod) continue;
-    const src =
-      filename === options.filename
-        ? source
-        : (options.readFile(filename) ?? "");
+    const src = filename === options.filename ? source : (options.readFile(filename) ?? "");
     last = compile(src, {
       ...options,
       filename,
@@ -259,7 +256,11 @@ export function compileDts(
   // file itself is compiled without one. Component-only files keep the fast
   // checker-free path.
   let env = options.env ?? emptyEnv();
-  if (ast.items.some((item) => item.kind === "token" || item.kind === "theme" || item.kind === "contract")) {
+  if (
+    ast.items.some(
+      (item) => item.kind === "token" || item.kind === "theme" || item.kind === "contract",
+    )
+  ) {
     env = check(ast, { filename: options.filename, env: options.env }).env;
   }
   const ir = buildIR(ast, env, { filename: options.filename });

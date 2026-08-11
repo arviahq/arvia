@@ -12,10 +12,9 @@ style X { color: color.primry }`,
   });
 
   it("ARV210: unknown contract", () => {
-    const { diagnostics } = compile(
-      `theme light implements Missing { text = #111 }`,
-      { filename: "t.arv" },
-    );
+    const { diagnostics } = compile(`theme light implements Missing { text = #111 }`, {
+      filename: "t.arv",
+    });
     expect(diagnostics.some((d) => d.code === "ARV210")).toBe(true);
   });
 

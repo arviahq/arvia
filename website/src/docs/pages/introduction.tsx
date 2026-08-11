@@ -102,9 +102,7 @@ style button {
         </DocLi>
         <DocLi>
           <fbt desc="Docs list — style">
-            {
-              "[`style`](/docs/styles) — one self-styling class, optionally with `composes`."
-            }
+            {"[`style`](/docs/styles) — one self-styling class, optionally with `composes`."}
           </fbt>
         </DocLi>
         <DocLi>

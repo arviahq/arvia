@@ -45,7 +45,9 @@ export function getDocumentSymbols(analysis: DocumentAnalysis): DocumentSymbol[]
             stringifyValueExpr(entry.value),
           ),
         );
-        out.push(symbol(item.name, SymbolKind.Namespace, item.span, item.nameSpan, children, "token"));
+        out.push(
+          symbol(item.name, SymbolKind.Namespace, item.span, item.nameSpan, children, "token"),
+        );
         break;
       }
       case "theme":
@@ -81,7 +83,9 @@ export function getDocumentSymbols(analysis: DocumentAnalysis): DocumentSymbol[]
                 SymbolKind.Enum,
                 part.span,
                 part.nameSpan,
-                part.arms.map((arm) => symbol(arm.name, SymbolKind.EnumMember, arm.span, arm.nameSpan)),
+                part.arms.map((arm) =>
+                  symbol(arm.name, SymbolKind.EnumMember, arm.span, arm.nameSpan),
+                ),
                 "variant",
               ),
             );

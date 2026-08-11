@@ -83,10 +83,7 @@ function styleFromBody(body: StyleBodyItem[]): StyleSnap {
   return style;
 }
 
-function applyBodyToSlots(
-  slots: Record<string, StyleSnap>,
-  body: ComponentBodyItem[],
-): void {
+function applyBodyToSlots(slots: Record<string, StyleSnap>, body: ComponentBodyItem[]): void {
   for (const b of body) {
     switch (b.kind) {
       case "decl":

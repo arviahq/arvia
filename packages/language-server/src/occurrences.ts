@@ -120,7 +120,10 @@ export function occurrencesInFile(ast: ArviaFile, identity: SymbolIdentity): Occ
     case "token": {
       const scoped = identity.component;
       for (const visit of walkTokenEntries(ast)) {
-        if (visit.groupName !== identity.group || localTokenName(visit.entry.name) !== identity.name) {
+        if (
+          visit.groupName !== identity.group ||
+          localTokenName(visit.entry.name) !== identity.name
+        ) {
           continue;
         }
         if (scoped ? visit.component !== scoped : visit.owner !== "theme") continue;
@@ -128,7 +131,11 @@ export function occurrencesInFile(ast: ArviaFile, identity: SymbolIdentity): Occ
       }
       for (const { value, component } of walkValues(ast)) {
         for (const ref of refsInValue(value)) {
-          if (ref.path.length < 2 || ref.path[0] !== identity.group || ref.path[1] !== identity.name) {
+          if (
+            ref.path.length < 2 ||
+            ref.path[0] !== identity.group ||
+            ref.path[1] !== identity.name
+          ) {
             continue;
           }
           const shadowed = component
@@ -147,7 +154,8 @@ export function occurrencesInFile(ast: ArviaFile, identity: SymbolIdentity): Occ
         }
       }
       for (const compose of walkComposes(ast)) {
-        if (compose.name === identity.name) occurrences.push({ span: compose.span, role: "reference" });
+        if (compose.name === identity.name)
+          occurrences.push({ span: compose.span, role: "reference" });
       }
       break;
     }
@@ -200,12 +208,18 @@ function componentOccurrences(
       }
     }
   };
-  const whenConditions = (conditions: { variant: string; variantSpan: Span; value: string; valueSpan: Span }[]) => {
+  const whenConditions = (
+    conditions: { variant: string; variantSpan: Span; value: string; valueSpan: Span }[],
+  ) => {
     for (const c of conditions) {
       if (identity.kind === "variant" && c.variant === identity.name) {
         occurrences.push({ span: c.variantSpan, role: "reference" });
       }
-      if (identity.kind === "variant-arm" && c.variant === identity.variant && c.value === identity.name) {
+      if (
+        identity.kind === "variant-arm" &&
+        c.variant === identity.variant &&
+        c.value === identity.name
+      ) {
         occurrences.push({ span: c.valueSpan, role: "reference" });
       }
     }

@@ -67,9 +67,7 @@ describe("lints: missing default", () => {
     const withDefault = analysisOf("component X { variant tone: a { a {} } }");
     expect(lintDiagnostics(withDefault)).toHaveLength(0);
 
-    const broken = analysisOf(
-      "component X { variant tone { a {} } base { color: nosuch.token } }",
-    );
+    const broken = analysisOf("component X { variant tone { a {} } base { color: nosuch.token } }");
     expect(broken.diagnostics.some((d) => d.severity === "error")).toBe(true);
     expect(lintDiagnostics(broken)).toHaveLength(0);
   });

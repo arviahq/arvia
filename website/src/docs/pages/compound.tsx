@@ -6,7 +6,9 @@ import type { DocPageMeta } from "../registry";
 
 export const compoundMeta: DocPageMeta = {
   slug: "compound",
-  title: <fbt desc="Docs page title — Compound variants (removed)">{"Compound variants (removed)"}</fbt>,
+  title: (
+    <fbt desc="Docs page title — Compound variants (removed)">{"Compound variants (removed)"}</fbt>
+  ),
   description: (
     <fbt desc="Docs page description — Removed in v2.">
       {"compound { } doesn't exist in v2 — use when instead."}
@@ -46,7 +48,9 @@ export function CompoundPage() {
       />
       <DocP>
         <fbt desc="Docs content — compound: related">
-          {"[Variants & when](/docs/variants) · [Components](/docs/components) · [Coming from Arvia 0.x](/docs/from-arvia-0)."}
+          {
+            "[Variants & when](/docs/variants) · [Components](/docs/components) · [Coming from Arvia 0.x](/docs/from-arvia-0)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

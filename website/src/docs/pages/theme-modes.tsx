@@ -9,7 +9,9 @@ export const theme_modesMeta: DocPageMeta = {
   title: <fbt desc="Docs page title — Theme modes (moved)">{"Theme modes (moved into token)"}</fbt>,
   description: (
     <fbt desc="Docs page description — Now part of the token block itself.">
-      {"modes: and @dark moved from the ambient theme block onto an ordinary, imported token block."}
+      {
+        "modes: and @dark moved from the ambient theme block onto an ordinary, imported token block."
+      }
     </fbt>
   ),
   nav: { section: "migrate", order: 7 },

@@ -6,10 +6,14 @@ import type { DocPageMeta } from "../registry";
 
 export const themeMeta: DocPageMeta = {
   slug: "theme",
-  title: <fbt desc="Docs page title — Theme (mega-block removed)">{"Mega theme block (removed)"}</fbt>,
+  title: (
+    <fbt desc="Docs page title — Theme (mega-block removed)">{"Mega theme block (removed)"}</fbt>
+  ),
   description: (
     <fbt desc="Docs page description — Split into token/contract/theme in v2.">
-      {"The single ambient theme { } block doesn't exist in v2 — it split into token, contract, and theme implements."}
+      {
+        "The single ambient theme { } block doesn't exist in v2 — it split into token, contract, and theme implements."
+      }
     </fbt>
   ),
   nav: { section: "migrate", order: 6 },
@@ -47,13 +51,15 @@ token space = 4px * [0..8]`}
       <DocP>
         <fbt desc="Docs content — theme: import required">
           {
-            "Every file that references `color.primary` or `space.2` now imports it explicitly: `import { color, space } from \"./tokens.arv\"`. If some of your values varied by a mode/skin, see [Contracts](/docs/contracts) for the `contract` + `theme … implements` replacement."
+            'Every file that references `color.primary` or `space.2` now imports it explicitly: `import { color, space } from "./tokens.arv"`. If some of your values varied by a mode/skin, see [Contracts](/docs/contracts) for the `contract` + `theme … implements` replacement.'
           }
         </fbt>
       </DocP>
       <DocP>
         <fbt desc="Docs content — theme: related">
-          {"[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [Coming from Arvia 0.x](/docs/from-arvia-0)."}
+          {
+            "[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [Coming from Arvia 0.x](/docs/from-arvia-0)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

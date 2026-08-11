@@ -68,7 +68,7 @@ style button {
       <DocP>
         <fbt desc="Docs content — imports: side-effect">
           {
-            'A file can also produce plain CSS with no named export at all — `global` blocks and top-level at-rules like `@font-face`. Pull one in purely for those side effects with an empty-braces import, once, from your entry point — the braces are required even when you\'re not importing any name:'
+            "A file can also produce plain CSS with no named export at all — `global` blocks and top-level at-rules like `@font-face`. Pull one in purely for those side effects with an empty-braces import, once, from your entry point — the braces are required even when you're not importing any name:"
           }
         </fbt>
       </DocP>
@@ -89,7 +89,9 @@ import {} from "./tokens.arv"`}
       </DocH2>
       <DocP>
         <fbt desc="Docs content — imports: related">
-          {"[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [Coming from Arvia 0.x](/docs/from-arvia-0)."}
+          {
+            "[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [Coming from Arvia 0.x](/docs/from-arvia-0)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

@@ -76,13 +76,19 @@ style button {
           {"Pair a value list with a name list when the scale isn't a straight multiple:"}
         </fbt>
       </DocP>
-      <DocCode label={"src/tokens.arv"} code={`token radius = [4px, 8px, 999px] as [sm, md, full]`} />
+      <DocCode
+        label={"src/tokens.arv"}
+        code={`token radius = [4px, 8px, 999px] as [sm, md, full]`}
+      />
       <DocP>
         <fbt desc="Docs content — tokens: scales oklch">
           {"Or generate a lightness ramp in one line for a numbered color scale:"}
         </fbt>
       </DocP>
-      <DocCode label={"src/tokens.arv"} code={`token gray = oklch-scale(0.98 -> 0.32, hue: 264, steps: 10)`} />
+      <DocCode
+        label={"src/tokens.arv"}
+        code={`token gray = oklch-scale(0.98 -> 0.32, hue: 264, steps: 10)`}
+      />
       <DocH2>
         <fbt desc="Docs content — heading: documenting">{"Documenting a token"}</fbt>
       </DocH2>

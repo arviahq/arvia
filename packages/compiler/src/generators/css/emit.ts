@@ -303,7 +303,9 @@ export function emitCssWithMap(
   for (const kf of ir.keyframes) {
     anchor = kf.nameSpan;
     const steps = kf.steps
-      .map((s) => `${s.offset} {\n${s.decls.map((d) => `  ${d.property}: ${d.value};`).join("\n")}\n}`)
+      .map(
+        (s) => `${s.offset} {\n${s.decls.map((d) => `  ${d.property}: ${d.value};`).join("\n")}\n}`,
+      )
       .join("\n");
     out.push(`@keyframes ${kf.animationName} {\n${steps}\n}`);
   }

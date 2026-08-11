@@ -6,7 +6,17 @@ import type { DocumentAnalysis } from "./documents.js";
 import { stringifyValueExpr } from "./value-expr.js";
 
 const SECTION_KEYWORDS = ["base", "slot", "variant", "when", "tokens"];
-const TOP_KEYWORDS = ["import", "token", "contract", "theme", "var", "style", "component", "keyframes", "global"];
+const TOP_KEYWORDS = [
+  "import",
+  "token",
+  "contract",
+  "theme",
+  "var",
+  "style",
+  "component",
+  "keyframes",
+  "global",
+];
 const DEFAULT_GROUPS = [
   "color",
   "space",
@@ -143,7 +153,9 @@ export function getCompletions(analysis: DocumentAnalysis, offset: number): Comp
 
   // `when ` at component scope → variant names; `when size == ` → arm names.
   if (component) {
-    const whenValue = linePrefix.match(/\bwhen\s+(?:[\w$]+\s*==\s*[\w$]+\s*&&\s*)*([\w$]+)\s*==\s*$/);
+    const whenValue = linePrefix.match(
+      /\bwhen\s+(?:[\w$]+\s*==\s*[\w$]+\s*&&\s*)*([\w$]+)\s*==\s*$/,
+    );
     if (whenValue) {
       const variant = variantsOf(component).find((v) => v.name === whenValue[1]);
       if (variant) {

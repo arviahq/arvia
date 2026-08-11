@@ -1,10 +1,5 @@
 import type { ValueExpr } from "./ast/nodes.js";
-import {
-  cssVarName,
-  runtimeVarName,
-  themeSlotVar,
-  type ThemeEnv,
-} from "./ir/ir.js";
+import { cssVarName, runtimeVarName, themeSlotVar, type ThemeEnv } from "./ir/ir.js";
 
 export type LocalTokens = Record<string, Record<string, string>>;
 
@@ -100,7 +95,11 @@ export function resolveValue(
     }
     case "or": {
       // accent or color.primary → var(--a, <resolved>)
-      if (value.left.kind === "ref" && value.left.path.length === 1 && env.vars[value.left.path[0]!]) {
+      if (
+        value.left.kind === "ref" &&
+        value.left.path.length === 1 &&
+        env.vars[value.left.path[0]!]
+      ) {
         const v = env.vars[value.left.path[0]!]!;
         const right = resolveValue(value.right, env, localTokens, onUnknown);
         return `var(${v.cssVar}, ${right})`;
@@ -130,7 +129,9 @@ export function resolveValue(
         }
         if (value.name === "darken" || value.name === "lighten") {
           // MVP: emit relative color syntax
-          const amount = value.args[0] ? resolveValue(value.args[0], env, localTokens, onUnknown) : "10%";
+          const amount = value.args[0]
+            ? resolveValue(value.args[0], env, localTokens, onUnknown)
+            : "10%";
           const sign = value.name === "darken" ? "-" : "+";
           return `oklch(from ${base} calc(l ${sign} ${amount}) c h)`;
         }

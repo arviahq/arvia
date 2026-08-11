@@ -60,10 +60,7 @@ export interface ThemeEnv {
   tokenTypes: Record<string, Record<string, string>>;
   recipes: Record<string, RecipeIR>;
   contracts: Record<string, Record<string, string>>;
-  themes: Record<
-    string,
-    { contract: string; className: string; slots: Record<string, string> }
-  >;
+  themes: Record<string, { contract: string; className: string; slots: Record<string, string> }>;
   vars: Record<string, { cssVar: string; type: string; fallback: string | null }>;
   keyframes: Record<string, string>;
   /** Exported style compose targets (flattened). */

@@ -99,9 +99,7 @@ function diffStyle(path: string, before: StyleSnap, after: StyleSnap, out: DiffC
     }
   }
 
-  const beforeCtx = new Map(
-    before.contexts.map((c) => [`\${${c.ref}}${c.middle}`, c] as const),
-  );
+  const beforeCtx = new Map(before.contexts.map((c) => [`\${${c.ref}}${c.middle}`, c] as const));
   const afterCtx = new Map(after.contexts.map((c) => [`\${${c.ref}}${c.middle}`, c] as const));
 
   for (const [key, ctx] of afterCtx) {
@@ -223,10 +221,7 @@ function diffComponent(
         message: `${name} gained when ${match}`,
       });
     }
-    const slots = new Set([
-      ...Object.keys(prev?.slots ?? {}),
-      ...Object.keys(comp.slots),
-    ]);
+    const slots = new Set([...Object.keys(prev?.slots ?? {}), ...Object.keys(comp.slots)]);
     for (const slot of slots) {
       diffStyle(
         `${name}[when ${match}].${slot}`,
@@ -268,10 +263,7 @@ export function diffSnapshots(before: FileSnapshot, after: FileSnapshot): DiffCh
     }
   }
 
-  const compNames = new Set([
-    ...Object.keys(before.components),
-    ...Object.keys(after.components),
-  ]);
+  const compNames = new Set([...Object.keys(before.components), ...Object.keys(after.components)]);
   for (const name of [...compNames].toSorted()) {
     diffComponent(name, before.components[name], after.components[name], out);
   }

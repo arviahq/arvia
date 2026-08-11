@@ -32,7 +32,12 @@ export function buildModuleGraph(
   entry: string,
   source: string,
   readFile: FileReader,
-): { modules: ModuleRecord[]; order: string[]; diagnostics: Diagnostic[]; layerIndex: Map<string, number> } {
+): {
+  modules: ModuleRecord[];
+  order: string[];
+  diagnostics: Diagnostic[];
+  layerIndex: Map<string, number>;
+} {
   const modules = new Map<string, ModuleRecord>();
   const diagnostics: Diagnostic[] = [];
   const visiting = new Set<string>();

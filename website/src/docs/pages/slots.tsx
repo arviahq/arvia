@@ -80,7 +80,9 @@ const c = Card();
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — slots: bare vs slot keyword">
-          {"`icon { color: red }` and `slot icon { color: red }` compile to exactly the same CSS — the `slot` keyword only matters when the block would otherwise be empty, since an empty bare block and a missing slot are indistinguishable without it."}
+          {
+            "`icon { color: red }` and `slot icon { color: red }` compile to exactly the same CSS — the `slot` keyword only matters when the block would otherwise be empty, since an empty bare block and a missing slot are indistinguishable without it."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -88,17 +90,23 @@ const c = Card();
       </DocH2>
       <DocP>
         <fbt desc="Docs content — slots: scoping">
-          {"A component's slots are entirely its own. There's no `Other.slot` syntax to reach into a different component from outside, and a `variant`/`when` body can only target slots declared on the *same* component — never another one."}
+          {
+            "A component's slots are entirely its own. There's no `Other.slot` syntax to reach into a different component from outside, and a `variant`/`when` body can only target slots declared on the *same* component — never another one."
+          }
         </fbt>
       </DocP>
       <DocCallout tone="warning">
         <fbt desc="Docs note — slots: context refs inert">
-          {"Context refs (`${Path} middle & { }`) restyle this element from another in-scope style or component slot — e.g. an icon reacting to `${Card}:hover`. See [Styles](/docs/styles)."}
+          {
+            "Context refs (`${Path} middle & { }`) restyle this element from another in-scope style or component slot — e.g. an icon reacting to `${Card}:hover`. See [Styles](/docs/styles)."
+          }
         </fbt>
       </DocCallout>
       <DocCallout tone="tip">
         <fbt desc="Docs note — slots: empty is safe">
-          {"A slot with no matching declaration for a given call — no `base`, no matching variant arm, no matching `when` — resolves to an empty string for that combination, which is always safe to pass straight to `className`."}
+          {
+            "A slot with no matching declaration for a given call — no `base`, no matching variant arm, no matching `when` — resolves to an empty string for that combination, which is always safe to pass straight to `className`."
+          }
         </fbt>
       </DocCallout>
       <DocH2>
@@ -106,7 +114,9 @@ const c = Card();
       </DocH2>
       <DocP>
         <fbt desc="Docs content — slots: related">
-          {"[Components](/docs/components) · [Variants & when](/docs/variants) · [Styles](/docs/styles)."}
+          {
+            "[Components](/docs/components) · [Variants & when](/docs/variants) · [Styles](/docs/styles)."
+          }
         </fbt>
       </DocP>
     </DocArticle>
