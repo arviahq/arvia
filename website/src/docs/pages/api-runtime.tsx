@@ -16,7 +16,7 @@ export const api_runtimeMeta: DocPageMeta = {
   ),
   nav: { section: "api", order: 0 },
   searchText:
-    'Importing a compiled .arv file gives you plain JavaScript. A component becomes a function: ComponentName(props?) returns an object with one class-name string per slot — { root, icon, ... }. props is optional; each variant is a key whose value is a plain string from its union: Button({ size: "lg" }). Responsive behavior lives in CSS — nest @media/@container in the component rather than passing per-breakpoint props. A style becomes a string constant: export const truncate = "truncate_x". A theme file exports tokens: an object of group.name to its value — a literal in single-mode themes, or a var() reference with modes. Exports table: component → function returning slot classes; style → string; theme tokens → tokens object; types ComponentNameProps and ComponentNameSlots are generated too. Related: Compiler API, Components.',
+    "Importing a compiled .arv file gives you plain JavaScript. A component becomes a function: ComponentName(props?) returns an object with one class-name string per slot. props is optional; each variant is a key whose value is a plain string from its union. A style becomes a string constant when exported — compose-only styles may omit the JS binding. A theme/token file exports tokens plus named group exports (color, space, …). Moded groups type/return var() strings; unmoded groups stay literals. Large components may import h/v/varSet from @arviahq/runtime/recipe; most components need no import. virtual:arvia/tokens re-exports the theme. Related: Compiler API, How compilation works, Components.",
 };
 
 export function ApiRuntimePage() {
@@ -25,7 +25,7 @@ export function ApiRuntimePage() {
       <DocP>
         <fbt desc="Docs content — api-runtime: intro">
           {
-            "Importing a compiled `.arv` file gives you plain JavaScript — no framework, no runtime library. Here's what each construct exports."
+            "Importing a compiled `.arv` file gives you plain JavaScript — no framework, no style injection. Here's what each construct exports."
           }
         </fbt>
       </DocP>
@@ -63,18 +63,33 @@ const s = Button({ tone: "danger" });
         code={`Button({ size: "lg", tone: "danger" });
 // every variant value is a plain string from its union`}
       />
+      <DocCallout tone="info">
+        <fbt desc="Docs note — api-runtime: specialization">
+          {
+            "How that function is implemented depends on the component — static freeze, a precomputed combo table, or shared `v`/`h` helpers from `@arviahq/runtime/recipe`. The public shape is identical either way. See [How compilation works](/docs/compilation)."
+          }
+        </fbt>
+      </DocCallout>
       <DocH2>
         <fbt desc="Docs content — heading: styles and tokens">{"Styles and tokens"}</fbt>
       </DocH2>
       <DocCode
         label={"exports"}
-        code={`// A \`style truncate { … }\` exports a string:
+        code={`// A \`style truncate { … }\` exports a string (unless it's compose-only):
 import { truncate } from "./utils.arv"; // "truncate_x"
 
-// A theme file exports its tokens as a typed object:
-import { tokens } from "./theme.arv";
-tokens.color.primary; // "#635bff" — or "var(--arvia-color-primary)" with modes`}
+// A token file exports the aggregate object and named groups:
+import { tokens, color } from "./theme.arv";
+tokens.color.primary; // "#635bff" — or "var(--arvia-color-primary)" when that group has modes
+color.primary;        // same binding, tree-shake-friendly`}
       />
+      <DocP>
+        <fbt desc="Docs content — api-runtime: tokens virtual">
+          {
+            "With the Vite plugin, you can also import without hard-coding the theme path: `import { tokens, color } from \"virtual:arvia/tokens\"`, or a single group as `import color from \"virtual:arvia/tokens/color\"`."
+          }
+        </fbt>
+      </DocP>
       <DocH2>
         <fbt desc="Docs content — heading: exports table">{"What each construct exports"}</fbt>
       </DocH2>
@@ -92,13 +107,17 @@ tokens.color.primary; // "#635bff" — or "var(--arvia-color-primary)" with mode
           ],
           [
             "style name",
-            <fbt desc="API runtime cell — style">{"`name` — a class-name `string`."}</fbt>,
+            <fbt desc="API runtime cell — style">
+              {
+                "`name` — a class-name `string`, omitted from JS/`.d.ts` when the style is only used via `composes` (CSS still emits)."
+              }
+            </fbt>,
           ],
           [
-            "theme tokens",
+            "token groups",
             <fbt desc="API runtime cell — tokens">
               {
-                "`tokens` — `{ group: { name: value } }`, plus per-group key types like `ColorToken`."
+                "`tokens` plus per-group named exports (`color`, …) when the file declares `token` blocks; per-group key types like `ColorToken`."
               }
             </fbt>,
           ],
@@ -107,13 +126,15 @@ tokens.color.primary; // "#635bff" — or "var(--arvia-color-primary)" with mode
       <DocCallout tone="info">
         <fbt desc="Docs note — api-runtime: pure">
           {
-            "The generated function is pure string lookups and concatenation — no style injection, no context, no theme object at runtime."
+            "Generated component functions are pure string lookups and concatenation — no style injection, no React context, no theme object at call time. The only shared runtime is `@arviahq/runtime/recipe` (`h`, `v`, `varSet`), imported only when a file needs it."
           }
         </fbt>
       </DocCallout>
       <DocP>
         <fbt desc="Docs content — api-runtime: related">
-          {"Related: [Compiler API](/docs/api-compiler) · [Components](/docs/components)."}
+          {
+            "Related: [Compiler API](/docs/api-compiler) · [How compilation works](/docs/compilation) · [Components](/docs/components)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

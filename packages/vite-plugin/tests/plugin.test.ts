@@ -285,6 +285,23 @@ describe("@arviahq/vite-plugin", () => {
     }
   });
 
+  it("exposes virtual:arvia/tokens/<group> for per-group imports", async () => {
+    cleanDts();
+    const server = await createServer({
+      root: appRoot,
+      logLevel: "silent",
+      configFile: false,
+      server: { middlewareMode: true },
+      plugins: [arvia({ dts: false })],
+    });
+    try {
+      const mod = await server.ssrLoadModule("virtual:arvia/tokens/color");
+      expect(mod.color ?? mod.default).toBeTruthy();
+    } finally {
+      await server.close();
+    }
+  });
+
   it("fails the build with a located diagnostic on bad input", async () => {
     const badRoot = fileURLToPath(new URL("./fixtures/bad", import.meta.url));
     await expect(

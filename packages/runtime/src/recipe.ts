@@ -1,21 +1,24 @@
 /**
  * Recipe helpers for compiled Arvia components.
  * Shared across generated modules so each file stays tiny.
+ *
+ * Keep result objects monomorphic: always write every slot key in `slots`
+ * order, never conditionally omit keys. Prefer `??` over undefined checks so
+ * call sites stay inline-friendly.
  */
 
 export type SlotMap = Record<string, string>;
 export type VariantTables = Record<string, Record<string, SlotMap>>;
 export type CompoundEntry = [Record<string, string>, SlotMap];
 
-function resolveProp(
+function propValue(
   props: Record<string, unknown> | null | undefined,
   name: string,
   fallback: string | undefined,
 ): string | undefined {
-  const raw = props && props[name] !== undefined ? props[name] : fallback;
-  if (raw === undefined || raw === null) return fallback;
+  const raw = props?.[name];
   // Responsive objects (`{ initial, md }`) land in Track D6 — ignore until then.
-  if (typeof raw === "object") return fallback;
+  if (raw == null || typeof raw === "object") return fallback;
   return String(raw);
 }
 
@@ -27,13 +30,15 @@ export function v(
   slots: string[],
   props?: Record<string, unknown> | null,
 ): SlotMap {
+  const p = props ?? null;
   const out: SlotMap = {};
-  for (const s of slots) {
-    let c = base[s] || "";
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i]!;
+    let c = base[s] ?? "";
     for (const axis in variants) {
-      const val = resolveProp(props, axis, defaults[axis]);
-      const add = val != null && variants[axis]![val] ? variants[axis]![val]![s] : undefined;
-      if (add) c += (c ? " " : "") + add;
+      const val = propValue(p, axis, defaults[axis]);
+      const add = val != null ? variants[axis]?.[val]?.[s] : undefined;
+      if (add) c = c ? `${c} ${add}` : add;
     }
     out[s] = c;
   }
@@ -49,23 +54,26 @@ export function h(
   slots: string[],
   props?: Record<string, unknown> | null,
 ): SlotMap {
+  const p = props ?? null;
   const out: SlotMap = {};
-  for (const s of slots) {
-    let c = base[s] || "";
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i]!;
+    let c = base[s] ?? "";
     for (const axis in variants) {
-      const val = resolveProp(props, axis, defaults[axis]);
-      const add = val != null && variants[axis]![val] ? variants[axis]![val]![s] : undefined;
-      if (add) c += (c ? " " : "") + add;
+      const val = propValue(p, axis, defaults[axis]);
+      const add = val != null ? variants[axis]?.[val]?.[s] : undefined;
+      if (add) c = c ? `${c} ${add}` : add;
     }
-    for (const [match, cls] of compounds) {
+    for (let j = 0; j < compounds.length; j++) {
+      const [match, cls] = compounds[j]!;
       let ok = true;
       for (const axis in match) {
-        if (resolveProp(props, axis, defaults[axis]) !== match[axis]) {
+        if (propValue(p, axis, defaults[axis]) !== match[axis]) {
           ok = false;
           break;
         }
       }
-      if (ok && cls[s]) c += (c ? " " : "") + cls[s];
+      if (ok && cls[s]) c = c ? `${c} ${cls[s]}` : cls[s]!;
     }
     out[s] = c;
   }

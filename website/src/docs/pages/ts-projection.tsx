@@ -15,7 +15,7 @@ export const ts_projectionMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 11 },
   searchText:
-    'Every .arv file compiles to a .d.ts alongside its JS, so importing it is fully typed with no separate type-generation step. Every token group in a file collapses into one aggregate tokens const, keyed by group name, plus one union type per group: declare const tokens: { color: { primary: string; text: string } }; type ColorToken = keyof typeof tokens.color — an entry types as a var() string literal when its group has modes, plain string otherwise. theme … implements types to a const object: className is a string-literal (its generated class, e.g. "arvia-theme-spotlight") and every slot is always a string-literal var() reference, whether or not the theme has modes — declare const spotlight: { className: "arvia-theme-spotlight"; accent: "var(--arvia-theme-spotlight-accent)" }. A contract itself produces no standalone type — only its implementers do. var → a const object: declare const accent: { name: "--accent"; set(v: string): import("csstype").Properties } — set returns a plain style-object patch ready to spread into a style prop; the declared type narrows the parameter, not the return. style → always a plain string constant, never a function: declare const card: string — style has no variant blocks in v2, so there is no prop-driven style. component → a props interface plus a function returning a Slots object, one string field per declared slot: declare function Button(props?: ButtonProps): ButtonSlots; interface ButtonProps { tone?: "primary" | "danger"; size: "sm" | "lg" } type ButtonSlots = { root: string; icon: string } — a variant with no inline : default drops the ? and is required; a component with zero variants still takes no required props and still returns the Slots object, never a bare string. keyframes → no type or value export at all, in either direction — it can be referenced from another .arv file\'s value position but there is no importable TS/JS binding, branded or otherwise. global and raw → no export; import the file for its side effects with import {} from "./file.arv" and no named bindings. Related: Runtime API, Compiler API, TypeScript checking.',
+    "Every .arv file compiles to a .d.ts alongside its JS. token groups collapse into tokens plus named group exports; an entry types as a var() string literal when its group has modes, plain string otherwise — decided per group, not per file. theme … implements always uses var() slot types. var → { name, set }. style → string constant when exported (compose-only styles may omit the binding). component → Props + Slots function. keyframes / global / raw → no value export. Related: Runtime API, Compiler API, TypeScript checking.",
 };
 
 export function TsProjectionPage() {
@@ -34,7 +34,7 @@ export function TsProjectionPage() {
       <DocP>
         <fbt desc="Docs content — ts-projection: token what">
           {
-            "Every `token` group in a file collapses into one aggregate `tokens` const, keyed by group name — plus one union type per group, named after it. An entry types as a `var()` string literal when its group declares `modes`, or a plain `string` otherwise:"
+            "Every `token` group in a file collapses into one aggregate `tokens` const, keyed by group name — plus a named export per group when the identifier is free, and one union type per group. An entry types as a `var()` string literal when *that group* declares `modes`, or a plain `string` otherwise:"
           }
         </fbt>
       </DocP>
@@ -43,9 +43,14 @@ export function TsProjectionPage() {
         code={`export declare const tokens: {
   readonly color: {
     readonly primary: string;
-    readonly text: "var(--arvia-color-text)"; // group has modes
+    readonly text: "var(--arvia-color-text)"; // this group has modes
+  };
+  readonly space: {
+    readonly md: string; // no modes → plain string, even if color is moded
   };
 };
+export declare const color: (typeof tokens)["color"];
+export declare const space: (typeof tokens)["space"];
 export type ColorToken = keyof (typeof tokens)["color"];`}
       />
       <DocH2>
@@ -89,7 +94,7 @@ export type ColorToken = keyof (typeof tokens)["color"];`}
       <DocP>
         <fbt desc="Docs content — ts-projection: style what">
           {
-            "A `style` always types as a plain string constant, no matter how many declarations or states it has — `style` has no `variant` blocks in v2, so there's no function-returning form to speak of:"
+            "A `style` types as a plain string constant when it is exported — `style` has no `variant` blocks in v2. Styles used only as `composes` sources (with no context-class role) are omitted from JS and `.d.ts` because their declarations are already inlined into consumers; CSS for those classes still emits."
           }
         </fbt>
       </DocP>

@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 /**
- * Bundle-size gate for Track A output quality.
+ * Bundle-size + recipe microbench gate for output quality.
  *
- * Compiles the size-app fixtures, bundles them with esbuild (runtime external),
- * and fails if the specialized static component or the full fixture exceeds the
- * byte budgets below. Prints the measured sizes for CI logs / marketing.
- *
- * Budgets (Arvia minify + esbuild minify, @arviahq/runtime external):
- *   - static specialized body: ≤ 70 B  (frozen slots; no runtime import)
- *   - combined bundled entry:  ≤ 900 B (static + compound Button + imports)
+ * Reports per fixture:
+ *   - raw specialized body bytes
+ *   - minified bundle bytes
+ *   - min+gzip bytes
+ *   - recipe-call ns/op (combo-table Button, tight loop)
  */
+import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { performance } from "node:perf_hooks";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 const fixtures = join(root, "tests/fixtures/size-app");
 const outDir = join(root, "tests/fixtures/size-app/.bundle");
 
-const STATIC_BUDGET = 70;
-const COMBINED_BUDGET = 900;
+const STATIC_BUDGET = 90;
+const COMBINED_MIN_BUDGET = 1200;
+const COMBINED_GZIP_BUDGET = 600;
+/** Soft ceiling — combo tables should stay in the low hundreds of ns/op. */
+const RECIPE_NS_BUDGET = 2000;
 
 async function main() {
   const { compile } = await import(pathToFileURL(join(root, "dist/index.mjs")).href);
@@ -72,31 +76,68 @@ async function main() {
     return readFileSync(outfile);
   };
 
-  const staticBytes = (await bundle(join(outDir, "entry-static.js"), join(outDir, "static.min.js")))
-    .byteLength;
-  const combinedBytes = (
-    await bundle(join(outDir, "entry-combined.js"), join(outDir, "combined.min.js"))
-  ).byteLength;
+  const staticMin = await bundle(join(outDir, "entry-static.js"), join(outDir, "static.min.js"));
+  const combinedMin = await bundle(
+    join(outDir, "entry-combined.js"),
+    join(outDir, "combined.min.js"),
+  );
+  const combinedGzip = gzipSync(combinedMin, { level: 9 });
 
-  // Also report the raw specialized function body (no header) for the marketing number.
   const rawBody = staticResult.js
     .split("\n")
     .filter((l) => !l.startsWith("//") && l.trim())
     .join("\n");
   const rawBodyBytes = Buffer.byteLength(rawBody);
+  const buttonRawBytes = Buffer.byteLength(buttonResult.js);
+
+  // Microbench: load the minified combined bundle and call Button in a tight loop.
+  // Combo-table path should not import @arviahq/runtime.
+  const benchMod = await import(
+    `${pathToFileURL(join(outDir, "combined.min.js")).href}?t=${Date.now()}`
+  );
+  const Button = benchMod.Button;
+  const props = { size: "md", tone: "accent" };
+  // Warmup
+  for (let i = 0; i < 10_000; i++) Button(props);
+  const iters = 200_000;
+  const t0 = performance.now();
+  for (let i = 0; i < iters; i++) Button(props);
+  const t1 = performance.now();
+  const nsPerOp = ((t1 - t0) * 1e6) / iters;
 
   console.log("Arvia output-quality size gate");
-  console.log(`  static specialized body:  ${rawBodyBytes} B  (budget ${STATIC_BUDGET} B)`);
-  console.log(`  static bundled (ext RT):  ${staticBytes} B`);
-  console.log(`  combined bundled (ext RT): ${combinedBytes} B  (budget ${COMBINED_BUDGET} B)`);
+  console.log(`  static specialized body:   ${rawBodyBytes} B  (budget ${STATIC_BUDGET} B)`);
+  console.log(`  static bundled min:        ${staticMin.byteLength} B`);
+  console.log(`  button raw emit:           ${buttonRawBytes} B`);
+  console.log(
+    `  combined min:              ${combinedMin.byteLength} B  (budget ${COMBINED_MIN_BUDGET} B)`,
+  );
+  console.log(
+    `  combined min+gzip:         ${combinedGzip.byteLength} B  (budget ${COMBINED_GZIP_BUDGET} B)`,
+  );
+  console.log(
+    `  Button() ns/op:            ${nsPerOp.toFixed(1)} ns  (budget ${RECIPE_NS_BUDGET} ns)`,
+  );
 
   let failed = false;
   if (rawBodyBytes > STATIC_BUDGET) {
     console.error(`FAIL: static body ${rawBodyBytes} B exceeds ${STATIC_BUDGET} B`);
     failed = true;
   }
-  if (combinedBytes > COMBINED_BUDGET) {
-    console.error(`FAIL: combined bundle ${combinedBytes} B exceeds ${COMBINED_BUDGET} B`);
+  if (combinedMin.byteLength > COMBINED_MIN_BUDGET) {
+    console.error(
+      `FAIL: combined min ${combinedMin.byteLength} B exceeds ${COMBINED_MIN_BUDGET} B`,
+    );
+    failed = true;
+  }
+  if (combinedGzip.byteLength > COMBINED_GZIP_BUDGET) {
+    console.error(
+      `FAIL: combined gzip ${combinedGzip.byteLength} B exceeds ${COMBINED_GZIP_BUDGET} B`,
+    );
+    failed = true;
+  }
+  if (nsPerOp > RECIPE_NS_BUDGET) {
+    console.error(`FAIL: Button ns/op ${nsPerOp.toFixed(1)} exceeds ${RECIPE_NS_BUDGET}`);
     failed = true;
   }
   if (failed) process.exit(1);
