@@ -276,6 +276,6 @@ describe("@arviahq/vite-plugin", () => {
         plugins: [arvia({ dts: false })],
         build: { write: false },
       }),
-    ).rejects.toThrowError(/ARV101.*color\.primry/s);
+    ).rejects.toThrowError(/ARV240.*color\.primry/s);
   });
 });

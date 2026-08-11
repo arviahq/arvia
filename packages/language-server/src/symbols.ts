@@ -2,6 +2,7 @@ import type { DocumentSymbol } from "vscode-languageserver";
 import { SymbolKind } from "vscode-languageserver-types";
 import type { Span } from "@arviahq/compiler";
 import type { DocumentAnalysis } from "./documents.js";
+import { stringifyValueExpr } from "./value-expr.js";
 
 export function getDocumentSymbols(analysis: DocumentAnalysis): DocumentSymbol[] {
   const symbol = (
@@ -33,89 +34,82 @@ export function getDocumentSymbols(analysis: DocumentAnalysis): DocumentSymbol[]
   const out: DocumentSymbol[] = [];
   for (const item of analysis.ast.items) {
     switch (item.kind) {
-      case "theme": {
-        const groups = item.groups.map((group) =>
+      case "token": {
+        const children = item.entries.map((entry) =>
           symbol(
-            group.name,
-            SymbolKind.Namespace,
-            group.span,
-            group.nameSpan,
-            group.entries.map((entry) =>
-              symbol(
-                entry.name,
-                SymbolKind.Constant,
-                entry.span,
-                entry.nameSpan,
-                undefined,
-                entry.value.text,
-              ),
-            ),
+            entry.name,
+            SymbolKind.Constant,
+            entry.span,
+            entry.nameSpan,
+            undefined,
+            stringifyValueExpr(entry.value),
           ),
         );
-        out.push(symbol("theme", SymbolKind.Module, item.span, item.span, groups));
+        out.push(
+          symbol(item.name, SymbolKind.Namespace, item.span, item.nameSpan, children, "token"),
+        );
         break;
       }
+      case "theme":
+        out.push(
+          symbol(item.name, SymbolKind.Module, item.span, item.nameSpan, undefined, "theme"),
+        );
+        break;
       case "global":
         out.push(symbol("global", SymbolKind.Module, item.span, item.span));
         break;
-      case "recipe":
-        out.push(
-          symbol(item.name, SymbolKind.Function, item.span, item.nameSpan, undefined, "recipe"),
-        );
-        break;
-      case "styledecl":
+      case "style":
         out.push(
           symbol(item.name, SymbolKind.Constant, item.span, item.nameSpan, undefined, "style"),
+        );
+        break;
+      case "keyframes":
+        out.push(
+          symbol(item.name, SymbolKind.Function, item.span, item.nameSpan, undefined, "keyframes"),
         );
         break;
       case "component": {
         const children: DocumentSymbol[] = [];
         for (const part of item.items) {
-          if (part.kind === "slots") {
-            for (const slot of part.slots) {
-              children.push(
-                symbol(slot.name, SymbolKind.Field, slot.span, slot.nameSpan, undefined, "slot"),
-              );
-            }
+          if (part.kind === "slot") {
+            children.push(
+              symbol(part.name, SymbolKind.Field, part.span, part.nameSpan, undefined, "slot"),
+            );
           }
-          if (part.kind === "variants") {
-            for (const variant of part.variants) {
-              children.push(
-                symbol(
-                  variant.name,
-                  SymbolKind.Enum,
-                  variant.span,
-                  variant.nameSpan,
-                  variant.values.map((value) =>
-                    symbol(value.name, SymbolKind.EnumMember, value.span, value.nameSpan),
-                  ),
-                  "variant",
+          if (part.kind === "variant") {
+            children.push(
+              symbol(
+                part.name,
+                SymbolKind.Enum,
+                part.span,
+                part.nameSpan,
+                part.arms.map((arm) =>
+                  symbol(arm.name, SymbolKind.EnumMember, arm.span, arm.nameSpan),
                 ),
-              );
-            }
+                "variant",
+              ),
+            );
           }
           if (part.kind === "tokens") {
-            for (const group of part.groups) {
-              children.push(
-                symbol(
-                  group.name,
-                  SymbolKind.Namespace,
-                  group.span,
-                  group.nameSpan,
-                  group.entries.map((entry) =>
-                    symbol(
-                      entry.name,
-                      SymbolKind.Constant,
-                      entry.span,
-                      entry.nameSpan,
-                      undefined,
-                      entry.value.text,
-                    ),
+            children.push(
+              symbol(
+                "tokens",
+                SymbolKind.Namespace,
+                part.span,
+                part.span,
+                part.entries.map((entry) =>
+                  symbol(
+                    entry.name,
+                    SymbolKind.Constant,
+                    entry.span,
+                    entry.nameSpan,
+                    undefined,
+                    stringifyValueExpr(entry.value),
                   ),
-                  "local tokens",
                 ),
-              );
-            }
+                "local tokens",
+              ),
+            );
           }
         }
         out.push(

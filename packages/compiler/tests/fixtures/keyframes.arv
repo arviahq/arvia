@@ -1,16 +1,13 @@
-theme {
-  duration {
-    fast = 120ms;
-  }
+token color {
+  primary = #635bff
+}
+token duration = [120ms, 240ms] as [fast, slow]
+
+keyframes pulse {
+  from { opacity: 1 }
+  to { opacity: 0.45 }
 }
 
-@keyframes pulse {
-  from { opacity: 1; }
-  to { opacity: 0.5; }
-}
-
-component Box {
-  base {
-    animation: pulse duration.fast;
-  }
+style Pulsing {
+  animation: pulse duration.fast infinite
 }

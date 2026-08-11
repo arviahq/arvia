@@ -1,10 +1,17 @@
 import type { ColorInformation, ColorPresentation, Color } from "vscode-languageserver";
+import type { Span, ValueExpr } from "@arviahq/compiler";
 import type { DocumentAnalysis } from "./documents.js";
 import { rangeOf } from "./hover.js";
+import { withinSpan } from "./value-expr.js";
 import { walkValues } from "./walk.js";
 
 const HEX_RE = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const FN_RE = /^(rgba?|hsla?)\(([^)]*)\)$/;
+/** Literal color tokens embedded in a raw (possibly multi-word) value's
+ *  text — the parser only tracks the whole value as one `raw` node, so
+ *  individual literals are recovered positionally by regex. */
+const COLOR_TOKEN_RE =
+  /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b|\b(?:rgba?|hsla?)\([^()]*\)/g;
 
 const to255 = (v: number) => Math.round(v * 255);
 const rgbChannel = (raw: string) =>
@@ -14,13 +21,31 @@ const rgbChannel = (raw: string) =>
 export function getDocumentColors(analysis: DocumentAnalysis): ColorInformation[] {
   const out: ColorInformation[] = [];
   for (const { value } of walkValues(analysis.ast)) {
-    for (const word of value.words) {
-      if (word.kind !== "literal") continue;
-      const color = parseColor(word.text);
-      if (color) out.push({ range: rangeOf(analysis, word.span), color });
+    for (const { text, span } of colorLiteralsIn(value)) {
+      const color = parseColor(text);
+      if (color) out.push({ range: rangeOf(analysis, span), color });
     }
   }
   return out;
+}
+
+function colorLiteralsIn(value: ValueExpr): { text: string; span: Span }[] {
+  if (value.kind === "raw") {
+    const out: { text: string; span: Span }[] = [];
+    COLOR_TOKEN_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = COLOR_TOKEN_RE.exec(value.text))) {
+      out.push({ text: m[0]!, span: withinSpan(value.span, value.text, m.index, m[0]!.length) });
+    }
+    return out;
+  }
+  if (value.kind === "or" || value.kind === "binary") {
+    return [...colorLiteralsIn(value.left), ...colorLiteralsIn(value.right)];
+  }
+  if (value.kind === "call") {
+    return value.args.flatMap(colorLiteralsIn);
+  }
+  return [];
 }
 
 export function getColorPresentations(

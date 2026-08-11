@@ -1,77 +1,73 @@
-theme {
-  color {
-    primary = #635bff;
-    danger = #e5484d;
-    text = #111111;
-  }
-  space {
-    1 = 4px;
-    2 = 8px;
-    4 = 16px;
-  }
-  radius {
-    md = 8px;
-  }
+token color {
+  primary = #635bff
+  danger = #e5484d
+  text = #18181b
 }
+token space = 4px * [0..8]
+token radius = [4px, 8px, 999px] as [sm, md, full]
+token font = [12px, 14px, 16px] as [sm, md, lg]
 
-recipe Focusable {
-  outline: none;
+style FocusRing {
+  outline: none
   &:focus-visible {
-    outline: 2px solid color.primary;
-    outline-offset: 2px;
+    outline: 2px solid color.primary
+    outline-offset: 2px
   }
 }
 
 component Button {
-  base {
-    display: inline-flex;
-    align-items: center;
-    gap: space.1;
-    padding: space.2 space.4;
-    border-radius: radius.md;
-    color: white;
-    use Focusable;
-    &:hover {
-      filter: brightness(1.05);
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: space.2
+    border: none
+    border-radius: radius.md
+    font-weight: 500
+    cursor: pointer
+    &:active {
+      transform: translateY(1px)
+    }
+    &:disabled {
+      opacity: 0.5
+      cursor: not-allowed
     }
     icon {
-      flex-shrink: 0;
+      display: inline-flex
+      flex-shrink: 0
     }
   }
 
-  slots {
-    root;
-    icon;
-    label {
-      font-weight: 500;
+  slot icon {}
+  slot label {}
+
+  variant size: sm {
+    sm {
+      font-size: font.sm
+      padding: space.1 space.3
+    }
+    md {
+      font-size: font.md
+      padding: space.2 space.4
+    }
+    lg {
+      font-size: font.lg
+      padding: space.3 space.5
     }
   }
 
-  variants {
-    size {
-      sm { font-size: 12px; }
-      md { font-size: 14px; }
-      lg {
-        font-size: 16px;
-        icon { width: 20px; }
-      }
+  variant tone: primary {
+    primary {
+      background: color.primary
+      color: #fff
     }
-    tone {
-      primary { background: color.primary; }
-      danger { background: color.danger; }
+    danger {
+      background: color.danger
+      color: #fff
     }
   }
 
-  defaults {
-    size: md;
-    tone: primary;
-  }
-
-  compound {
-    size: sm;
-    tone: danger;
-    root {
-      font-weight: 600;
-    }
+  when size == sm && tone == danger {
+    font-weight: 700
   }
 }

@@ -1,27 +1,21 @@
-theme {
-  color {
-    accent = #635bff;
-  }
-  space {
-    2 = 8px;
-  }
+token color {
+  text = #18181b
+  background = #fff
 }
-
-recipe Surface {
-  border: 1px solid #e5e5e5;
-  background: white;
+token space {
+  2 = 8px
+  4 = 16px
 }
 
 style truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
 }
 
-style panel {
-  use Surface;
-  padding: space.2;
-  &:hover {
-    border-color: color.accent;
-  }
+global "body" {
+  margin: 0
+  color: color.text
+  background: color.background
+  padding: space.4
 }

@@ -2,13 +2,15 @@
 
 exports[`golden fixtures > button.arv > css 1`] = `
 ".Button_root_0p4oom {
+  outline: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
+  justify-content: center;
+  gap: 8px;
+  border: none;
   border-radius: 8px;
-  color: white;
-  outline: none;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .Button_root_0p4oom:focus-visible {
@@ -16,44 +18,56 @@ exports[`golden fixtures > button.arv > css 1`] = `
   outline-offset: 2px;
 }
 
-.Button_root_0p4oom:hover {
-  filter: brightness(1.05);
+.Button_root_0p4oom:active {
+  transform: translateY(1px);
+}
+
+.Button_root_0p4oom:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .Button_icon_0p4oom {
+  display: inline-flex;
   flex-shrink: 0;
-}
-
-.Button_label_0p4oom {
-  font-weight: 500;
 }
 
 .Button_size_sm_root_0p4oom {
   font-size: 12px;
+  padding: 4px 12px;
 }
 
 .Button_size_md_root_0p4oom {
   font-size: 14px;
+  padding: 8px 16px;
 }
 
 .Button_size_lg_root_0p4oom {
   font-size: 16px;
-}
-
-.Button_size_lg_icon_0p4oom {
-  width: 20px;
+  padding: 12px 20px;
 }
 
 .Button_tone_primary_root_0p4oom {
   background: #635bff;
+  color: #fff;
 }
 
 .Button_tone_danger_root_0p4oom {
   background: #e5484d;
+  color: #fff;
 }
 
 .Button_size_sm_tone_danger_root_0p4oom {
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.FocusRing_1m3j1j {
+  outline: none;
+}
+
+.FocusRing_1m3j1j:focus-visible {
+  outline: 2px solid #635bff;
+  outline-offset: 2px;
 }
 "
 `;
@@ -74,6 +88,8 @@ export type ButtonSlots = {
 
 export declare function Button(props?: ButtonProps): ButtonSlots;
 
+export declare const FocusRing: string;
+
 export declare const tokens: {
   readonly color: {
     readonly primary: string;
@@ -81,12 +97,25 @@ export declare const tokens: {
     readonly text: string;
   };
   readonly space: {
+    readonly "0": string;
     readonly "1": string;
     readonly "2": string;
+    readonly "3": string;
     readonly "4": string;
+    readonly "5": string;
+    readonly "6": string;
+    readonly "7": string;
+    readonly "8": string;
   };
   readonly radius: {
+    readonly sm: string;
     readonly md: string;
+    readonly full: string;
+  };
+  readonly font: {
+    readonly sm: string;
+    readonly md: string;
+    readonly lg: string;
   };
 };
 
@@ -95,6 +124,8 @@ export type ColorToken = keyof (typeof tokens)["color"];
 export type SpaceToken = keyof (typeof tokens)["space"];
 
 export type RadiusToken = keyof (typeof tokens)["radius"];
+
+export type FontToken = keyof (typeof tokens)["font"];
 "
 `;
 
@@ -144,8 +175,7 @@ const Button_variants = {
       "root": "Button_size_md_root_0p4oom"
     },
     "lg": {
-      "root": "Button_size_lg_root_0p4oom",
-      "icon": "Button_size_lg_icon_0p4oom"
+      "root": "Button_size_lg_root_0p4oom"
     }
   },
   "tone": {
@@ -171,7 +201,7 @@ const Button_compounds = [
 ];
 
 const Button_defaults = {
-  "size": "md",
+  "size": "sm",
   "tone": "primary"
 };
 
@@ -179,19 +209,34 @@ export function Button(props) {
   return _h(Button_base, Button_variants, Button_compounds, Button_defaults, ["root","icon","label"], props);
 }
 
+export const FocusRing = "FocusRing_1m3j1j";
+
 export const tokens = {
   "color": {
     "primary": "#635bff",
     "danger": "#e5484d",
-    "text": "#111111"
+    "text": "#18181b"
   },
   "space": {
+    "0": "0px",
     "1": "4px",
     "2": "8px",
-    "4": "16px"
+    "3": "12px",
+    "4": "16px",
+    "5": "20px",
+    "6": "24px",
+    "7": "28px",
+    "8": "32px"
   },
   "radius": {
-    "md": "8px"
+    "sm": "4px",
+    "md": "8px",
+    "full": "999px"
+  },
+  "font": {
+    "sm": "12px",
+    "md": "14px",
+    "lg": "16px"
   }
 };
 "
@@ -199,13 +244,12 @@ export const tokens = {
 
 exports[`golden fixtures > container-card.arv > css 1`] = `
 ".Card_root_0cgz70 {
-  container-type: inline-size;
-  display: block;
+  padding: 12px;
 }
 
-@container (inline-size < 480px) {
+@container (min-width: 400px) {
 .Card_root_0cgz70 {
-  display: flex;
+  padding: 16px;
 }
 }
 "
@@ -221,10 +265,16 @@ export type CardSlots = {
 export declare function Card(): CardSlots;
 
 export declare const tokens: {
+  readonly space: {
+    readonly "3": string;
+    readonly "4": string;
+  };
   readonly "container-size": {
     readonly wide: string;
   };
 };
+
+export type SpaceToken = keyof (typeof tokens)["space"];
 
 export type ContainerSizeToken = keyof (typeof tokens)["container-size"];
 "
@@ -276,26 +326,29 @@ export function Card(props) {
 }
 
 export const tokens = {
+  "space": {
+    "3": "12px",
+    "4": "16px"
+  },
   "container-size": {
-    "wide": "480px"
+    "wide": "400px"
   }
 };
 "
 `;
 
 exports[`golden fixtures > keyframes.arv > css 1`] = `
-"@keyframes pulse {
+"@keyframes arvia-kf-pulse {
 from {
   opacity: 1;
 }
-
 to {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 }
 
-.Box_root_0tzzc8 {
-  animation: pulse 120ms;
+.Pulsing_0pubho {
+  animation: arvia-kf-pulse 120ms infinite;
 }
 "
 `;
@@ -303,17 +356,19 @@ to {
 exports[`golden fixtures > keyframes.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type BoxSlots = {
-  root: string;
-};
-
-export declare function Box(): BoxSlots;
+export declare const Pulsing: string;
 
 export declare const tokens: {
+  readonly color: {
+    readonly primary: string;
+  };
   readonly duration: {
     readonly fast: string;
+    readonly slow: string;
   };
 };
+
+export type ColorToken = keyof (typeof tokens)["color"];
 
 export type DurationToken = keyof (typeof tokens)["duration"];
 "
@@ -322,51 +377,15 @@ export type DurationToken = keyof (typeof tokens)["duration"];
 exports[`golden fixtures > keyframes.arv > js 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-const _isObj = (v) => v != null && typeof v === "object";
-const _resolveStatic = (v, fallback) => (_isObj(v) ? (v.initial ?? fallback) : (v ?? fallback));
-
-const _h = (base, variants, compounds, defaults, slots, props) => {
-  const out = {};
-  for (const s of slots) {
-    let c = base[s] || "";
-    for (const v in variants) {
-      const raw = props && props[v] !== undefined ? props[v] : defaults[v];
-      const val = _resolveStatic(raw, defaults[v]);
-      const add = val != null && variants[v][val] ? variants[v][val][s] : undefined;
-      if (add) c += (c ? " " : "") + add;
-    }
-    for (const [match, cls] of compounds) {
-      let ok = true;
-      for (const v in match) {
-        if (_resolveStatic((props && props[v]) ?? defaults[v], defaults[v]) !== match[v]) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok && cls[s]) c += (c ? " " : "") + cls[s];
-    }
-    out[s] = c;
-  }
-  return out;
-};
-
-const Box_base = {
-  "root": "Box_root_0tzzc8"
-};
-
-const Box_variants = {};
-
-const Box_compounds = [];
-
-const Box_defaults = {};
-
-export function Box(props) {
-  return _h(Box_base, Box_variants, Box_compounds, Box_defaults, ["root"], props);
-}
+export const Pulsing = "Pulsing_0pubho";
 
 export const tokens = {
+  "color": {
+    "primary": "#635bff"
+  },
   "duration": {
-    "fast": "120ms"
+    "fast": "120ms",
+    "slow": "240ms"
   }
 };
 "
@@ -375,12 +394,6 @@ export const tokens = {
 exports[`golden fixtures > local-tokens.arv > css 1`] = `
 ".Chip_root_0tkuoj {
   padding: 6px 8px;
-  border-radius: 999px;
-  background: #635bff;
-}
-
-.Chip_size_lg_root_0tkuoj {
-  padding: calc(6px * 2);
 }
 "
 `;
@@ -388,29 +401,20 @@ exports[`golden fixtures > local-tokens.arv > css 1`] = `
 exports[`golden fixtures > local-tokens.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type ChipProps = {
-  size: "lg";
-};
-
 export type ChipSlots = {
   root: string;
 };
 
-export declare function Chip(props: ChipProps): ChipSlots;
+export declare function Chip(): ChipSlots;
 
 export declare const tokens: {
   readonly space: {
     readonly "2": string;
     readonly "4": string;
   };
-  readonly color: {
-    readonly primary: string;
-  };
 };
 
 export type SpaceToken = keyof (typeof tokens)["space"];
-
-export type ColorToken = keyof (typeof tokens)["color"];
 "
 `;
 
@@ -449,13 +453,7 @@ const Chip_base = {
   "root": "Chip_root_0tkuoj"
 };
 
-const Chip_variants = {
-  "size": {
-    "lg": {
-      "root": "Chip_size_lg_root_0tkuoj"
-    }
-  }
-};
+const Chip_variants = {};
 
 const Chip_compounds = [];
 
@@ -469,9 +467,6 @@ export const tokens = {
   "space": {
     "2": "8px",
     "4": "16px"
-  },
-  "color": {
-    "primary": "#635bff"
   }
 };
 "
@@ -480,8 +475,9 @@ export const tokens = {
 exports[`golden fixtures > multi-theme.arv > css 1`] = `
 ":root {
   color-scheme: light dark;
-  --arvia-color-text: light-dark(#111111, #eeeeee);
-  --arvia-color-background: light-dark(#ffffff, #000000);
+  --arvia-color-text: light-dark(#111, #eee);
+  --arvia-color-background: light-dark(#fff, #000);
+  --arvia-colorAlt-accent: light-dark(#635bff, #818cf8);
 }
 
 [data-arvia-theme="light"] {
@@ -490,11 +486,6 @@ exports[`golden fixtures > multi-theme.arv > css 1`] = `
 
 [data-arvia-theme="dark"] {
   color-scheme: dark;
-}
-
-body {
-  color: var(--arvia-color-text);
-  background: var(--arvia-color-background);
 }
 "
 `;
@@ -507,9 +498,14 @@ export declare const tokens: {
     readonly text: "var(--arvia-color-text)";
     readonly background: "var(--arvia-color-background)";
   };
+  readonly colorAlt: {
+    readonly accent: "var(--arvia-colorAlt-accent)";
+  };
 };
 
 export type ColorToken = keyof (typeof tokens)["color"];
+
+export type ColorAltToken = keyof (typeof tokens)["colorAlt"];
 "
 `;
 
@@ -520,50 +516,18 @@ export const tokens = {
   "color": {
     "text": "var(--arvia-color-text)",
     "background": "var(--arvia-color-background)"
+  },
+  "colorAlt": {
+    "accent": "var(--arvia-colorAlt-accent)"
   }
 };
 "
 `;
 
 exports[`golden fixtures > range-bands.arv > css 1`] = `
-".Panel_root_17oskk {
-  display: block;
-  padding: 4px;
-}
-
-@media (min-width: 768px) {
-.Panel_root_17oskk {
-  padding: 8px;
-}
-}
-
-@media (width < 1024px) {
-.Panel_root_17oskk {
-  padding: 4px;
-}
-}
-
-@media (480px <= width < 1024px) {
-.Panel_root_17oskk {
-  padding: 8px;
-}
-}
-
-@media (min-width: 900px) {
-.Panel_root_17oskk {
-  padding: 12px;
-}
-}
-
-@container (inline-size < 560px) {
-.Panel_root_17oskk {
-  flex-direction: column;
-}
-}
-
-@container (320px <= inline-size < 560px) {
-.Panel_root_17oskk {
-  flex-direction: row;
+"@media (640px <= width < 1024px) {
+.Band_root_1f5qn7 {
+  opacity: 0.9;
 }
 }
 "
@@ -572,11 +536,11 @@ exports[`golden fixtures > range-bands.arv > css 1`] = `
 exports[`golden fixtures > range-bands.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type PanelSlots = {
+export type BandSlots = {
   root: string;
 };
 
-export declare function Panel(): PanelSlots;
+export declare function Band(): BandSlots;
 
 export declare const tokens: {
   readonly breakpoint: {
@@ -584,15 +548,9 @@ export declare const tokens: {
     readonly md: string;
     readonly lg: string;
   };
-  readonly "container-size": {
-    readonly narrow: string;
-    readonly wide: string;
-  };
 };
 
 export type BreakpointToken = keyof (typeof tokens)["breakpoint"];
-
-export type ContainerSizeToken = keyof (typeof tokens)["container-size"];
 "
 `;
 
@@ -627,41 +585,60 @@ const _h = (base, variants, compounds, defaults, slots, props) => {
   return out;
 };
 
-const Panel_base = {
-  "root": "Panel_root_17oskk"
+const Band_base = {
+  "root": "Band_root_1f5qn7"
 };
 
-const Panel_variants = {};
+const Band_variants = {};
 
-const Panel_compounds = [];
+const Band_compounds = [];
 
-const Panel_defaults = {};
+const Band_defaults = {};
 
-export function Panel(props) {
-  return _h(Panel_base, Panel_variants, Panel_compounds, Panel_defaults, ["root"], props);
+export function Band(props) {
+  return _h(Band_base, Band_variants, Band_compounds, Band_defaults, ["root"], props);
 }
 
 export const tokens = {
   "breakpoint": {
-    "sm": "480px",
+    "sm": "640px",
     "md": "768px",
     "lg": "1024px"
-  },
-  "container-size": {
-    "narrow": "320px",
-    "wide": "560px"
   }
 };
 "
 `;
 
 exports[`golden fixtures > recipes-nested.arv > css 1`] = `
-".Card_root_07xhee {
+".Panel_root_0ksfpi {
+  background: #fff;
+  border: 1px solid #e4e4e7;
   border-radius: 8px;
-  border: 1px solid #e5e5e5;
-  background: white;
   padding: 16px;
-  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Panel_root_0ksfpi:hover {
+  border-color: #d4d4d8;
+}
+
+.Surface_0qquvf {
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+}
+
+.Card_07xhee {
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.Card_07xhee:hover {
+  border-color: #d4d4d8;
 }
 "
 `;
@@ -669,11 +646,36 @@ exports[`golden fixtures > recipes-nested.arv > css 1`] = `
 exports[`golden fixtures > recipes-nested.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type CardSlots = {
+export type PanelSlots = {
   root: string;
 };
 
-export declare function Card(): CardSlots;
+export declare function Panel(): PanelSlots;
+
+export declare const Surface: string;
+
+export declare const Card: string;
+
+export declare const tokens: {
+  readonly color: {
+    readonly surface: string;
+    readonly border: string;
+  };
+  readonly space: {
+    readonly "2": string;
+    readonly "3": string;
+    readonly "4": string;
+  };
+  readonly radius: {
+    readonly md: string;
+  };
+};
+
+export type ColorToken = keyof (typeof tokens)["color"];
+
+export type SpaceToken = keyof (typeof tokens)["space"];
+
+export type RadiusToken = keyof (typeof tokens)["radius"];
 "
 `;
 
@@ -708,42 +710,52 @@ const _h = (base, variants, compounds, defaults, slots, props) => {
   return out;
 };
 
-const Card_base = {
-  "root": "Card_root_07xhee"
+const Panel_base = {
+  "root": "Panel_root_0ksfpi"
 };
 
-const Card_variants = {};
+const Panel_variants = {};
 
-const Card_compounds = [];
+const Panel_compounds = [];
 
-const Card_defaults = {};
+const Panel_defaults = {};
 
-export function Card(props) {
-  return _h(Card_base, Card_variants, Card_compounds, Card_defaults, ["root"], props);
+export function Panel(props) {
+  return _h(Panel_base, Panel_variants, Panel_compounds, Panel_defaults, ["root"], props);
 }
+
+export const Surface = "Surface_0qquvf";
+
+export const Card = "Card_07xhee";
+
+export const tokens = {
+  "color": {
+    "surface": "#fff",
+    "border": "#e4e4e7"
+  },
+  "space": {
+    "2": "8px",
+    "3": "12px",
+    "4": "16px"
+  },
+  "radius": {
+    "md": "8px"
+  }
+};
 "
 `;
 
 exports[`golden fixtures > required-variant.arv > css 1`] = `
-".Tag_root_092p2z {
+".Badge_root_01z7um {
   display: inline-flex;
-  align-items: center;
 }
 
-.Tag_tone_info_root_092p2z {
-  color: blue;
+.Badge_tone_info_root_01z7um {
+  background: #635bff;
 }
 
-.Tag_tone_danger_root_092p2z {
-  color: red;
-}
-
-.Tag_size_sm_root_092p2z {
-  font-size: 12px;
-}
-
-.Tag_size_md_root_092p2z {
-  font-size: 14px;
+.Badge_tone_danger_root_01z7um {
+  background: #e5484d;
 }
 "
 `;
@@ -751,16 +763,23 @@ exports[`golden fixtures > required-variant.arv > css 1`] = `
 exports[`golden fixtures > required-variant.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type TagProps = {
+export type BadgeProps = {
   tone: "info" | "danger";
-  size?: "sm" | "md";
 };
 
-export type TagSlots = {
+export type BadgeSlots = {
   root: string;
 };
 
-export declare function Tag(props: TagProps): TagSlots;
+export declare function Badge(props: BadgeProps): BadgeSlots;
+
+export declare const tokens: {
+  readonly color: {
+    readonly primary: string;
+  };
+};
+
+export type ColorToken = keyof (typeof tokens)["color"];
 "
 `;
 
@@ -795,45 +814,40 @@ const _h = (base, variants, compounds, defaults, slots, props) => {
   return out;
 };
 
-const Tag_base = {
-  "root": "Tag_root_092p2z"
+const Badge_base = {
+  "root": "Badge_root_01z7um"
 };
 
-const Tag_variants = {
+const Badge_variants = {
   "tone": {
     "info": {
-      "root": "Tag_tone_info_root_092p2z"
+      "root": "Badge_tone_info_root_01z7um"
     },
     "danger": {
-      "root": "Tag_tone_danger_root_092p2z"
-    }
-  },
-  "size": {
-    "sm": {
-      "root": "Tag_size_sm_root_092p2z"
-    },
-    "md": {
-      "root": "Tag_size_md_root_092p2z"
+      "root": "Badge_tone_danger_root_01z7um"
     }
   }
 };
 
-const Tag_compounds = [];
+const Badge_compounds = [];
 
-const Tag_defaults = {
-  "size": "sm"
-};
+const Badge_defaults = {};
 
-export function Tag(props) {
-  return _h(Tag_base, Tag_variants, Tag_compounds, Tag_defaults, ["root"], props);
+export function Badge(props) {
+  return _h(Badge_base, Badge_variants, Badge_compounds, Badge_defaults, ["root"], props);
 }
+
+export const tokens = {
+  "color": {
+    "primary": "#635bff"
+  }
+};
 "
 `;
 
 exports[`golden fixtures > responsive-button.arv > css 1`] = `
 ".Button_root_0tbkbv {
-  display: inline-flex;
-  padding: 4px;
+  padding: 8px;
 }
 
 @media (min-width: 768px) {
@@ -855,11 +869,19 @@ export declare function Button(): ButtonSlots;
 
 export declare const tokens: {
   readonly breakpoint: {
+    readonly sm: string;
     readonly md: string;
+    readonly lg: string;
+  };
+  readonly space: {
+    readonly "2": string;
+    readonly "4": string;
   };
 };
 
 export type BreakpointToken = keyof (typeof tokens)["breakpoint"];
+
+export type SpaceToken = keyof (typeof tokens)["space"];
 "
 `;
 
@@ -910,24 +932,21 @@ export function Button(props) {
 
 export const tokens = {
   "breakpoint": {
-    "md": "768px"
+    "sm": "640px",
+    "md": "768px",
+    "lg": "1024px"
+  },
+  "space": {
+    "2": "8px",
+    "4": "16px"
   }
 };
 "
 `;
 
 exports[`golden fixtures > single-slot.arv > css 1`] = `
-".Badge_root_1mojuh {
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-
-.Badge_tone_neutral_root_1mojuh {
-  background: #eee;
-}
-
-.Badge_tone_success_root_1mojuh {
-  background: #d3f9d8;
+".Box_root_18ifem {
+  padding: 8px;
 }
 "
 `;
@@ -935,15 +954,19 @@ exports[`golden fixtures > single-slot.arv > css 1`] = `
 exports[`golden fixtures > single-slot.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
-export type BadgeProps = {
-  tone?: "neutral" | "success";
-};
-
-export type BadgeSlots = {
+export type BoxSlots = {
   root: string;
 };
 
-export declare function Badge(props?: BadgeProps): BadgeSlots;
+export declare function Box(): BoxSlots;
+
+export declare const tokens: {
+  readonly space: {
+    readonly "2": string;
+  };
+};
+
+export type SpaceToken = keyof (typeof tokens)["space"];
 "
 `;
 
@@ -978,48 +1001,40 @@ const _h = (base, variants, compounds, defaults, slots, props) => {
   return out;
 };
 
-const Badge_base = {
-  "root": "Badge_root_1mojuh"
+const Box_base = {
+  "root": "Box_root_18ifem"
 };
 
-const Badge_variants = {
-  "tone": {
-    "neutral": {
-      "root": "Badge_tone_neutral_root_1mojuh"
-    },
-    "success": {
-      "root": "Badge_tone_success_root_1mojuh"
-    }
+const Box_variants = {};
+
+const Box_compounds = [];
+
+const Box_defaults = {};
+
+export function Box(props) {
+  return _h(Box_base, Box_variants, Box_compounds, Box_defaults, ["root"], props);
+}
+
+export const tokens = {
+  "space": {
+    "2": "8px"
   }
 };
-
-const Badge_compounds = [];
-
-const Badge_defaults = {
-  "tone": "neutral"
-};
-
-export function Badge(props) {
-  return _h(Badge_base, Badge_variants, Badge_compounds, Badge_defaults, ["root"], props);
-}
 "
 `;
 
 exports[`golden fixtures > styles.arv > css 1`] = `
-".truncate_0tgf3h {
+"body {
+  margin: 0;
+  color: #18181b;
+  background: #fff;
+  padding: 16px;
+}
+
+.truncate_0tgf3h {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.panel_16w2cv {
-  border: 1px solid #e5e5e5;
-  background: white;
-  padding: 8px;
-}
-
-.panel_16w2cv:hover {
-  border-color: #635bff;
 }
 "
 `;
@@ -1029,14 +1044,14 @@ exports[`golden fixtures > styles.arv > dts 1`] = `
 
 export declare const truncate: string;
 
-export declare const panel: string;
-
 export declare const tokens: {
   readonly color: {
-    readonly accent: string;
+    readonly text: string;
+    readonly background: string;
   };
   readonly space: {
     readonly "2": string;
+    readonly "4": string;
   };
 };
 
@@ -1051,31 +1066,43 @@ exports[`golden fixtures > styles.arv > js 1`] = `
 
 export const truncate = "truncate_0tgf3h";
 
-export const panel = "panel_16w2cv";
-
 export const tokens = {
   "color": {
-    "accent": "#635bff"
+    "text": "#18181b",
+    "background": "#fff"
   },
   "space": {
-    "2": "8px"
+    "2": "8px",
+    "4": "16px"
   }
 };
 "
 `;
 
 exports[`golden fixtures > theme-only.arv > css 1`] = `
-"html, body {
-  margin: 0;
-  padding: 0;
+":root {
+  color-scheme: light dark;
+  --arvia-color-primary: #635bff;
+  --arvia-color-text: light-dark(#18181b, #f4f4f5);
+  --arvia-color-background: light-dark(#fff, #09090b);
 }
 
-* {
-  box-sizing: border-box;
+[data-arvia-theme="light"] {
+  color-scheme: light;
 }
 
-body {
-  color: #635bff;
+[data-arvia-theme="dark"] {
+  color-scheme: dark;
+}
+
+.arvia-theme-light {
+  --arvia-theme-light-text: #18181b;
+  --arvia-theme-light-background: #fff;
+}
+
+.arvia-theme-dark {
+  --arvia-theme-dark-text: #f4f4f5;
+  --arvia-theme-dark-background: #09090b;
 }
 "
 `;
@@ -1083,9 +1110,23 @@ body {
 exports[`golden fixtures > theme-only.arv > dts 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
+export declare const light: {
+  readonly className: "arvia-theme-light";
+  readonly text: "var(--arvia-theme-light-text)";
+  readonly background: "var(--arvia-theme-light-background)";
+};
+
+export declare const dark: {
+  readonly className: "arvia-theme-dark";
+  readonly text: "var(--arvia-theme-dark-text)";
+  readonly background: "var(--arvia-theme-dark-background)";
+};
+
 export declare const tokens: {
   readonly color: {
-    readonly primary: string;
+    readonly primary: "var(--arvia-color-primary)";
+    readonly text: "var(--arvia-color-text)";
+    readonly background: "var(--arvia-color-background)";
   };
 };
 
@@ -1096,9 +1137,23 @@ export type ColorToken = keyof (typeof tokens)["color"];
 exports[`golden fixtures > theme-only.arv > js 1`] = `
 "// Generated by @arviahq/compiler - do not edit.
 
+export const light = {
+  "className": "arvia-theme-light",
+  "text": "var(--arvia-theme-light-text)",
+  "background": "var(--arvia-theme-light-background)"
+};
+
+export const dark = {
+  "className": "arvia-theme-dark",
+  "text": "var(--arvia-theme-dark-text)",
+  "background": "var(--arvia-theme-dark-background)"
+};
+
 export const tokens = {
   "color": {
-    "primary": "#635bff"
+    "primary": "var(--arvia-color-primary)",
+    "text": "var(--arvia-color-text)",
+    "background": "var(--arvia-color-background)"
   }
 };
 "

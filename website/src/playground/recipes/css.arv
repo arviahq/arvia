@@ -6,7 +6,6 @@
 @layer base, components;
 
 // Descriptor at-rules (@property, @font-face, @counter-style, …) emit verbatim.
-// Write them at the top level or in `global`.
 @property --tilt {
   syntax: "<angle>";
   inherits: false;
@@ -14,8 +13,8 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(6px) }
+  to { opacity: 1; transform: translateY(0) }
 }
 
 // A whole component can be wrapped in an at-rule: its CSS lands inside the
@@ -23,38 +22,34 @@
 @layer components {
   component MediaCard {
     base {
-      // Opt this element into container queries.
-      container-type: inline-size;
+      container-type: inline-size
 
-      display: flex;
-      flex-direction: column;
-      gap: space.3;
-      padding: space.4;
-      border-radius: radius.lg;
-      border: 1px solid color.border;
-      background: color.surface;
-      animation: fadeIn duration.normal easing.out;
-      rotate: var(--tilt);
-      transition: rotate duration.fast easing.out;
+      display: flex
+      flex-direction: column
+      gap: space.3
+      padding: space.4
+      border-radius: radius.lg
+      border: 1px solid color.border
+      background: color.surface
+      animation: fadeIn duration.normal easing.out
+      rotate: var(--tilt)
+      transition: rotate duration.fast easing.out
 
       &:hover {
-        --tilt: 1deg;
+        --tilt: 1deg
       }
 
-      // `breakpoint.lg` inlines to its literal (1024px). Grows padding on wider viewports.
       @media (min-width: breakpoint.lg) {
-        padding: space.5;
+        padding: space.5
       }
 
-      // Measured against the card's own width, not the viewport.
       @container (min-width: container-size.wide) {
-        flex-direction: row;
-        align-items: center;
+        flex-direction: row
+        align-items: center
       }
 
-      // Any other at-rule is emitted verbatim — here a feature query.
       @supports (-webkit-line-clamp: 2) {
-        overflow: hidden;
+        overflow: hidden
       }
     }
   }

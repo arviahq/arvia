@@ -13,9 +13,9 @@ export const statesMeta: DocPageMeta = {
       {"Style hover, focus, active, and other states with &."}
     </fbt>
   ),
-  nav: { section: "language", order: 10 },
+  nav: { section: "language", order: 13 },
   searchText:
-    'Style interaction states with & followed by a pseudo-class, nested inside the block. component Button { base { background: color.primary; &:hover { filter: brightness(1.05); } &:active { transform: translateY(1px); } &:disabled { opacity: 0.5; } } } The & is the element the styles are on. You can also use attribute selectors (&[data-open="true"]) and combinators (& > svg). To restyle a slot when the root is hovered, nest the slot inside the state: &:hover { icon { transform: translateX(2px); } } — that compiles to a descendant selector (group hover). Related: Slots, Variants.',
+    'Style interaction states with & followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a style or component slot. & is always the element the style is on: style button { background: color.primary; &:hover { filter: brightness(1.05); } &:active { transform: translateY(1px); } &:disabled { opacity: 0.5; } &[data-state="open"] { outline: 2px solid color.primary; } } A combinator or descendant selector after & — & > svg, & .child — is a compile error (ARV250): a style only ever styles the element it is put on, never a descendant. The "group hover" pattern (restyle a child when its ancestor is hovered) has a context-ref syntax reserved for it — ${card}:hover & { } — but that syntax is parsed and not yet compiled: it produces no CSS today, so there is no working way to write it yet. Related: Styles, Components, Variants and when.',
 };
 
 export function StatesPage() {
@@ -24,42 +24,65 @@ export function StatesPage() {
       <DocP>
         <fbt desc="Docs content — states: what">
           {
-            "Style interaction states with `&` followed by a pseudo-class, nested right inside the block. `&` is the element the styles sit on:"
+            "Style interaction states with `&` followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a `style` or a component slot block. `&` is always the element the style sits on:"
           }
         </fbt>
       </DocP>
       <DocCode
-        label={"button.arv"}
-        code={`component Button {
-  base {
-    background: color.primary;
+        label={"src/button.arv"}
+        code={`style button {
+  background: color.primary
 
-    &:hover { filter: brightness(1.05); }
-    &:active { transform: translateY(1px); }
-    &:disabled { opacity: 0.5; }
+  &:hover { filter: brightness(1.05) }
+  &:active { transform: translateY(1px) }
+  &:disabled { opacity: 0.5 }
+  &[data-state="open"] { outline: 2px solid color.primary }
+}`}
+      />
+      <DocCallout tone="warning">
+        <fbt desc="Docs note — states: self only">
+          {
+            "A combinator or descendant selector after `&` — `& > svg`, `& .child` — is a compile error (`ARV250`): a `style` only ever styles the element it's put on, never a descendant."
+          }
+        </fbt>
+      </DocCallout>
+      <DocH2>
+        <fbt desc="Docs content — heading: group hover">{"Reacting to an ancestor's state"}</fbt>
+      </DocH2>
+      <DocP>
+        <fbt desc="Docs content — states: group hover">
+          {
+            "The classic \"group hover\" pattern — restyle a child when its container is hovered — can't be written from the parent, since a style can't reach a descendant. Write it from the child with a context ref that names the ancestor: `${card}:hover & { }`."
+          }
+        </fbt>
+      </DocP>
+      <DocCode
+        label={"src/card-title.arv"}
+        code={`import { card } from "./card.arv"
+
+style cardTitle {
+  color: color.text
+
+  \${card}:hover & {
+    color: color.primary
   }
 }`}
       />
       <DocP>
-        <fbt desc="Docs content — states: selectors">
+        <fbt desc="Docs content — states: context refs emit">
           {
-            'The same `&` works with attribute selectors (`&[data-open="true"]`) and combinators (`& > svg`).'
+            "That emits `.card_…:hover .cardTitle_… { … }`. See [Styles](/docs/styles) for path forms (`Component`, `Component.slot`)."
           }
         </fbt>
       </DocP>
-      <DocCallout tone="tip">
-        <fbt desc="Docs note — states: group hover">
-          {
-            "To restyle a [slot](/docs/slots) when the root is hovered, nest the slot inside the state: `&:hover { icon { transform: translateX(2px); } }`. That compiles to a descendant selector — group hover, for free."
-          }
-        </fbt>
-      </DocCallout>
       <DocH2>
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>
       <DocP>
         <fbt desc="Docs content — states: related">
-          {"[Slots](/docs/slots) · [Variants & defaults](/docs/variants)."}
+          {
+            "[Styles](/docs/styles) · [Components](/docs/components) · [Variants & when](/docs/variants)."
+          }
         </fbt>
       </DocP>
     </DocArticle>

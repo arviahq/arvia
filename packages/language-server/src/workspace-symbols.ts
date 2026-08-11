@@ -62,18 +62,19 @@ function collect(
       case "component":
         push(item.name, KIND_CLASS, item.nameSpan);
         break;
-      case "styledecl":
+      case "style":
         push(item.name, KIND_CONSTANT, item.nameSpan);
         break;
-      case "recipe":
+      case "keyframes":
         push(item.name, KIND_FUNCTION, item.nameSpan);
         break;
-      case "theme":
-        for (const group of item.groups) {
-          for (const entry of group.entries) {
-            push(`${group.name}.${entry.name}`, KIND_CONSTANT, entry.nameSpan, "theme");
-          }
+      case "token":
+        for (const entry of item.entries) {
+          push(`${item.name}.${entry.name}`, KIND_CONSTANT, entry.nameSpan, "token");
         }
+        break;
+      case "theme":
+        push(item.name, KIND_CONSTANT, item.nameSpan, "theme");
         break;
     }
   }

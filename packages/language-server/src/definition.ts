@@ -23,29 +23,28 @@ export function getDefinition(
 
   switch (target.kind) {
     case "token-ref": {
+      if (target.path.length < 2) return null;
+      const [group, name] = target.path as [string, string];
       // Component-local tokens shadow the theme.
       if (target.component) {
-        const localToken = findLocalToken(target.component, target.word.group, target.word.name);
+        const localToken = findLocalToken(target.component, group, name);
         if (localToken) return local(localToken.span);
       }
-      const own = findThemeEntry(analysis.ast, target.word.group, target.word.name);
+      const own = findTokenEntry(analysis.ast, group, name);
       if (own) return local(own);
-      const themed = theme && findThemeEntry(theme.ast, target.word.group, target.word.name);
+      const themed = theme && findTokenEntry(theme.ast, group, name);
       return themed ? inTheme(themed) : null;
     }
-    case "use-recipe": {
-      const own = findRecipe(analysis.ast, target.name);
+    case "compose-ref": {
+      const own = findStyleSpan(analysis.ast, target.name);
       if (own) return local(own);
-      const themed = theme && findRecipe(theme.ast, target.name);
+      const themed = theme && findStyleSpan(theme.ast, target.name);
       return themed ? inTheme(themed) : null;
     }
-    case "variant-setting": {
-      const variant = findVariantSpans(target.component, target.entry.variant);
-      if (!variant) return null;
-      if (target.part === "variant") return local(variant.nameSpan);
-      const value = variant.values.find((v) => v.name === target.entry.value);
-      return value ? local(value.nameSpan) : local(variant.nameSpan);
-    }
+    case "variant-name":
+      return local(target.variant.nameSpan);
+    case "variant-arm-name":
+      return local(target.arm.nameSpan);
     default:
       return null;
   }
@@ -62,39 +61,19 @@ function locationFor(file: string, index: LineIndex, span: Span): Location {
   };
 }
 
-function findThemeEntry(ast: ArviaFile, group: string, name: string): Span | null {
+function findTokenEntry(ast: ArviaFile, group: string, name: string): Span | null {
   for (const item of ast.items) {
-    if (item.kind !== "theme") continue;
-    for (const g of item.groups) {
-      if (g.name !== group) continue;
-      for (const entry of g.entries) {
-        if (entry.name === name) return entry.nameSpan;
-      }
+    if (item.kind !== "token" || item.name !== group) continue;
+    for (const entry of item.entries) {
+      if (entry.name === name) return entry.nameSpan;
     }
   }
   return null;
 }
 
-function findRecipe(ast: ArviaFile, name: string): Span | null {
+function findStyleSpan(ast: ArviaFile, name: string): Span | null {
   for (const item of ast.items) {
-    if (item.kind === "recipe" && item.name === name) return item.nameSpan;
-  }
-  return null;
-}
-
-function findVariantSpans(
-  component: import("@arviahq/compiler").ComponentDecl,
-  name: string,
-): { nameSpan: Span; values: { name: string; nameSpan: Span }[] } | null {
-  for (const item of component.items) {
-    if (item.kind !== "variants") continue;
-    const variant = item.variants.find((v) => v.name === name);
-    if (variant) {
-      return {
-        nameSpan: variant.nameSpan,
-        values: variant.values.map((v) => ({ name: v.name, nameSpan: v.nameSpan })),
-      };
-    }
+    if (item.kind === "style" && item.name === name) return item.nameSpan;
   }
   return null;
 }

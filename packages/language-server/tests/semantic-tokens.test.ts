@@ -31,27 +31,25 @@ function decode(source: string, data: number[]): Decoded[] {
   return out;
 }
 
-const SOURCE = `theme {
-  color { primary = #635bff; }
+const SOURCE = `token color {
+  primary = #635bff
 }
 
-recipe Surface { background: white; }
+style Surface { background: white }
 
-@keyframes spin { from { opacity: 0; } }
+keyframes spin { from { opacity: 0 } }
 
 component Button {
-  use Surface;
-  slots { icon; }
-  base {
-    color: color.primary;
-    animation: spin 1s;
-    icon { display: flex; }
-    &:hover { icon { opacity: 1; } }
+  slot icon {}
+  base composes Surface {
+    color: color.primary
+    animation: spin 1s
+    icon { display: flex }
+    &:hover { icon { opacity: 1 } }
   }
-  variants {
-    tone { primary { color: red; } }
+  variant tone: primary {
+    primary { color: red }
   }
-  defaults { tone: primary; }
 }`;
 
 describe("semantic tokens", () => {
@@ -62,8 +60,8 @@ describe("semantic tokens", () => {
 
   it("classifies declarations with the declaration modifier", () => {
     expect(find("Button", "class")[0]!.mods).toContain("declaration");
-    expect(find("Surface", "function")[0]!.mods).toContain("declaration");
-    expect(find("color", "namespace")).toHaveLength(1); // theme group
+    expect(find("Surface", "variable")[0]!.mods).toEqual(["declaration", "readonly"]);
+    expect(find("color", "namespace")).toHaveLength(1); // token group
     expect(find("primary", "variable")[0]!.mods).toEqual(["declaration", "readonly"]);
   });
 
@@ -73,15 +71,15 @@ describe("semantic tokens", () => {
     expect(icons.length).toBe(3);
     expect(icons[0]!.mods).toContain("declaration");
 
-    expect(find("tone", "enum").length).toBe(2); // declaration + defaults key
-    // `primary` as variant value: declaration + defaults value — distinct
-    // from the token entry/ref classified as variable.
-    expect(find("primary", "enumMember").length).toBe(2);
+    expect(find("tone", "enum").length).toBe(1); // declaration
+    // `primary` as variant arm: declaration only — distinct from the token
+    // entry/ref classified as variable.
+    expect(find("primary", "enumMember").length).toBe(1);
   });
 
   it("classifies refs by target kind", () => {
     expect(find("color.primary", "variable")[0]!.mods).toEqual(["readonly"]);
-    expect(find("Surface", "function")).toHaveLength(2); // decl + use
+    expect(find("Surface", "function")).toHaveLength(1); // composes use site
   });
 
   it("emits position-sorted delta-encoded data", () => {
@@ -93,14 +91,14 @@ describe("semantic tokens", () => {
   });
 
   it("range requests return the subset", () => {
-    const start = SOURCE.indexOf("recipe Surface");
+    const start = SOURCE.indexOf("style Surface");
     const end = SOURCE.indexOf("keyframes spin");
     const ranged = decode(SOURCE, getSemanticTokens(analysis, { start, end }).data);
     expect(ranged.map((t) => t.text)).toEqual(["Surface"]);
   });
 
   it("survives files with parse errors (recovered AST)", () => {
-    const broken = analysisOf("component X { color red }\ncomponent Y { base { color: red; } }");
+    const broken = analysisOf("component X { color red }\ncomponent Y { base { color: red } }");
     const decoded = decode(broken.source, getSemanticTokens(broken).data);
     expect(decoded.some((t) => t.text === "Y" && t.type === "class")).toBe(true);
   });

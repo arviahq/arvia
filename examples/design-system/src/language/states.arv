@@ -1,24 +1,30 @@
+token color {
+  primary = #635bff
+}
+token space = 4px * [0..8]
+token radius = [4px, 8px, 999px] as [sm, md, full]
+
 component StatesDemo {
   base {
-    padding: space.2 space.4;
-    border: none;
-    border-radius: radius.md;
-    background: color.primary;
-    color: white;
-    font: inherit;
-    cursor: pointer;
+    padding: space.2 space.4
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font: inherit
+    cursor: pointer
 
     &:hover {
-      filter: brightness(1.05);
+      filter: brightness(1.05)
     }
 
     &:active {
-      transform: translateY(1px);
+      transform: translateY(1px)
     }
 
     &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+      opacity: 0.5
+      cursor: not-allowed
     }
   }
 }

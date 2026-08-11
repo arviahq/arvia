@@ -8,6 +8,7 @@ const TS_IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const key = (name: string) => (TS_IDENT_RE.test(name) ? name : JSON.stringify(name));
 
 const FN_PREFIX = "export declare function ";
+const CONST_PREFIX = "export declare const ";
 
 export interface DtsAnchor {
   name: string;
@@ -21,9 +22,6 @@ export function emitDts(ir: FileIR): string {
   return emitDtsWithAnchors(ir).code;
 }
 
-const CONST_PREFIX = "export declare const ";
-
-/** `theme { color { ... } }` → `Color`; non-identifier results are skipped. */
 function tokenAliasName(group: string): string | null {
   const pascal = group
     .split(/[-_]+/)
@@ -34,13 +32,27 @@ function tokenAliasName(group: string): string | null {
   return TS_IDENT_RE.test(alias) ? alias : null;
 }
 
+function tsTypeForCssType(type: string): string {
+  switch (type) {
+    case "percentage":
+      return "`${number}%`";
+    case "length":
+      return "string";
+    case "color":
+      return "string";
+    case "number":
+      return "number";
+    case "integer":
+      return "number";
+    default:
+      return "string";
+  }
+}
+
 function emitTokensDts(ir: FileIR, takenNames: Set<string>): string[] {
   const groups = new Map<string, { name: string; doc: string | null; type: string }[]>();
   for (const v of ir.themeVars) {
     const entries = groups.get(v.group) ?? [];
-    // Moded themes resolve through CSS custom properties, so the var() ref is
-    // stable and can be a literal type; single-mode values are inlined
-    // literals that may diverge on broken sources — type those as string.
     const type = ir.themeModes ? JSON.stringify(`var(${cssVarName(v.group, v.name)})`) : "string";
     entries.push({ name: v.name, doc: v.doc, type });
     groups.set(v.group, entries);
@@ -66,20 +78,27 @@ function emitTokensDts(ir: FileIR, takenNames: Set<string>): string[] {
 }
 
 export function emitDtsWithAnchors(ir: FileIR): { code: string; anchors: DtsAnchor[] } {
-  if (ir.components.length === 0 && ir.styles.length === 0 && ir.themeVars.length === 0) {
+  if (
+    ir.components.length === 0 &&
+    ir.styles.length === 0 &&
+    ir.themeVars.length === 0 &&
+    ir.themes.length === 0 &&
+    ir.vars.length === 0
+  ) {
     return { code: `${HEADER}\nexport {};\n`, anchors: [] };
   }
 
   const parts: string[] = [HEADER];
   const fnDecls: { partIndex: number; name: string; nameSpan: Span; prefixLength: number }[] = [];
+  const takenNames = new Set<string>();
+
   for (const c of ir.components) {
+    takenNames.add(c.name);
     const slotsType = `export type ${c.name}Slots = {\n${c.slotNames
       .map((slot) => `  ${key(slot)}: string;`)
       .join("\n")}\n};`;
 
     if (c.variants.length > 0) {
-      // A variant with no `defaults` entry has no fallback value, so omitting
-      // it would silently render unstyled — surface that as a required prop.
       const props = c.variants
         .map((variant) => {
           const union =
@@ -108,6 +127,7 @@ export function emitDtsWithAnchors(ir: FileIR): { code: string; anchors: DtsAnch
   }
 
   for (const s of ir.styles) {
+    takenNames.add(s.name);
     parts.push(`${CONST_PREFIX}${s.name}: string;`);
     fnDecls.push({
       partIndex: parts.length - 1,
@@ -117,31 +137,57 @@ export function emitDtsWithAnchors(ir: FileIR): { code: string; anchors: DtsAnch
     });
   }
 
+  for (const t of ir.themes) {
+    takenNames.add(t.name);
+    const fields = [
+      `  readonly className: ${JSON.stringify(t.className)};`,
+      ...t.slots.map((s) => `  readonly ${key(s.name)}: ${JSON.stringify(`var(${s.cssVar})`)};`),
+    ];
+    parts.push(`${CONST_PREFIX}${t.name}: {\n${fields.join("\n")}\n};`);
+    fnDecls.push({
+      partIndex: parts.length - 1,
+      name: t.name,
+      nameSpan: t.nameSpan,
+      prefixLength: CONST_PREFIX.length,
+    });
+  }
+
+  for (const v of ir.vars) {
+    takenNames.add(v.name);
+    const t = tsTypeForCssType(v.type);
+    parts.push(
+      `${CONST_PREFIX}${v.name}: {\n  readonly name: ${JSON.stringify(v.cssVar)};\n  set(v: ${t}): import("csstype").Properties;\n};`,
+    );
+    fnDecls.push({
+      partIndex: parts.length - 1,
+      name: v.name,
+      nameSpan: v.nameSpan,
+      prefixLength: CONST_PREFIX.length,
+    });
+  }
+
   if (ir.themeVars.length > 0) {
-    const takenNames = new Set<string>(["tokens"]);
-    for (const c of ir.components) {
-      takenNames.add(c.name).add(`${c.name}Props`).add(`${c.name}Slots`);
-    }
-    for (const s of ir.styles) takenNames.add(s.name);
     parts.push(...emitTokensDts(ir, takenNames));
   }
 
   const code = parts.join("\n\n") + "\n";
-
-  const partOffsets: number[] = [];
+  const anchors: DtsAnchor[] = [];
   let offset = 0;
+  const partOffsets: number[] = [];
   for (let i = 0; i < parts.length; i++) {
     partOffsets[i] = offset;
-    offset += parts[i]!.length + "\n\n".length;
+    offset += parts[i]!.length + (i < parts.length - 1 ? 2 : 1);
   }
-
-  const anchors = fnDecls.map((f) => ({
-    name: f.name,
-    sourceStart: f.nameSpan.start,
-    sourceLength: f.nameSpan.end - f.nameSpan.start,
-    generatedStart: partOffsets[f.partIndex]! + f.prefixLength,
-    generatedLength: f.name.length,
-  }));
+  for (const decl of fnDecls) {
+    const start = partOffsets[decl.partIndex]! + decl.prefixLength;
+    anchors.push({
+      name: decl.name,
+      sourceStart: decl.nameSpan.start,
+      sourceLength: decl.nameSpan.end - decl.nameSpan.start,
+      generatedStart: start,
+      generatedLength: decl.name.length,
+    });
+  }
 
   return { code, anchors };
 }

@@ -1,20 +1,10 @@
-theme {
-  modes: light | dark;
-
-  color {
-    text = #111111;
-    background = #ffffff;
-
-    @dark {
-      text = #eeeeee;
-      background = #000000;
-    }
-  }
+token color {
+  modes: light | dark
+  text = #111 @dark = #eee
+  background = #fff @dark = #000
 }
 
-global {
-  body {
-    color: color.text;
-    background: color.background;
-  }
+token colorAlt {
+  modes: light | dark
+  accent = #635bff @dark = #818cf8
 }

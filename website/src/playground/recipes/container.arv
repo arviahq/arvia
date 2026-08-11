@@ -1,21 +1,30 @@
+token color {
+  surface = #fff
+  border = #e4e4e7
+}
+token space = 4px * [0..8]
+token radius = [4px, 8px, 999px] as [sm, md, full]
+token container-size {
+  wide = 400px
+}
+
 component RecipeContainerCard {
   base {
-    // Opt this element into container queries, then nest `@container`. Token
-    // refs in the condition inline to literals — `container-size.narrow` →
-    // `320px` — measured against the element's own inline-size.
-    container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: space.2;
-    padding: space.4;
-    border-radius: radius.md;
-    border: 1px solid color.border;
-    background: color.surface;
+    container-type: inline-size
+    display: flex
+    padding: space.4
+    border-radius: radius.md
+    border: 1px solid color.border
+    background: color.surface
 
-    @container (min-width: container-size.narrow) {
-      flex-direction: row;
-      gap: space.4;
-      align-items: center;
+    // Stacked by default; switches to a row past the wide container token.
+    flex-direction: column
+    gap: space.2
+
+    @container (min-width: container-size.wide) {
+      flex-direction: row
+      gap: space.4
+      align-items: center
     }
   }
 }

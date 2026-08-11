@@ -16,12 +16,14 @@ describe("generateStorybook", () => {
     cleanups.push(root);
     const src = path.join(root, "src");
     fs.mkdirSync(src, { recursive: true });
-    fs.writeFileSync(path.join(src, "theme.arv"), "theme { color { primary = #000; } }\n");
+    fs.writeFileSync(path.join(src, "theme.arv"), "token color {\n  primary = #000;\n}\n");
     fs.writeFileSync(
       path.join(src, "badge.arv"),
       `component Badge {
-  variants { tone { a { color: red; } b { color: blue; } } }
-  defaults { tone: a; }
+  variant tone: a {
+    a { color: red }
+    b { color: blue }
+  }
 }`,
     );
 
@@ -43,13 +45,17 @@ describe("generateStorybook", () => {
     cleanups.push(root);
     const atoms = path.join(root, "src", "atoms");
     fs.mkdirSync(atoms, { recursive: true });
-    fs.writeFileSync(path.join(root, "src", "theme.arv"), "theme { color { primary = #000; } }\n");
+    fs.writeFileSync(path.join(root, "src", "theme.arv"), "token color {\n  primary = #000;\n}\n");
     fs.writeFileSync(
       path.join(atoms, "button.arv"),
       `component Button {
-  slots { root; icon; label; }
-  variants { size { sm { padding: 4px; } lg { padding: 8px; } } }
-  defaults { size: sm; }
+  slot icon {}
+  slot label {}
+
+  variant size: sm {
+    sm { padding: 4px }
+    lg { padding: 8px }
+  }
 }`,
     );
 
@@ -74,14 +80,14 @@ describe("generateStorybook", () => {
     const src = path.join(root, "src");
     fs.mkdirSync(path.join(src, "atoms"), { recursive: true });
     fs.mkdirSync(path.join(src, "molecules"), { recursive: true });
-    fs.writeFileSync(path.join(src, "theme.arv"), "theme { color { primary = #000; } }\n");
+    fs.writeFileSync(path.join(src, "theme.arv"), "token color {\n  primary = #000;\n}\n");
     fs.writeFileSync(
       path.join(src, "atoms", "badge.arv"),
-      `component Badge { variants { tone { a { color: red; } } } defaults { tone: a; } }`,
+      `component Badge { variant tone: a { a { color: red } } }`,
     );
     fs.writeFileSync(
       path.join(src, "molecules", "alert.arv"),
-      `component Alert { variants { tone { info { color: blue; } } } defaults { tone: info; } }`,
+      `component Alert { variant tone: info { info { color: blue } } }`,
     );
 
     const result = await generateStorybook({
@@ -100,7 +106,7 @@ describe("generateStorybook", () => {
     cleanups.push(root);
     const language = path.join(root, "src", "language");
     fs.mkdirSync(language, { recursive: true });
-    fs.writeFileSync(path.join(root, "src", "theme.arv"), "theme { color { primary = #000; } }\n");
+    fs.writeFileSync(path.join(root, "src", "theme.arv"), "token color {\n  primary = #000;\n}\n");
     fs.writeFileSync(
       path.join(language, "style-decl.arv"),
       `style TruncateDemo { overflow: hidden; }`,

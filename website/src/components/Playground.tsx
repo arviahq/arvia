@@ -13,46 +13,35 @@ import { BuildClient, type BuildResponse } from "../playground/runtime/worker-cl
 // Monaco is heavy — load it only when the playground renders.
 const MonacoArvia = lazy(() => import("./MonacoArvia"));
 
-export const DEFAULT_SOURCE = `theme {
-  color {
-    primary = #6358ff;
-    primaryHover = #5249e6;
-  }
-  radius { md = 10px; }
-}
-
-component Button {
-  slots {
-    icon { flex-shrink: 0; transition: transform 150ms ease; }
-  }
-
+export const DEFAULT_SOURCE = `component Button {
   base {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: none;
-    cursor: pointer;
-    padding: 10px 18px;
-    border-radius: radius.md;
-    background: color.primary;
-    color: white;
-    font-weight: 600;
-    transition: all 150ms ease;
+    display: inline-flex
+    align-items: center
+    gap: 8px
+    border: none
+    cursor: pointer
+    padding: 10px 18px
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font-weight: 600
+    transition: all 150ms ease
+
+    icon {
+      flex-shrink: 0
+      transition: transform 150ms ease
+    }
 
     &:hover {
-      background: color.primaryHover;
-      icon { transform: translateX(3px); }
+      background: color.primaryHover
+      icon { transform: translateX(3px) }
     }
   }
 
-  variants {
-    size {
-      sm { font-size: 13px; }
-      lg { font-size: 17px; padding: 14px 24px; }
-    }
+  variant size: sm {
+    sm { font-size: 13px }
+    lg { font-size: 17px; padding: 14px 24px }
   }
-
-  defaults { size: sm; }
 }
 `;
 
@@ -74,6 +63,16 @@ interface LastGood {
   css: string;
   dts: string;
   meta: CompileResult["meta"];
+}
+
+function dotsOf(block: ReturnType<typeof CodeBlock>) {
+  return (
+    <span className={block.dots} aria-hidden>
+      <span className={block.dotRed} />
+      <span className={block.dotAmber} />
+      <span className={block.dotGreen} />
+    </span>
+  );
 }
 
 /** Compact two-pane playground with a synthetic (in-host) preview — used on
@@ -203,14 +202,6 @@ export function Playground(
       cancelled = true;
     };
   }, [markers]);
-
-  const dotsOf = (block: ReturnType<typeof CodeBlock>) => (
-    <span className={block.dots} aria-hidden>
-      <span className={block.dotRed} />
-      <span className={block.dotAmber} />
-      <span className={block.dotGreen} />
-    </span>
-  );
 
   return (
     <div className={pg.root}>

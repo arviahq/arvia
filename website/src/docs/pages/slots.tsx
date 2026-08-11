@@ -9,13 +9,13 @@ export const slotsMeta: DocPageMeta = {
   slug: "slots",
   title: <fbt desc="Docs page title — Slots">{"Slots"}</fbt>,
   description: (
-    <fbt desc="Docs page description — Multi-part components.">
-      {"Give each part of a component its own class."}
+    <fbt desc="Docs page description — Naming the styleable parts of a component.">
+      {"The named, styleable parts of a component — declared by use or with the slot keyword."}
     </fbt>
   ),
-  nav: { section: "language", order: 6 },
+  nav: { section: "language", order: 7 },
   searchText:
-    "When a component has several parts declare them as slots. Name-only registration uses a semicolon: icon; Rules go in braces: label { font-weight: 500; } Empty icon {} is invalid. Slot rules can also live in base variants and compound and merge per slot. component Button { slots { icon; label { font-weight: 500; } } base { display: inline-flex; icon { flex-shrink: 0; } } } const s = Button(); root is always present. Related: Components, States, Compound variants.",
+    "A slot is a named, styleable part of a component. root always exists, whether or not you write it. Every other slot is declared by use — write a bare identifier block for it anywhere in the component and it exists: component Card { base { } media { } body { } }. Give a slot no styles of its own but still want it in the generated Slots type — say, a slot only ever styled by a variant or when — declare it explicitly instead: slot footer { }. Slot scoping is entirely local to the component that declares it: there is no Other.slot syntax to reach into a different component's slots from outside, and a component's own variant/when bodies can only target its own slots, never another component's. Calling a component returns one class string per declared slot: const c = Card(); <div className={c.root}><img className={c.media} /></div>. A slot with no matching decl anywhere — no base, no matching variant arm, no matching when — compiles to an empty string for that combination, which is safe to pass to className. Context refs, for reacting to another component's slot from this one, parse but are not implemented yet and compile to no CSS. Related: Components, Variants and when, Styles.",
 };
 
 export function SlotsPage() {
@@ -24,107 +24,88 @@ export function SlotsPage() {
       <DocP>
         <fbt desc="Docs content — slots: what">
           {
-            "When a component has several parts — an icon and a label, a header and a body — declare them as `slots`. Each gets its own generated class."
-          }
-        </fbt>
-      </DocP>
-      <DocH2>
-        <fbt desc="Docs content — heading: declaring slots">{"Declaring slots"}</fbt>
-      </DocH2>
-      <DocP>
-        <fbt desc="Docs content — slots: declare">
-          {
-            "Register a part with `name;`. When the slot's styles belong in the slots block, use a block instead — declarations, `use`, and `&` states are all allowed:"
+            "A slot is a named, styleable part of a [`component`](/docs/components). `root` always exists, whether or not you write it. Every other slot is **declared by use** — write a bare identifier block for it anywhere in the component and it exists:"
           }
         </fbt>
       </DocP>
       <DocCode
-        label={"src/button.arv"}
-        code={`component Button {
-  slots {
-    icon;
-    label { font-weight: 500; }
+        label={"src/card.arv"}
+        code={`component Card {
+  base {
+    display: flex
+    flex-direction: column
   }
 
-  base {
-    display: inline-flex;
-    align-items: center;
-    gap: space.2;
-    icon { flex-shrink: 0; }
+  media {
+    aspect-ratio: 16 / 9
+    object-fit: cover
+  }
+
+  body {
+    padding: space.4
+  }
+}`}
+      />
+      <DocCode
+        label={"App.tsx"}
+        code={`import { Card } from "./card.arv"
+
+const c = Card();
+
+<div className={c.root}>
+  <img className={c.media} src="…" />
+  <div className={c.body}>…</div>
+</div>`}
+      />
+      <DocH2>
+        <fbt desc="Docs content — heading: explicit">{"Explicit registration"}</fbt>
+      </DocH2>
+      <DocP>
+        <fbt desc="Docs content — slots: explicit what">
+          {
+            "A slot that gets no styles of its own in `base` — say, one only ever styled by a `variant` arm or a `when` — still needs to exist for TypeScript to know about it. Register it explicitly with `slot`:"
+          }
+        </fbt>
+      </DocP>
+      <DocCode
+        label={"src/badge.arv"}
+        code={`component Badge {
+  base { display: inline-flex }
+  slot icon { }
+
+  variant tone: info {
+    danger { icon { color: color.danger } }
   }
 }`}
       />
       <DocCallout tone="info">
-        <fbt desc="Docs note — slots: semicolon vs braces">
+        <fbt desc="Docs note — slots: bare vs slot keyword">
           {
-            "`icon;` is name-only registration. `icon { … }` attaches rules. An empty `icon {}` is invalid — use the semicolon form when there is nothing to put inside the block."
+            "`icon { color: red }` and `slot icon { color: red }` compile to exactly the same CSS — the `slot` keyword only matters when the block would otherwise be empty, since an empty bare block and a missing slot are indistinguishable without it."
           }
         </fbt>
       </DocCallout>
       <DocH2>
-        <fbt desc="Docs content — heading: rules elsewhere">{"Rules in other blocks"}</fbt>
+        <fbt desc="Docs content — heading: scoping">{"Scoping is local"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — slots: merge">
+        <fbt desc="Docs content — slots: scoping">
           {
-            "The same `icon { … }` syntax works in `base`, variant values, and `compound`. Styles for a slot merge no matter where you write them — layout on `root` in `base`, part-specific rules wherever reads best:"
+            "A component's slots are entirely its own. There's no `Other.slot` syntax to reach into a different component from outside, and a `variant`/`when` body can only target slots declared on the *same* component — never another one."
           }
         </fbt>
       </DocP>
-      <DocCode
-        label={"src/button.arv"}
-        code={`  variants {
-    size {
-      lg { icon { width: 20px; height: 20px; } }
-    }
-  }
-
-  compound {
-    size: sm;
-    tone: danger;
-    root { font-weight: 700; }
-  }`}
-      />
-      <DocH2>
-        <fbt desc="Docs content — heading: per-slot states">{"Per-slot states"}</fbt>
-      </DocH2>
-      <DocP>
-        <fbt desc="Docs content — slots: states">
+      <DocCallout tone="warning">
+        <fbt desc="Docs note — slots: context refs inert">
           {
-            "States on a slot target that slot's element. Cross-slot styling — restyling `icon` when `root` is hovered — lives in `base` or variant bodies; see [States](/docs/states)."
+            "Context refs (`${Path} middle & { }`) restyle this element from another in-scope style or component slot — e.g. an icon reacting to `${Card}:hover`. See [Styles](/docs/styles)."
           }
         </fbt>
-      </DocP>
-      <DocCode
-        label={"src/button.arv"}
-        code={`  slots {
-    icon {
-      transition: transform duration.fast;
-      &:hover { transform: scale(1.05); }
-    }
-  }`}
-      />
-      <DocH2>
-        <fbt desc="Docs content — heading: usage">{"Usage"}</fbt>
-      </DocH2>
-      <DocP>
-        <fbt desc="Docs content — slots: usage">
-          {"The function returns one class per slot. Put each on the matching element:"}
-        </fbt>
-      </DocP>
-      <DocCode
-        label={"App.tsx"}
-        code={`const s = Button();
-
-<button className={s.root}>
-  <span className={s.icon}>★</span>
-  <span className={s.label}>Save</span>
-</button>;`}
-      />
-      <DocCallout tone="info">
-        <fbt desc="Docs note — slots: decoupled">
+      </DocCallout>
+      <DocCallout tone="tip">
+        <fbt desc="Docs note — slots: empty is safe">
           {
-            "`root` is always present even if you don't declare it. A slot is just a class — you choose which element gets it, and you can skip a slot entirely (an icon-less button never uses `s.icon`)."
+            "A slot with no matching declaration for a given call — no `base`, no matching variant arm, no matching `when` — resolves to an empty string for that combination, which is always safe to pass straight to `className`."
           }
         </fbt>
       </DocCallout>
@@ -134,7 +115,7 @@ export function SlotsPage() {
       <DocP>
         <fbt desc="Docs content — slots: related">
           {
-            "[Components](/docs/components) · [States](/docs/states) for cross-slot hover · [Compound variants](/docs/compound) · [Variants](/docs/variants)."
+            "[Components](/docs/components) · [Variants & when](/docs/variants) · [Styles](/docs/styles)."
           }
         </fbt>
       </DocP>

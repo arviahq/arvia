@@ -1,25 +1,27 @@
+token color {
+  primary = #635bff
+  danger = #e5484d
+}
+token space = 4px * [0..8]
+token radius = [4px, 8px, 999px] as [sm, md, full]
+token font = [12px, 14px, 16px] as [sm, md, lg]
+
 component RecipeVariantsButton {
   base {
-    border: none;
-    border-radius: radius.md;
-    font: inherit;
-    cursor: pointer;
-    color: white;
+    border: none
+    border-radius: radius.md
+    font: inherit
+    cursor: pointer
+    color: white
   }
 
-  variants {
-    size {
-      sm { font-size: font.sm; padding: space.1 space.3; }
-      lg { font-size: font.lg; padding: space.3 space.5; }
-    }
-    tone {
-      primary { background: color.primary; }
-      danger { background: color.danger; }
-    }
+  variant size: sm {
+    sm { font-size: font.sm; padding: space.1 space.3 }
+    lg { font-size: font.lg; padding: space.3 space.5 }
   }
 
-  defaults {
-    size: sm;
-    tone: primary;
+  variant tone: primary {
+    primary { background: color.primary }
+    danger { background: color.danger }
   }
 }

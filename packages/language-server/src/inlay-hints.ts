@@ -3,6 +3,7 @@ import { InlayHintKind } from "vscode-languageserver-types";
 import type { ComponentDecl } from "@arviahq/compiler";
 import type { DocumentAnalysis } from "./documents.js";
 import { findLocalToken } from "./hover.js";
+import { refsInValue } from "./value-expr.js";
 import { walkDeclarations } from "./walk.js";
 
 const MAX_HINT_LENGTH = 28;
@@ -20,12 +21,13 @@ export function getInlayHints(analysis: DocumentAnalysis, range: Range): InlayHi
 
   const hints: InlayHint[] = [];
   for (const { decl, component } of walkDeclarations(analysis.ast)) {
-    for (const word of decl.value.words) {
-      if (word.kind !== "ref") continue;
-      if (word.span.end < startOffset || word.span.start > endOffset) continue;
-      const resolved = resolveForHint(analysis, word.group, word.name, component);
-      if (!resolved || resolved === word.text) continue;
-      const position = analysis.index.positionAt(word.span.end);
+    for (const ref of refsInValue(decl.value)) {
+      if (ref.span.end < startOffset || ref.span.start > endOffset) continue;
+      const [group, name] = ref.path;
+      if (!group || !name) continue;
+      const resolved = resolveForHint(analysis, group, name, component);
+      if (!resolved || resolved === `${group}.${name}`) continue;
+      const position = analysis.index.positionAt(ref.span.end);
       hints.push({
         position: { line: position.line - 1, character: position.col - 1 },
         label: ` = ${truncate(resolved)}`,

@@ -29,6 +29,24 @@ With --docs, generates design token documentation (default: docs/tokens/).`;
 async function main(): Promise<number> {
   const args = process.argv.slice(2);
   const command = args.shift();
+  if (command === "migrate") {
+    console.log(`arvia migrate — rewrite helpers for mechanical v1→v2 transforms.
+
+Mechanical mappings (apply by hand or editor codemod for now):
+  recipe X { }          → style X { }
+  use X;                → composes X on style/base header
+  defaults { size: sm } → variant size: sm { ... }
+  compound { a: x; b: y; ... } → when a == x && b == y { ... }
+  theme { color { } }   → token color { }
+  global { body { } }   → global "body" { }
+  @keyframes name       → keyframes name
+
+Slots blocks become inline slot styling or \`slot name { }\`.
+Full automated rewriter lands in a follow-up release.
+`);
+    return 0;
+  }
+
   if (command !== "gen") {
     console.error(USAGE);
     return command === "--help" || command === "-h" ? 0 : 1;

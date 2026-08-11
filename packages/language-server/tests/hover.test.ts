@@ -24,8 +24,10 @@ describe("hover", () => {
   const ws = emptyWorkspace();
 
   it("shows token value and doc for refs, anywhere in the word", () => {
-    const source = `theme { color { primary = #635bff doc "Brand primary"; } }
-component X { base { background: color.primary; } }`;
+    const source = `token color {
+  primary = #635bff doc "Brand primary"
+}
+component X { base { background: color.primary } }`;
     const analysis = analysisOf(source);
     for (const offset of [
       at(source, "color.primary"), // start of word
@@ -39,8 +41,11 @@ component X { base { background: color.primary; } }`;
   });
 
   it("renders a per-mode table and the CSS var under theme modes", () => {
-    const source = `theme { modes: light | dark; color { text = #111; @dark { text = #eee; } } }
-component X { base { color: color.text; } }`;
+    const source = `token color {
+  modes: light | dark
+  text = #111 @dark = #eee
+}
+component X { base { color: color.text } }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "color.text"), ws));
     expect(text).toContain("| light | `#111` |");
@@ -49,8 +54,10 @@ component X { base { color: color.text; } }`;
   });
 
   it("resolves refs inside calc()", () => {
-    const source = `theme { space { 4 = 16px; } }
-component X { base { width: calc(space.4 * 2); } }`;
+    const source = `token space {
+  4 = 16px
+}
+component X { base { width: calc(space.4 * 2) } }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "space.4"), ws));
     expect(text).toContain("space.4");
@@ -58,24 +65,24 @@ component X { base { width: calc(space.4 * 2); } }`;
   });
 
   it("labels component-local tokens", () => {
-    const source = `component Chip { tokens { m { pad = 6px; } } base { padding: m.pad; } }`;
+    const source = `component Chip { tokens { m { pad = 6px } } base { padding: m.pad } }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "m.pad"), ws));
     expect(text).toContain("local to `Chip`");
     expect(text).toContain("6px");
   });
 
-  it("shows resolved declarations for use-recipe", () => {
-    const source = `recipe Surface { background: white; border: 1px solid #eee; }
-component Card { use Surface; }`;
+  it("shows resolved declarations for a composed style", () => {
+    const source = `style Surface { background: white; border: 1px solid #eee }
+component Card { base composes Surface {} }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "Surface", 2), ws));
-    expect(text).toContain("recipe Surface");
+    expect(text).toContain("style Surface");
     expect(text).toContain("background: white;");
   });
 
   it("summarizes components", () => {
-    const source = `component Button { slots { root; icon; } variants { tone { a {} b {} } } }`;
+    const source = `component Button { slot icon {} slot label {} variant tone { a {} b {} } }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "Button"), ws));
     expect(text).toContain("component Button");
@@ -84,8 +91,10 @@ component Card { use Surface; }`;
   });
 
   it("resolves token refs inside an @media body", () => {
-    const source = `theme { color { brand = #abc; } }
-component X { base { color: red; @media (min-width: 768px) { color: color.brand; } } }`;
+    const source = `token color {
+  brand = #abc
+}
+component X { base { color: red; @media (min-width: 768px) { color: color.brand } } }`;
     const analysis = analysisOf(source);
     const text = markdown(getHover(analysis, at(source, "color.brand"), ws));
     expect(text).toContain("color.brand");
@@ -98,11 +107,11 @@ component X { base { color: red; @media (min-width: 768px) { color: color.brand;
     mkdirSync(path.join(dir, "app", "src", "components"), { recursive: true });
     writeFileSync(
       path.join(dir, "app", "src", "theme.arv"),
-      'theme { color { primary = #123456 doc "Primary"; } }\n',
+      'token color {\n  primary = #123456 doc "Primary"\n}\n',
     );
     const workspace = new WorkspaceState(dir);
     const file = path.join(dir, "app", "src", "components", "button.arv");
-    const source = "component Button { base { background: color.primary; } }";
+    const source = "component Button { base { background: color.primary } }";
     const analysis = analysisOf(source, { filename: file, env: workspace.envFor(file) });
     const text = markdown(getHover(analysis, at(source, "color.primary"), workspace));
     expect(text).toContain("#123456");

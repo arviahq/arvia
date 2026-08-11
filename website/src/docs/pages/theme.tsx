@@ -1,5 +1,4 @@
 import { DocArticle } from "../../components/docs/DocArticle";
-import { DocH2 } from "../../components/docs/DocH2";
 import { DocP } from "../../components/docs/DocP";
 import { DocCallout } from "../../components/docs/DocCallout";
 import { DocCode } from "../../components/docs/DocCode";
@@ -7,74 +6,59 @@ import type { DocPageMeta } from "../registry";
 
 export const themeMeta: DocPageMeta = {
   slug: "theme",
-  title: <fbt desc="Docs page title — Theme">{"Theme & tokens"}</fbt>,
+  title: (
+    <fbt desc="Docs page title — Theme (mega-block removed)">{"Mega theme block (removed)"}</fbt>
+  ),
   description: (
-    <fbt desc="Docs page description — Design tokens.">
-      {"Declare design tokens that every file references by name."}
+    <fbt desc="Docs page description — Split into token/contract/theme in v2.">
+      {
+        "The single ambient theme { } block doesn't exist in v2 — it split into token, contract, and theme implements."
+      }
     </fbt>
   ),
-  nav: { section: "language", order: 0 },
+  nav: { section: "migrate", order: 6 },
   searchText:
-    "A theme declares design tokens — named values grouped by kind. theme { color { primary = #635bff; text = #18181b; } space { 2 = 8px; 4 = 16px; } radius { md = 8px; } } Reference a token anywhere with group.name: background: color.primary; padding: space.4. Group names are yours to invent; token names can start with digits so scales like space.1, space.2 read naturally. The theme option in vite.config makes one theme file (by convention src/theme.arv) visible to every .arv file — no import needed. A token value can alias an earlier one: text = color.base. Single-value tokens are inlined into the CSS. Related: Theme modes, Local tokens, Token docs.",
+    "A single ambient theme { color { } space { } } block referenced with no import, anywhere in the project, does not exist in v2 — writing it is a hard parse error. Design values split into three explicit, imported pieces: token declares one named group of values at a time, imported wherever referenced; contract declares a typed shape with no values; theme NAME implements CONTRACT fills that shape in, one instance per named skin. theme { color { primary = #635bff; } space { 2 = 8px; } } becomes token color { primary = #635bff; } token space = 4px * [0..8]; each imported explicitly. Related: Tokens, Contracts and theme implements, Coming from Arvia 0.x.",
 };
 
 export function ThemePage() {
   return (
     <DocArticle meta={themeMeta}>
-      <DocP>
-        <fbt desc="Docs content — theme: what">
+      <DocCallout tone="warning">
+        <fbt desc="Docs note — theme: removed">
           {
-            "A `theme` declares design tokens — named values grouped by kind (color, space, radius, font, and any group you invent):"
-          }
-        </fbt>
-      </DocP>
-      <DocCode
-        label={"src/theme.arv"}
-        code={`theme {
-  color {
-    primary = #635bff;
-    text = #18181b;
-  }
-  space { 2 = 8px; 4 = 16px; }
-  radius { md = 8px; }
-}`}
-      />
-      <DocP>
-        <fbt desc="Docs content — theme: reference">
-          {
-            "Reference any token with `group.name`, in any CSS value, with no import. Token names can start with digits, so scales like `space.2` read naturally:"
-          }
-        </fbt>
-      </DocP>
-      <DocCode
-        label={"button.arv"}
-        code={`component Button {
-  base {
-    background: color.primary;
-    padding: space.4;
-    border-radius: radius.md;
-  }
-}`}
-      />
-      <DocP>
-        <fbt desc="Docs content — theme: alias">
-          {"A token can alias an earlier one — useful for semantic names: `text = color.base`."}
-        </fbt>
-      </DocP>
-      <DocCallout tone="info">
-        <fbt desc="Docs note — theme: global">
-          {
-            'One theme file is shared across the project — set it with `arvia({ theme: "src/theme.arv" })`, or just name it `src/theme.arv` and it\'s picked up by convention. Single-value tokens are inlined into the CSS.'
+            "A single ambient `theme { }` block, referenced with no import anywhere in the project, doesn't exist in v2 — writing it is a hard parse error. Design values split into three explicit, imported pieces: [`token`](/docs/tokens) for named value groups, [`contract` + `theme … implements`](/docs/contracts) for named, coexisting skins."
           }
         </fbt>
       </DocCallout>
-      <DocH2>
-        <fbt desc="Docs content — heading: related">{"Related"}</fbt>
-      </DocH2>
+      <DocCode
+        label={"0.x"}
+        code={`theme {
+  color {
+    primary = #635bff;
+  }
+  space { 2 = 8px; 4 = 16px; }
+}`}
+      />
+      <DocCode
+        label={"v2"}
+        code={`token color {
+  primary = #635bff
+}
+
+token space = 4px * [0..8]`}
+      />
+      <DocP>
+        <fbt desc="Docs content — theme: import required">
+          {
+            'Every file that references `color.primary` or `space.2` now imports it explicitly: `import { color, space } from "./tokens.arv"`. If some of your values varied by a mode/skin, see [Contracts](/docs/contracts) for the `contract` + `theme … implements` replacement.'
+          }
+        </fbt>
+      </DocP>
       <DocP>
         <fbt desc="Docs content — theme: related">
           {
-            "[Theme modes](/docs/theme-modes) for light/dark · [Local tokens](/docs/local-tokens) for component-scoped values · [Token docs](/docs/token-docs) to document tokens."
+            "[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [Coming from Arvia 0.x](/docs/from-arvia-0)."
           }
         </fbt>
       </DocP>

@@ -1,54 +1,41 @@
 import type {
   ArviaFile,
+  AtRule,
   AtRuleBody,
+  ComponentBodyItem,
   ComponentDecl,
   Declaration,
-  DefaultEntry,
-  RawValue,
-  RecipeDecl,
   Span,
-  StyleBody,
+  StyleBodyItem,
   StyleDecl,
-  StyleItem,
-  TokenGroup,
-  ValueWord,
-  VariantDecl,
-  VariantValue,
+  TokenEntry,
+  ValueExpr,
+  VariantArm,
+  VariantBlock,
 } from "@arviahq/compiler";
-
-export type RefWord = Extract<ValueWord, { kind: "ref" }>;
+import { refAtOffset } from "./value-expr.js";
 
 export type AstTarget =
-  | { kind: "token-ref"; word: RefWord; component: ComponentDecl | null }
-  | { kind: "use-recipe"; name: string; span: Span }
+  | { kind: "token-ref"; path: string[]; span: Span; component: ComponentDecl | null }
   | {
       kind: "token-entry";
-      group: TokenGroup;
-      name: string;
+      entry: TokenEntry;
+      groupName: string;
       span: Span;
-      value: string;
-      doc: string | null;
       owner: "theme" | "component";
       component: ComponentDecl | null;
     }
   | { kind: "component-name"; component: ComponentDecl }
   | { kind: "style-name"; style: StyleDecl }
-  | { kind: "recipe-name"; recipe: RecipeDecl }
-  | { kind: "variant-name"; component: ComponentDecl; variant: VariantDecl }
+  | { kind: "compose-ref"; name: string; span: Span }
+  | { kind: "variant-name"; component: ComponentDecl; variant: VariantBlock }
   | {
-      kind: "variant-value-name";
+      kind: "variant-arm-name";
       component: ComponentDecl;
-      variant: VariantDecl;
-      value: VariantValue;
+      variant: VariantBlock;
+      arm: VariantArm;
     }
   | { kind: "slot-name"; component: ComponentDecl; name: string; span: Span }
-  | {
-      kind: "variant-setting";
-      component: ComponentDecl;
-      entry: DefaultEntry;
-      part: "variant" | "value";
-      context: "defaults" | "compound";
-    }
   | { kind: "css-property"; name: string; span: Span };
 
 const inSpan = (offset: number, span: Span) => offset >= span.start && offset < span.end;
@@ -59,27 +46,32 @@ export function nodeAtOffset(ast: ArviaFile, offset: number): AstTarget | null {
   for (const item of ast.items) {
     if (!inSpan(offset, item.span) && !onSpan(offset, item.span)) continue;
     switch (item.kind) {
-      case "theme": {
-        for (const group of item.groups) {
-          const hit = tokenGroupTarget(group, offset, "theme", null);
+      case "token": {
+        for (const entry of item.entries) {
+          const hit = tokenEntryTarget(entry, offset, item.name, "theme", null);
           if (hit) return hit;
         }
         break;
       }
-      case "recipe": {
-        if (onSpan(offset, item.nameSpan)) return { kind: "recipe-name", recipe: item };
-        const hit = styleItemsTarget(item.items, offset, null);
-        if (hit) return hit;
+      case "theme": {
+        for (const entry of item.entries) {
+          const hit = valueTarget(entry.value, offset, null);
+          if (hit) return hit;
+        }
         break;
       }
-      case "atrule": {
-        const hit = atRuleTarget(item, offset, null);
-        if (hit) return hit;
+      case "var": {
+        if (item.fallback) {
+          const hit = valueTarget(item.fallback, offset, null);
+          if (hit) return hit;
+        }
         break;
       }
-      case "styledecl": {
+      case "style": {
         if (onSpan(offset, item.nameSpan)) return { kind: "style-name", style: item };
-        const hit = styleItemsTarget(item.items, offset, null);
+        const composeHit = composeTarget(item.composes, item.composesSpans, offset);
+        if (composeHit) return composeHit;
+        const hit = styleBodyTarget(item.body, offset, null);
         if (hit) return hit;
         break;
       }
@@ -88,20 +80,36 @@ export function nodeAtOffset(ast: ArviaFile, offset: number): AstTarget | null {
         if (hit) return hit;
         break;
       }
-      case "global": {
-        for (const rule of item.rules) {
-          for (const decl of rule.decls) {
+      case "keyframes": {
+        for (const step of item.steps) {
+          for (const decl of step.decls) {
             const hit = declTarget(decl, offset, null);
             if (hit) return hit;
           }
         }
-        for (const atRule of item.atRules) {
-          const hit = atRuleTarget(atRule, offset, null);
-          if (hit) return hit;
-        }
         break;
       }
+      case "global": {
+        const hit = styleBodyTarget(item.body, offset, null);
+        if (hit) return hit;
+        break;
+      }
+      case "atrule": {
+        const hit = atRuleTarget(item, offset, null);
+        if (hit) return hit;
+        break;
+      }
+      default:
+        break;
     }
+  }
+  return null;
+}
+
+function composeTarget(names: string[], spans: Span[], offset: number): AstTarget | null {
+  for (let i = 0; i < names.length; i++) {
+    const span = spans[i];
+    if (span && onSpan(offset, span)) return { kind: "compose-ref", name: names[i]!, span };
   }
   return null;
 }
@@ -116,41 +124,23 @@ function componentTarget(component: ComponentDecl, offset: number): AstTarget | 
         if (hit) return hit;
         break;
       }
-      case "use":
-        if (onSpan(offset, item.recipeSpan)) {
-          return { kind: "use-recipe", name: item.recipe, span: item.recipeSpan };
-        }
+      case "nest": {
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        const slotHit = nestSlotsTarget(item.slots, offset, component);
+        if (slotHit) return slotHit;
         break;
-      case "base": {
+      }
+      case "context": {
         const hit = styleBodyTarget(item.body, offset, component);
         if (hit) return hit;
         break;
       }
-      case "slots": {
-        for (const slot of item.slots) {
-          if (onSpan(offset, slot.nameSpan)) {
-            return { kind: "slot-name", component, name: slot.name, span: slot.nameSpan };
-          }
-          const hit = styleItemsTarget(slot.items, offset, component);
-          if (hit) return hit;
+      case "slotblock": {
+        if (onSpan(offset, item.nameSpan)) {
+          return { kind: "slot-name", component, name: item.name, span: item.nameSpan };
         }
-        break;
-      }
-      case "variants": {
-        for (const variant of item.variants) {
-          if (onSpan(offset, variant.nameSpan)) return { kind: "variant-name", component, variant };
-          for (const value of variant.values) {
-            if (onSpan(offset, value.nameSpan)) {
-              return { kind: "variant-value-name", component, variant, value };
-            }
-            const hit = styleBodyTarget(value.body, offset, component);
-            if (hit) return hit;
-          }
-        }
-        break;
-      }
-      case "defaults": {
-        const hit = settingsTarget(item.entries, offset, component, "defaults");
+        const hit = styleBodyTarget(item.body, offset, component);
         if (hit) return hit;
         break;
       }
@@ -159,21 +149,60 @@ function componentTarget(component: ComponentDecl, offset: number): AstTarget | 
         if (hit) return hit;
         break;
       }
-      case "compound": {
-        const hit = settingsTarget(item.matchers, offset, component, "compound");
+      case "raw":
+        break;
+      case "base": {
+        const composeHit = composeTarget(item.composes, item.composesSpans, offset);
+        if (composeHit) return composeHit;
+        const hit = componentBodyTarget(item.body, offset, component);
         if (hit) return hit;
-        for (const slot of item.slots) {
-          if (onSpan(offset, slot.nameSpan)) {
-            return { kind: "slot-name", component, name: slot.name, span: slot.nameSpan };
+        break;
+      }
+      case "slot": {
+        if (onSpan(offset, item.nameSpan)) {
+          return { kind: "slot-name", component, name: item.name, span: item.nameSpan };
+        }
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "variant": {
+        if (onSpan(offset, item.nameSpan))
+          return { kind: "variant-name", component, variant: item };
+        if (item.defaultSpan && onSpan(offset, item.defaultSpan)) {
+          const arm = item.arms.find((a) => a.name === item.defaultArm);
+          if (arm) return { kind: "variant-arm-name", component, variant: item, arm };
+        }
+        for (const arm of item.arms) {
+          if (onSpan(offset, arm.nameSpan)) {
+            return { kind: "variant-arm-name", component, variant: item, arm };
           }
-          const inner = styleItemsTarget(slot.items, offset, component);
-          if (inner) return inner;
+          const hit = componentBodyTarget(arm.body, offset, component);
+          if (hit) return hit;
         }
         break;
       }
+      case "when": {
+        for (const condition of item.conditions) {
+          if (onSpan(offset, condition.variantSpan)) {
+            const variant = findVariant(component, condition.variant);
+            if (variant) return { kind: "variant-name", component, variant };
+          }
+          if (onSpan(offset, condition.valueSpan)) {
+            const variant = findVariant(component, condition.variant);
+            const arm = variant?.arms.find((a) => a.name === condition.value);
+            if (variant && arm) return { kind: "variant-arm-name", component, variant, arm };
+          }
+        }
+        const hit = componentBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        break;
+      }
       case "tokens": {
-        for (const group of item.groups) {
-          const hit = tokenGroupTarget(group, offset, "component", component);
+        for (const entry of item.entries) {
+          const dot = entry.name.indexOf(".");
+          const groupName = dot === -1 ? "local" : entry.name.slice(0, dot);
+          const hit = tokenEntryTarget(entry, offset, groupName, "component", component);
           if (hit) return hit;
         }
         break;
@@ -183,85 +212,117 @@ function componentTarget(component: ComponentDecl, offset: number): AstTarget | 
   return null;
 }
 
-function tokenGroupTarget(
-  group: TokenGroup,
+function nestSlotsTarget(
+  slots: { name: string; nameSpan: Span; body: StyleBodyItem[] }[],
   offset: number,
+  component: ComponentDecl,
+): AstTarget | null {
+  for (const slot of slots) {
+    if (onSpan(offset, slot.nameSpan)) {
+      return { kind: "slot-name", component, name: slot.name, span: slot.nameSpan };
+    }
+    const hit = styleBodyTarget(slot.body, offset, component);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function tokenEntryTarget(
+  entry: TokenEntry,
+  offset: number,
+  groupName: string,
   owner: "theme" | "component",
   component: ComponentDecl | null,
 ): AstTarget | null {
-  const entries = [...group.entries, ...group.overrides.flatMap((o) => o.entries)];
-  for (const entry of entries) {
-    // Alias refs inside the entry value (`accent = color.base;`).
-    const valueHit = valueTarget(entry.value, offset, component);
-    if (valueHit) return valueHit;
-    if (onSpan(offset, entry.nameSpan)) {
-      return {
-        kind: "token-entry",
-        group,
-        name: entry.name,
-        span: entry.nameSpan,
-        value: entry.value.text,
-        doc: entry.doc,
-        owner,
-        component,
-      };
-    }
+  const valueHit = valueTarget(entry.value, offset, component);
+  if (valueHit) return valueHit;
+  for (const mv of entry.modeValues) {
+    const hit = valueTarget(mv.value, offset, component);
+    if (hit) return hit;
+  }
+  if (onSpan(offset, entry.nameSpan)) {
+    return { kind: "token-entry", entry, groupName, span: entry.nameSpan, owner, component };
   }
   return null;
 }
 
 function styleBodyTarget(
-  body: StyleBody,
+  items: StyleBodyItem[],
   offset: number,
   component: ComponentDecl | null,
 ): AstTarget | null {
-  for (const item of body.items) {
-    if (item.kind === "slotblock") {
-      if (component && onSpan(offset, item.nameSpan)) {
-        return { kind: "slot-name", component, name: item.name, span: item.nameSpan };
+  for (const item of items) {
+    switch (item.kind) {
+      case "decl": {
+        const hit = declTarget(item, offset, component);
+        if (hit) return hit;
+        break;
       }
-      const hit = styleItemsTarget(item.items, offset, component);
-      if (hit) return hit;
-    } else {
-      const hit = styleItemsTarget([item], offset, component);
-      if (hit) return hit;
+      case "nest": {
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        if (component) {
+          const slotHit = nestSlotsTarget(item.slots, offset, component);
+          if (slotHit) return slotHit;
+        }
+        break;
+      }
+      case "context": {
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "atrule": {
+        const hit = atRuleTarget(item, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "raw":
+        break;
     }
   }
   return null;
 }
 
-function styleItemsTarget(
-  items: StyleItem[],
+function componentBodyTarget(
+  items: ComponentBodyItem[],
   offset: number,
-  component: ComponentDecl | null,
+  component: ComponentDecl,
 ): AstTarget | null {
   for (const item of items) {
-    if (item.kind === "decl") {
-      const hit = declTarget(item, offset, component);
-      if (hit) return hit;
-    } else if (item.kind === "use") {
-      if (onSpan(offset, item.recipeSpan)) {
-        return { kind: "use-recipe", name: item.recipe, span: item.recipeSpan };
-      }
-    } else if (item.kind === "atrule") {
-      const hit = atRuleTarget(item, offset, component);
-      if (hit) return hit;
-    } else {
-      for (const decl of item.items) {
-        const hit = declTarget(decl, offset, component);
+    switch (item.kind) {
+      case "decl": {
+        const hit = declTarget(item, offset, component);
         if (hit) return hit;
+        break;
       }
-      // Cross-slot blocks inside states ("group hover").
-      for (const slot of item.slots) {
-        if (component && onSpan(offset, slot.nameSpan)) {
-          return { kind: "slot-name", component, name: slot.name, span: slot.nameSpan };
-        }
-        for (const decl of slot.items) {
-          if (decl.kind !== "decl") continue;
-          const hit = declTarget(decl, offset, component);
-          if (hit) return hit;
-        }
+      case "nest": {
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        const slotHit = nestSlotsTarget(item.slots, offset, component);
+        if (slotHit) return slotHit;
+        break;
       }
+      case "context": {
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "slotblock": {
+        if (onSpan(offset, item.nameSpan)) {
+          return { kind: "slot-name", component, name: item.name, span: item.nameSpan };
+        }
+        const hit = styleBodyTarget(item.body, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "atrule": {
+        const hit = atRuleTarget(item, offset, component);
+        if (hit) return hit;
+        break;
+      }
+      case "raw":
+        break;
     }
   }
   return null;
@@ -272,41 +333,32 @@ function declTarget(
   offset: number,
   component: ComponentDecl | null,
 ): AstTarget | null {
-  const propSpan: Span = {
-    start: decl.span.start,
-    end: decl.span.start + decl.property.length,
-    line: decl.span.line,
-    col: decl.span.col,
-  };
-  if (onSpan(offset, propSpan)) {
-    return { kind: "css-property", name: decl.property, span: propSpan };
+  if (onSpan(offset, decl.propertySpan)) {
+    return { kind: "css-property", name: decl.property, span: decl.propertySpan };
   }
   return valueTarget(decl.value, offset, component);
 }
 
 function valueTarget(
-  value: RawValue,
+  value: ValueExpr,
   offset: number,
   component: ComponentDecl | null,
 ): AstTarget | null {
   if (!onSpan(offset, value.span)) return null;
-  for (const word of value.words) {
-    if (word.kind === "ref" && onSpan(offset, word.span)) {
-      return { kind: "token-ref", word, component };
-    }
-  }
-  return null;
+  const hit = refAtOffset(value, offset);
+  if (!hit) return null;
+  return { kind: "token-ref", path: hit.path, span: hit.span, component };
 }
 
-/** Recurses into a raw at-rule body so token refs inside `@media`/`@supports`
- *  declarations still resolve. `@keyframes` bodies are pure pass-through CSS —
- *  their refs are not resolved. */
+/** Recurses into an at-rule body so token refs inside `@media`/`@supports`
+ *  declarations still resolve, including nested `component`/`style` decls
+ *  (e.g. inside `@layer`). */
 function atRuleTarget(
-  atRule: import("@arviahq/compiler").AtRule,
+  atRule: AtRule,
   offset: number,
   component: ComponentDecl | null,
 ): AstTarget | null {
-  if (atRule.name === "keyframes" || !atRule.body) return null;
+  if (!atRule.body) return null;
   return atRuleBodyTarget(atRule.body, offset, component);
 }
 
@@ -327,22 +379,26 @@ function atRuleBodyTarget(
     const hit = atRuleTarget(nested, offset, component);
     if (hit) return hit;
   }
+  for (const nestedItem of body.items) {
+    if (nestedItem.kind === "component") {
+      const hit = componentTarget(nestedItem, offset);
+      if (hit) return hit;
+    } else {
+      if (onSpan(offset, nestedItem.nameSpan)) return { kind: "style-name", style: nestedItem };
+      const composeHit = composeTarget(nestedItem.composes, nestedItem.composesSpans, offset);
+      if (composeHit) return composeHit;
+      const hit = styleBodyTarget(nestedItem.body, offset, null);
+      if (hit) return hit;
+    }
+  }
+  const hit = styleBodyTarget(body.styleItems, offset, component);
+  if (hit) return hit;
   return null;
 }
 
-function settingsTarget(
-  entries: DefaultEntry[],
-  offset: number,
-  component: ComponentDecl,
-  context: "defaults" | "compound",
-): AstTarget | null {
-  for (const entry of entries) {
-    if (onSpan(offset, entry.variantSpan)) {
-      return { kind: "variant-setting", component, entry, part: "variant", context };
-    }
-    if (onSpan(offset, entry.valueSpan)) {
-      return { kind: "variant-setting", component, entry, part: "value", context };
-    }
+export function findVariant(component: ComponentDecl, name: string): VariantBlock | undefined {
+  for (const item of component.items) {
+    if (item.kind === "variant" && item.name === name) return item;
   }
-  return null;
+  return undefined;
 }

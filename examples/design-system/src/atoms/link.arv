@@ -1,49 +1,42 @@
 // Link: tone variants and pseudo-class states.
+import { color, font, duration, FocusRing } from "../theme.arv"
 
 component Link {
-  base {
-    text-decoration: none;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color duration.fast;
-    use FocusRing;
+  base composes FocusRing {
+    text-decoration: none
+    font-weight: 500
+    cursor: pointer
+    transition: color duration.fast
 
     &:hover {
-      text-decoration: underline;
+      text-decoration: underline
     }
   }
 
-  variants {
-    tone {
-      primary {
-        color: color.primary;
-        &:hover {
-          color: color.primaryHover;
-        }
-      }
-      muted {
-        color: color.muted;
-        &:hover {
-          color: color.text;
-        }
-      }
-      danger {
-        color: color.danger;
-        &:hover {
-          color: color.dangerHover;
-        }
+  variant tone: primary {
+    primary {
+      color: color.primary
+      &:hover {
+        color: color.primaryHover
       }
     }
-
-    size {
-      sm { font-size: font.sm; }
-      md { font-size: font.md; }
-      lg { font-size: font.lg; }
+    muted {
+      color: color.muted
+      &:hover {
+        color: color.text
+      }
+    }
+    danger {
+      color: color.danger
+      &:hover {
+        color: color.dangerHover
+      }
     }
   }
 
-  defaults {
-    tone: primary;
-    size: md;
+  variant size: md {
+    sm { font-size: font.sm }
+    md { font-size: font.md }
+    lg { font-size: font.lg }
   }
 }

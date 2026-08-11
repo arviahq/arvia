@@ -1,6 +1,4 @@
-/** Normalized, fully-resolved representation consumed by the generators.
- *  By IR time: token refs are inlined values, recipes are flattened,
- *  the implicit `root` slot is materialized. */
+/** Normalized IR for Arvia v2 generators. */
 
 import type { Span } from "../diagnostics.js";
 
@@ -10,28 +8,27 @@ export interface DeclIR {
 }
 
 export interface StateIR {
-  /** Selector suffixes appended to the owning class, e.g. [":hover", ":focus"].
-   *  A leading space marks a descendant part (`" .child"`). */
   selectors: string[];
   decls: DeclIR[];
-  /** Cross-slot declarations ("group hover"): targetSlot → decls, emitted as
-   *  `.owner<suffix> .targetSlotBaseClass`. Component contexts only. */
   slotDecls?: Record<string, DeclIR[]>;
 }
 
-/** A raw CSS at-rule, lowered for emission. `prelude` is the final CSS head
- *  (e.g. `@media (min-width: 768px)`, `@keyframes pulse`). */
+/** `${Path} middle & { … }` — style this element when an ancestor matches. */
+export interface ContextStateIR {
+  /** Resolved class of the referenced style or component slot. */
+  contextClass: string;
+  /** Selector text after the context class, including the combinator before `&`. */
+  middle: string;
+  decls: DeclIR[];
+}
+
 export interface AtRuleIR {
-  /** At-keyword without '@' (e.g. "media", "font-face") — drives verbatim vs
-   *  class-scoped emission for descriptor at-rules. */
   name: string;
   prelude: string;
   decls: DeclIR[];
   rules: RawRuleIR[];
   atRules: AtRuleIR[];
-  /** A blockless statement at-rule (`@import "x";`) — emitted as `prelude;`. */
   statement?: boolean;
-  /** Source span of the at-keyword, for CSS source maps (free at-rules only). */
   anchor?: Span;
 }
 
@@ -45,23 +42,37 @@ export interface RawRuleIR {
 export interface StyleIR {
   decls: DeclIR[];
   states: StateIR[];
-  /** Raw at-rules attached to this slot/style, emitted scoped to its class. */
+  /** Context-ref rules (`${Path} middle &`). */
+  contexts?: ContextStateIR[];
   atRules: AtRuleIR[];
+  raw?: string[];
 }
 
 export type RecipeIR = StyleIR;
 
-/** Per-token values keyed by theme mode name. */
 export type TokenModes = Record<string, string>;
 
-/** Tokens + resolved recipes shared across files (the conventional theme file). */
 export interface ThemeEnv {
-  /** null = single-mode (inline token values); non-null = CSS custom properties. */
+  /** null = inline literals; non-null = CSS custom properties for moded tokens */
   modes: string[] | null;
   tokens: Record<string, Record<string, string | TokenModes>>;
-  /** Prose documentation keyed by token group and name. */
   tokenDocs: Record<string, Record<string, string>>;
+  tokenTypes: Record<string, Record<string, string>>;
   recipes: Record<string, RecipeIR>;
+  contracts: Record<string, Record<string, string>>;
+  themes: Record<string, { contract: string; className: string; slots: Record<string, string> }>;
+  vars: Record<string, { cssVar: string; type: string; fallback: string | null }>;
+  keyframes: Record<string, string>;
+  /** Exported style compose targets (flattened). */
+  styles: Record<string, StyleIR>;
+  /**
+   * Compiled class names keyed by absolute/source filename, then declaration
+   * name. Context refs resolve through {@link buildContextScope}, which only
+   * exposes same-file names and explicit imports — never the whole registry.
+   */
+  styleClassesByFile: Record<string, Record<string, string>>;
+  /** Per-file component slot class names: file → Component → slot → class. */
+  componentClassesByFile: Record<string, Record<string, Record<string, string>>>;
 }
 
 export function emptyEnv(): ThemeEnv {
@@ -69,7 +80,15 @@ export function emptyEnv(): ThemeEnv {
     modes: null,
     tokens: {},
     tokenDocs: {},
+    tokenTypes: {},
     recipes: {},
+    contracts: {},
+    themes: {},
+    vars: {},
+    keyframes: {},
+    styles: {},
+    styleClassesByFile: {},
+    componentClassesByFile: {},
   };
 }
 
@@ -77,11 +96,14 @@ export function cssVarName(group: string, name: string): string {
   return `--arvia-${group}-${name}`;
 }
 
-/** True when `value` is a single CSS color (hex, functional notation, or a
- *  color keyword) — i.e. eligible to collapse into a `light-dark()` call.
- *  Multi-token values like `0 1px 2px rgba(...)` (box-shadow) return false and
- *  keep their per-mode override blocks. Named colors (`red`) aren't matched;
- *  they fall back to overrides too, which still renders correctly. */
+export function themeSlotVar(theme: string, slot: string): string {
+  return `--arvia-theme-${theme}-${slot}`;
+}
+
+export function runtimeVarName(name: string): string {
+  return `--arvia-var-${name}`;
+}
+
 export function isColorValue(value: string): boolean {
   const v = value.trim();
   if (/^#[0-9a-fA-F]{3,8}$/.test(v)) return true;
@@ -94,7 +116,6 @@ export interface ThemeVarIR {
   group: string;
   name: string;
   doc: string | null;
-  /** Resolved CSS values per mode (refs already substituted). */
   byMode: Record<string, string>;
 }
 
@@ -103,12 +124,17 @@ export function emptyStyle(): StyleIR {
 }
 
 export function isEmptyStyle(s: StyleIR): boolean {
-  return s.decls.length === 0 && s.states.length === 0 && s.atRules.length === 0;
+  return (
+    s.decls.length === 0 &&
+    s.states.length === 0 &&
+    s.atRules.length === 0 &&
+    !(s.contexts && s.contexts.length) &&
+    !(s.raw && s.raw.length)
+  );
 }
 
 export interface VariantValueIR {
   name: string;
-  /** Only slots actually styled by this value appear here. */
   slots: Record<string, StyleIR>;
 }
 
@@ -118,45 +144,56 @@ export interface VariantIR {
 }
 
 export interface CompoundIR {
-  /** [variant, value] pairs in variant-declaration order. */
   match: [string, string][];
   slots: Record<string, StyleIR>;
 }
 
 export interface ComponentIR {
   name: string;
-  /** Span of the component name in the .arv source (for editor navigation). */
   nameSpan: Span;
   hash: string;
-  /** Project-relative source path. Combined with `name` it forms the
-   *  untruncated identity that seeds minified class hashes (so they never
-   *  collide between components the way the truncated `hash` could). */
   rel: string;
-  /** When true, class names are emitted as short identifier-safe hashes
-   *  (production); when false, the readable `Component_variant_value_slot_hash`
-   *  form (development / debugging). */
   minify: boolean;
-  /** `root` first, then declared slots in source order. */
   slotNames: string[];
   base: Record<string, StyleIR>;
   variants: VariantIR[];
   compounds: CompoundIR[];
   defaults: Record<string, string>;
-  /** Enclosing at-rule preludes (outer→inner) when declared inside an at-rule,
-   *  e.g. `["@layer base"]`. The component's CSS is wrapped in this chain. */
+  composeClassNames: string[];
   layers?: string[];
 }
 
-/** Standalone exported class from a top-level `style` declaration. */
 export interface StyleDeclIR {
   name: string;
-  /** Span of the style name in the .arv source (for editor navigation). */
   nameSpan: Span;
   hash: string;
   className: string;
   style: StyleIR;
-  /** Enclosing at-rule preludes (outer→inner) when declared inside an at-rule. */
+  composeClassNames: string[];
   layers?: string[];
+}
+
+export interface ThemeInstanceIR {
+  name: string;
+  nameSpan: Span;
+  contract: string;
+  className: string;
+  slots: { name: string; cssVar: string; value: string }[];
+}
+
+export interface VarIR {
+  name: string;
+  nameSpan: Span;
+  cssVar: string;
+  type: string;
+  fallback: string | null;
+}
+
+export interface KeyframesIR {
+  name: string;
+  nameSpan: Span;
+  animationName: string;
+  steps: { offset: string; decls: DeclIR[] }[];
 }
 
 export interface GlobalRuleIR {
@@ -166,12 +203,13 @@ export interface GlobalRuleIR {
 
 export interface FileIR {
   globals: GlobalRuleIR[];
-  /** Raw at-rules from the top level and `global {}`, emitted verbatim. */
   globalAtRules: AtRuleIR[];
   components: ComponentIR[];
-  /** Exported single-class styles, emitted after components (utilities-last). */
   styles: StyleDeclIR[];
-  /** CSS custom property definitions when the source file declares theme modes. */
   themeVars: ThemeVarIR[];
   themeModes: string[] | null;
+  themes: ThemeInstanceIR[];
+  vars: VarIR[];
+  keyframes: KeyframesIR[];
+  layer: string | null;
 }

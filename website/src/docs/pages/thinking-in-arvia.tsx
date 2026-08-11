@@ -12,12 +12,12 @@ export const thinking_in_arviaMeta: DocPageMeta = {
   title: <fbt desc="Docs page title — Thinking in Arvia">{"Thinking in Arvia"}</fbt>,
   description: (
     <fbt desc="Docs page description — The mental model behind Arvia.">
-      {"The mental model: what the compiler does for you, and which construct to reach for."}
+      {"The mental model: modules, one class per style, and which construct to reach for."}
     </fbt>
   ),
   nav: { section: "deep-dives", order: 0 },
   searchText:
-    "Arvia becomes easy once you internalize one model: an `.arv` file is not a stylesheet, it is a description of decisions — what tokens exist, what variants a component offers, what changes at a breakpoint. The compiler turns those decisions into CSS classes and a function that picks the right ones. This page builds that model. You author decisions, not classes In hand-written CSS, a button with two sizes and two tones means you invent class names, remember which combine with which, and keep the markup in sync. In Arvia you state the decision space — size is sm or lg, tone is primary or danger — and the compiler derives everything mechanical: the classes, the cascade order, the TypeScript types, the function that maps props to class strings. A useful consequence: invalid combinations are unrepresentable. There is no way to apply a size the component does not declare, misspell a token, or forget the compound rule for small danger buttons — the checker and the generated types catch all three before the browser is involved. One theme, visible everywhere Arvia has no import statement. Instead, one shared theme file (configured in the Vite plugin, `src/theme.arv` by convention) forms a global environment: its tokens, recipes, and keyframes are visible to every `.arv` file in the project. When `button.arv` says `color.primary` or `use FocusRing`, the compiler resolves the name against that environment — that is the whole module system. This is a deliberate trade. Design tokens are global by nature — a spacing scale that differs per file is a bug, not flexibility. Making the theme ambient removes the import ceremony from every file while keeping references fully checked: an unknown token is a compile error with a did-you-mean suggestion, not a silently broken style. Scoping still exists where it matters: a component's `tokens` block declares values visible only inside that component, shadowing the theme. Global by default, local by choice. Choosing the right construct Four constructs produce styles, and they form a ladder of capability. Start at the top and stop as soon as your need is met: Reach for When It gives you global The rule targets the document itself: resets, body typography, third-party class overrides. Raw CSS rules, emitted verbatim with tokens resolved. style One reusable class with no props: a truncation helper, a layout utility. A single hashed class exported as a string constant. recipe A fragment shared across components — focus rings, surfaces — that should not exist as a class of its own. Declarations inlined wherever 'use' pulls them in; zero output by itself. component Anything with props: variants, multiple styled elements (slots), responsive or compound behavior. A typed function returning one class string per slot. Two common graduations: a style that wants a second visual flavor becomes a component with one variant; a clump of declarations copy-pasted between two components becomes a recipe. The compiler nudges you — putting variants inside a style is an error whose message says to use a component. Variant or compound? Token or local token? A variant is an axis callers choose (size, tone). A `compound` block is extra styling for a specific combination of axes — it adds no props, it refines existing ones. A theme token is a system-wide decision (your spacing scale). A local token is a component implementation detail (this chip's exact pill radius) — real values with names, but no global footprint. A `responsive` block follows the viewport; a `container` block follows the component's own rendered width. Prefer containers for anything that can appear in both a sidebar and a main column. Trust the output Because class names are hashed from the file path and component name — never from the style content — editing a padding value changes only the CSS, byte-for-byte leaving the JS alone. That is why dev-server updates are instant CSS swaps, and why the generated output stays diffable and predictable in production. When you want to see exactly what you shipped, read [How compilation works](/docs/compilation).",
+    "Arvia is built on two ideas: an .arv file is an ordinary ES module, and a style only ever styles the element it's on — never a descendant. Everything else in the language exists to make those two ideas sufficient. Modules, not an environment Every name — a token group, a contract, a style, a component — is visible only where you import it, exactly like TypeScript. There is no ambient theme and nothing implicit: an unimported reference is a compile error. Self-styling, and where component fits in A style styles exactly the element it's put on. A component is not an exception to this — it's a bundle of several self-styling parts (slots) under one name, still only ever addressing its own slots, never reaching into another component. Two components react to each other's state today only through composes (inlining another style's declarations at compile time into one class) — a context ref for reacting to an ancestor is designed but not implemented yet. The construct ladder: global/raw for document-level rules outside any style's scope; style for one class, self-styling only, no props; + composes to splice another style's declarations in, inlined, one compiled class; component the moment you need more than one part or a prop, starting from an implicit root slot; + slot (declared by use, or slot name { }) for more parts; + variant name: default for a typed, optional-by-default choice; + when for styling a specific combination of variant values. Tokens, contracts, and vars form a similar small ladder for values: a token is a fixed compile-time constant; a contract plus theme implements blocks are named, coexisting, compile-time-resolved skins, always exposed as var() references from TS; a var is a real runtime CSS custom property, set imperatively, for values no compile-time construct can know ahead of render. Trust the output Class names are hashed from the file path and declared name, not from style content, so editing a declaration changes only the CSS. composes is the one exception worth internalizing precisely: it flattens at compile time rather than joining two classes, so the composing construct's own declarations always win a conflict through plain declaration order, not through any cascade-layer machinery. See Composition for the full mechanics, and Components for the multi-part construct.",
 };
 
 export function ThinkingInArviaPage() {
@@ -26,143 +26,133 @@ export function ThinkingInArviaPage() {
       <DocP>
         <fbt desc="Docs content — thinking: opening">
           {
-            "Arvia becomes easy once you internalize one model: an `.arv` file is not a stylesheet, it is a description of decisions — what tokens exist, what variants a component offers, what changes at a breakpoint. The compiler turns those decisions into CSS classes and a function that picks the right ones. This page builds that model."
+            "Arvia is built on two ideas: an `.arv` file is an ordinary ES module, and a style only ever styles the element it's on — never a descendant. Everything else in the language exists to make those two ideas sufficient."
           }
         </fbt>
       </DocP>
       <DocH2>
-        <fbt desc="Docs content — heading: decisions">{"You author decisions, not classes"}</fbt>
+        <fbt desc="Docs content — heading: modules">{"Modules, not an environment"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — thinking: decision space">
+        <fbt desc="Docs content — thinking: modules">
           {
-            "In hand-written CSS, a button with two sizes and two tones means you invent class names, remember which combine with which, and keep the markup in sync. In Arvia you state the decision space — size is sm or lg, tone is primary or danger — and the compiler derives everything mechanical: the classes, the cascade order, the TypeScript types, the function that maps props to class strings."
+            "Every name — a token group, a `contract`, a `style`, a `component` — is visible only where you import it, exactly like TypeScript. There is no ambient theme and nothing implicit: an unimported reference is a compile error, not a lookup into some shared global scope."
           }
         </fbt>
       </DocP>
       <DocP>
-        <fbt desc="Docs content — thinking: unrepresentable">
+        <fbt desc="Docs content — thinking: why modules">
           {
-            "A useful consequence: invalid combinations are unrepresentable. There is no way to apply a size the component does not declare, misspell a token, or forget the compound rule for small danger buttons — the checker and the generated types catch all three before the browser is involved."
+            "This makes an `.arv` file's dependencies fully legible from its import list — reading the top of a file tells you everything it can possibly reference."
           }
         </fbt>
       </DocP>
       <DocH2>
-        <fbt desc="Docs content — heading: one theme">{"One theme, visible everywhere"}</fbt>
+        <fbt desc="Docs content — heading: self-styling">
+          {"Self-styling — and where component fits in"}
+        </fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — thinking: shared environment">
+        <fbt desc="Docs content — thinking: self-styling">
           {
-            "Arvia has no import statement. Instead, one shared theme file (configured in the Vite plugin, `src/theme.arv` by convention) forms a global environment: its tokens, recipes, and keyframes are visible to every `.arv` file in the project. When `button.arv` says `color.primary` or `use FocusRing`, the compiler resolves the name against that environment — that is the whole module system."
+            "A [`style`](/docs/styles) styles exactly the element it's put on, full stop — no descendant selector, no reaching into a child, checked at compile time (`ARV250`)."
           }
         </fbt>
       </DocP>
       <DocP>
-        <fbt desc="Docs content — thinking: why ambient">
+        <fbt desc="Docs content — thinking: component not an exception">
           {
-            "This is a deliberate trade. Design tokens are global by nature — a spacing scale that differs per file is a bug, not flexibility. Making the theme ambient removes the import ceremony from every file while keeping references fully checked: an unknown token is a compile error with a did-you-mean suggestion, not a silently broken style."
+            "A [`component`](/docs/components) is not an exception to this rule — it's a *bundle of several self-styling parts* (slots) under one name. Each slot is still only ever addressed from inside its own component; there's no `Other.slot { … }` syntax to reach into a different component's part. Two components reacting to each other's state use [`composes`](/docs/composition) (splice declarations at compile time) or a [context ref](/docs/styles) (`${Card}:hover &`) so the child styles itself when the ancestor matches."
           }
         </fbt>
       </DocP>
-      <DocCallout tone="info">
-        <fbt desc="Docs note — thinking: local tokens exist">
-          {
-            "Scoping still exists where it matters: a component's `tokens` block declares values visible only inside that component, shadowing the theme. Global by default, local by choice."
-          }
-        </fbt>
-      </DocCallout>
       <DocH2>
-        <fbt desc="Docs content — heading: right construct">{"Choosing the right construct"}</fbt>
+        <fbt desc="Docs content — heading: ladder">{"The construct ladder"}</fbt>
       </DocH2>
       <DocP>
         <fbt desc="Docs content — thinking: ladder lead-in">
           {
-            "Four constructs produce styles, and they form a ladder of capability. Start at the top and stop as soon as your need is met:"
+            "Reach for the least amount of construct that expresses what you need, and add on top as requirements grow:"
           }
         </fbt>
       </DocP>
       <DocTable
         headers={[
-          <fbt desc="Docs table header — reach for">{"Reach for"}</fbt>,
-          <fbt desc="Docs table header — when">{"When"}</fbt>,
-          <fbt desc="Docs table header — it gives you">{"It gives you"}</fbt>,
+          <fbt desc="Docs table header — rung">{"Rung"}</fbt>,
+          <fbt desc="Docs table header — adds">{"What it adds"}</fbt>,
         ]}
         rows={[
           [
-            "global",
-            <fbt desc="Docs table cell — when global">
-              {
-                "The rule targets the document itself: resets, body typography, third-party class overrides."
-              }
-            </fbt>,
-            <fbt desc="Docs table cell — global gives">
-              {"Raw CSS rules, emitted verbatim with tokens resolved."}
+            "global / raw",
+            <fbt desc="Docs table cell — global raw">
+              {"Document-level rules, outside any style's scope."}
             </fbt>,
           ],
           [
             "style",
-            <fbt desc="Docs table cell — when style">
-              {"One reusable class with no props: a truncation helper, a layout utility."}
-            </fbt>,
-            <fbt desc="Docs table cell — style gives">
-              {"A single hashed class exported as a string constant."}
-            </fbt>,
+            <fbt desc="Docs table cell — style">{"One class, self-styling only, no props."}</fbt>,
           ],
           [
-            "recipe",
-            <fbt desc="Docs table cell — when recipe">
-              {
-                "A fragment shared across components — focus rings, surfaces — that should not exist as a class of its own."
-              }
-            </fbt>,
-            <fbt desc="Docs table cell — recipe gives">
-              {"Declarations inlined wherever 'use' pulls them in; zero output by itself."}
+            "+ composes",
+            <fbt desc="Docs table cell — composes">
+              {"Another style's declarations, spliced in at compile time — still one class."}
             </fbt>,
           ],
           [
             "component",
-            <fbt desc="Docs table cell — when component">
+            <fbt desc="Docs table cell — component">
               {
-                "Anything with props: variants, multiple styled elements (slots), responsive or compound behavior."
+                "A second element (implicit `root` slot) or a prop — the moment `style` isn't enough."
               }
             </fbt>,
-            <fbt desc="Docs table cell — component gives">
-              {"A typed function returning one class string per slot."}
+          ],
+          [
+            "+ slot",
+            <fbt desc="Docs table cell — slot">
+              {"More parts, declared by use or pre-registered with `slot name { }`."}
+            </fbt>,
+          ],
+          [
+            "+ variant : default",
+            <fbt desc="Docs table cell — variant">
+              {"A typed choice from the call site, optional by default."}
+            </fbt>,
+          ],
+          [
+            "+ when",
+            <fbt desc="Docs table cell — when">
+              {"Styles for one specific combination of variant values."}
             </fbt>,
           ],
         ]}
       />
+      <DocH2>
+        <fbt desc="Docs content — heading: value ladder">{"Tokens, contracts, and vars"}</fbt>
+      </DocH2>
       <DocP>
-        <fbt desc="Docs content — thinking: graduations">
-          {
-            "Two common graduations: a style that wants a second visual flavor becomes a component with one variant; a clump of declarations copy-pasted between two components becomes a recipe. The compiler nudges you — putting variants inside a style is an error whose message says to use a component."
-          }
+        <fbt desc="Docs content — thinking: value ladder">
+          {"Values form a similar small ladder, ordered by how late they're decided:"}
         </fbt>
       </DocP>
-      <DocH2>
-        <fbt desc="Docs content — heading: finer choices">
-          {"Variant or compound? Token or local token?"}
-        </fbt>
-      </DocH2>
       <DocUl>
         <DocLi>
-          <fbt desc="Docs list item — variant vs compound">
+          <fbt desc="Docs list item — token">
             {
-              "A variant is an axis callers choose (size, tone). A `compound` block is extra styling for a specific combination of axes — it adds no props, it refines existing ones."
+              "A [`token`](/docs/tokens) is a fixed compile-time constant — inlined when its group has no modes, a `var()` when it does."
             }
           </fbt>
         </DocLi>
         <DocLi>
-          <fbt desc="Docs list item — theme vs local token">
+          <fbt desc="Docs list item — contract">
             {
-              "A theme token is a system-wide decision (your spacing scale). A local token is a component implementation detail (this chip's exact pill radius) — real values with names, but no global footprint."
+              "A [`contract`](/docs/contracts) plus `theme … implements` blocks give you named, coexisting, author-chosen skins — every slot resolves at compile time to a `var()` reference on that theme's class, always, not just once two themes coexist."
             }
           </fbt>
         </DocLi>
         <DocLi>
-          <fbt desc="Docs list item — responsive vs container">
+          <fbt desc="Docs list item — var">
             {
-              "A `responsive` block follows the viewport; a `container` block follows the component's own rendered width. Prefer containers for anything that can appear in both a sidebar and a main column."
+              "A [`var`](/docs/vars) is a real, runtime-settable CSS custom property — the one value in the language nothing else resolves at compile time."
             }
           </fbt>
         </DocLi>
@@ -173,10 +163,17 @@ export function ThinkingInArviaPage() {
       <DocP>
         <fbt desc="Docs content — thinking: trust output">
           {
-            "Because class names are hashed from the file path and component name — never from the style content — editing a padding value changes only the CSS, byte-for-byte leaving the JS alone. That is why dev-server updates are instant CSS swaps, and why the generated output stays diffable and predictable in production. When you want to see exactly what you shipped, read [How compilation works](/docs/compilation)."
+            "Class names are hashed from the file path and declared name — never from style content — so editing a declaration changes only the CSS, byte for byte leaving the JS alone."
           }
         </fbt>
       </DocP>
+      <DocCallout tone="warning">
+        <fbt desc="Docs note — thinking: composes flattens">
+          {
+            "`composes` is the one exception worth internalizing precisely: it **flattens at compile time** rather than joining two classes at runtime. The composing construct still exports exactly one class, with the composed style's declarations spliced in first — so the composing construct's own declarations always win a same-property conflict through plain CSS declaration order, not through any cascade-layer or specificity mechanism. See [Composition](/docs/composition) for the full mechanics, and [Components](/docs/components) for how `variant`/`when` classes, by contrast, genuinely do join at runtime."
+          }
+        </fbt>
+      </DocCallout>
     </DocArticle>
   );
 }

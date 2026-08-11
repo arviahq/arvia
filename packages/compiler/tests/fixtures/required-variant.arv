@@ -1,23 +1,13 @@
-// Mixed required/optional variants: `tone` has no defaults entry and must be
-// passed by callers; `size` falls back to its default.
-component Tag {
+token color {
+  primary = #635bff
+}
+
+component Badge {
   base {
-    display: inline-flex;
-    align-items: center;
+    display: inline-flex
   }
-
-  variants {
-    tone {
-      info { color: blue; }
-      danger { color: red; }
-    }
-    size {
-      sm { font-size: 12px; }
-      md { font-size: 14px; }
-    }
-  }
-
-  defaults {
-    size: sm;
+  variant tone {
+    info { background: color.primary }
+    danger { background: #e5484d }
   }
 }

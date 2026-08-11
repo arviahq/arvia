@@ -31,25 +31,34 @@ const _h = (base, variants, compounds, defaults, slots, props) => {
   return out;
 };`;
 
-/** Runtime values for the `tokens` export: `var()` references for moded
- *  themes (the custom properties carry the values), resolved literals for
- *  single-mode themes (no custom properties are emitted). */
+const VAR_HELPER = `const _varSet = (name) => (v) => ({ [name]: v });`;
+
 export function buildTokensObject(ir: FileIR): Record<string, Record<string, string>> {
   const tokens: Record<string, Record<string, string>> = {};
   for (const v of ir.themeVars) {
     (tokens[v.group] ??= {})[v.name] = ir.themeModes
       ? `var(${cssVarName(v.group, v.name)})`
-      : (v.byMode["default"] ?? "");
+      : (v.byMode["default"] ?? Object.values(v.byMode)[0] ?? "");
   }
   return tokens;
 }
 
 export function emitJs(ir: FileIR): string {
-  if (ir.components.length === 0 && ir.styles.length === 0 && ir.themeVars.length === 0) {
+  if (
+    ir.components.length === 0 &&
+    ir.styles.length === 0 &&
+    ir.themeVars.length === 0 &&
+    ir.themes.length === 0 &&
+    ir.vars.length === 0
+  ) {
     return `${HEADER}\nexport {};\n`;
   }
 
-  const parts: string[] = ir.components.length > 0 ? [HEADER, HELPER] : [HEADER];
+  const needsHelper = ir.components.length > 0;
+  const needsVarHelper = ir.vars.length > 0;
+  const parts: string[] = [HEADER];
+  if (needsHelper) parts.push(HELPER);
+  if (needsVarHelper) parts.push(VAR_HELPER);
 
   for (const c of ir.components) {
     const base: Record<string, string> = {};
@@ -89,7 +98,22 @@ export function emitJs(ir: FileIR): string {
   }
 
   for (const s of ir.styles) {
+    // Styles with no variants stay string consts; composed names joined at emit time in className
     parts.push(`export const ${s.name} = ${JSON.stringify(s.className)};`);
+  }
+
+  for (const t of ir.themes) {
+    const accessors: Record<string, string> = { className: t.className };
+    for (const slot of t.slots) {
+      accessors[slot.name] = `var(${slot.cssVar})`;
+    }
+    parts.push(`export const ${t.name} = ${JSON.stringify(accessors, null, 2)};`);
+  }
+
+  for (const v of ir.vars) {
+    parts.push(
+      `export const ${v.name} = { name: ${JSON.stringify(v.cssVar)}, set: _varSet(${JSON.stringify(v.cssVar)}) };`,
+    );
   }
 
   if (ir.themeVars.length > 0) {

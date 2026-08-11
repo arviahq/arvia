@@ -1,62 +1,64 @@
 component Nav {
   base {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    border-bottom: 1px solid color.border;
-    background: color.surface;
-    backdrop-filter: blur(8px);
+    position: sticky
+    top: 0
+    z-index: 50
+    border-bottom: 1px solid color.border
+    background: color.surface
+    backdrop-filter: blur(8px)
   }
 
-  slots {
-    root;
-    inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: space.3 space.4;
-      gap: space.2 space.4;
-    }
-    brand {
-      display: flex;
-      align-items: center;
-      gap: space.3;
-      font-weight: 700;
-      font-size: font.md;
-      letter-spacing: -0.02em;
-      text-decoration: none;
-      color: color.text;
-    }
-    links {
-      display: flex;
-      align-items: center;
-      gap: space.4;
-    }
-    actions {
-      display: flex;
-      align-items: center;
-      gap: space.2;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-    control {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      height: 30px;
-      min-height: 30px;
-      padding: 0 space.3;
-      line-height: 1;
-      font-size: font.xs;
-    }
-    controlIcon {
-      width: 30px;
-      min-width: 30px;
-      padding: 0;
-    }
+  slot inner {
+    display: flex
+    align-items: center
+    justify-content: space-between
+    flex-wrap: wrap
+    max-width: 1200px
+    margin: 0 auto
+    padding: space.3 space.4
+    gap: space.2 space.4
+  }
+
+  slot brand {
+    display: flex
+    align-items: center
+    gap: space.3
+    font-weight: 700
+    font-size: font.md
+    letter-spacing: -0.02em
+    text-decoration: none
+    color: color.text
+  }
+
+  slot links {
+    display: flex
+    align-items: center
+    gap: space.4
+  }
+
+  slot actions {
+    display: flex
+    align-items: center
+    gap: space.2
+    flex-wrap: wrap
+    min-width: 0
+  }
+
+  slot control {
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    box-sizing: border-box
+    height: 30px
+    min-height: 30px
+    padding: 0 space.3
+    line-height: 1
+    font-size: font.xs
+  }
+
+  slot controlIcon {
+    width: 30px
+    min-width: 30px
+    padding: 0
   }
 }

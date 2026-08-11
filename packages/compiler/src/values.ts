@@ -1,122 +1,189 @@
-import type { RawValue, ValueWord } from "./ast/nodes.js";
-import { cssVarName, type ThemeEnv } from "./ir/ir.js";
+import type { ValueExpr } from "./ast/nodes.js";
+import { cssVarName, runtimeVarName, themeSlotVar, type ThemeEnv } from "./ir/ir.js";
 
-export type RefWord = Extract<ValueWord, { kind: "ref" }>;
-
-function resolveTokenLiteral(
-  group: string,
-  name: string,
-  tokens: ThemeEnv["tokens"],
-  mode: string | null,
-  modes: string[] | null,
-  onUnknownToken?: (word: RefWord) => void,
-  word?: RefWord,
-): string | undefined {
-  const bucket = tokens[group];
-  if (!bucket) return undefined;
-  const entry = bucket[name];
-  if (entry === undefined) {
-    if (word) onUnknownToken?.(word);
-    return undefined;
-  }
-  if (typeof entry === "string") return entry;
-  const key = mode ?? modes?.[0];
-  return (key && entry[key]) ?? entry[modes?.[0] ?? ""] ?? Object.values(entry)[0];
-}
-
-/** Component-scoped tokens: group → name → literal value. */
 export type LocalTokens = Record<string, Record<string, string>>;
 
-/**
- * Returns the value text with theme token refs replaced by their values.
- * When `modes` is set, known token refs become `var(--arvia-<group>-<name>)`.
- * `localTokens` (component-scoped) shadow theme tokens and always inline to
- * literals — they are compile-time constants, never CSS variables.
- */
-export function substituteRefs(
-  value: RawValue,
-  env: Pick<ThemeEnv, "tokens" | "modes">,
-  onUnknownToken?: (word: RefWord) => void,
+function inferTypeFromRaw(text: string): string {
+  const v = text.trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(v) || /^(oklch|oklab|rgb|hsl|lab|lch|color|hwb)\(/i.test(v))
+    return "color";
+  if (/^-?[\d.]+(%)$/.test(v)) return "percentage";
+  if (/^-?[\d.]+(px|rem|em|vh|vw|ch|ex|cm|mm|in|pt|pc|vmin|vmax|Q)$/i.test(v)) return "length";
+  if (/^-?[\d.]+(deg|rad|grad|turn)$/i.test(v)) return "angle";
+  if (/^-?[\d.]+(s|ms)$/i.test(v)) return "time";
+  if (/^-?\d+$/.test(v)) return "integer";
+  if (/^-?[\d.]+$/.test(v)) return "number";
+  return "unknown";
+}
+
+/** Resolve a ValueExpr against the theme env to a CSS string. */
+export function resolveValue(
+  value: ValueExpr,
+  env: ThemeEnv,
   localTokens?: LocalTokens | null,
+  onUnknown?: (path: string[], span: ValueExpr["span"]) => void,
 ): string {
-  const refs = value.words
-    .filter((word): word is RefWord => word.kind === "ref")
-    .toSorted((a, b) => b.span.start - a.span.start);
-
-  let text = value.text;
-  for (const word of refs) {
-    let resolved: string | undefined;
-    const local = localTokens?.[word.group]?.[word.name];
-    if (local !== undefined) {
-      resolved = local;
-    } else if (env.modes) {
-      const bucket = env.tokens[word.group];
-      if (bucket && bucket[word.name] !== undefined) {
-        resolved = `var(${cssVarName(word.group, word.name)})`;
-      } else {
-        onUnknownToken?.(word);
+  switch (value.kind) {
+    case "raw": {
+      let text = value.text;
+      for (const [name, hashed] of Object.entries(env.keyframes)) {
+        text = text.replace(new RegExp(`\\b${name}\\b`, "g"), hashed);
       }
-    } else {
-      resolved = resolveTokenLiteral(
-        word.group,
-        word.name,
-        env.tokens,
-        null,
-        null,
-        onUnknownToken,
-        word,
+      // Also substitute token refs inside raw multi-value strings
+      text = text.replace(
+        /\b([A-Za-z_][\w-]*)\.([\w-]+)\b/g,
+        (full, group: string, name: string) => {
+          const local = localTokens?.[group]?.[name];
+          if (local !== undefined) return local;
+          const entry = env.tokens[group]?.[name];
+          if (entry === undefined) return full;
+          if (env.modes) return `var(${cssVarName(group, name)})`;
+          if (typeof entry === "string") return entry;
+          return Object.values(entry)[0] ?? full;
+        },
       );
+      return text;
     }
-    if (resolved === undefined) continue;
-    const offset = word.span.start - value.span.start;
-    text = text.slice(0, offset) + resolved + text.slice(offset + word.text.length);
+    case "ref": {
+      const path = value.path;
+      if (path.length === 1) {
+        const theme = env.themes[path[0]!];
+        if (theme) return theme.className; // rare
+      }
+      if (path.length >= 2) {
+        const [a, b] = path;
+        // Theme.slot → var(--arvia-theme-…)
+        if (env.themes[a!]) {
+          const theme = env.themes[a!]!;
+          if (theme.slots[b!] !== undefined) {
+            return `var(${themeSlotVar(a!, b!)})`;
+          }
+        }
+        // var name
+        if (env.vars[a!]) {
+          const v = env.vars[a!]!;
+          return v.fallback != null ? `var(${v.cssVar}, ${v.fallback})` : `var(${v.cssVar})`;
+        }
+        // token group.name
+        const local = localTokens?.[a!]?.[b!];
+        if (local !== undefined) return local;
+        // local flattened "group.name"
+        const flat = localTokens?.["."]?.[`${a}.${b}`];
+        if (flat !== undefined) return flat;
+
+        const bucket = env.tokens[a!];
+        if (bucket && bucket[b!] !== undefined) {
+          if (env.modes) return `var(${cssVarName(a!, b!)})`;
+          const entry = bucket[b!]!;
+          if (typeof entry === "string") return entry;
+          const first = env.modes?.[0] ?? Object.keys(entry)[0];
+          return (first && entry[first]) || Object.values(entry)[0] || "";
+        }
+        // keyframes ref
+        if (env.keyframes[a!]) return env.keyframes[a!]!;
+        onUnknown?.(path, value.span);
+        return path.join(".");
+      }
+      // single segment: runtime var or keyframes
+      if (env.vars[path[0]!]) {
+        const v = env.vars[path[0]!]!;
+        return v.fallback != null ? `var(${v.cssVar}, ${v.fallback})` : `var(${v.cssVar})`;
+      }
+      if (env.keyframes[path[0]!]) return env.keyframes[path[0]!]!;
+      onUnknown?.(path, value.span);
+      return path.join(".");
+    }
+    case "or": {
+      // accent or color.primary → var(--a, <resolved>)
+      if (
+        value.left.kind === "ref" &&
+        value.left.path.length === 1 &&
+        env.vars[value.left.path[0]!]
+      ) {
+        const v = env.vars[value.left.path[0]!]!;
+        const right = resolveValue(value.right, env, localTokens, onUnknown);
+        return `var(${v.cssVar}, ${right})`;
+      }
+      const l = resolveValue(value.left, env, localTokens, onUnknown);
+      const r = resolveValue(value.right, env, localTokens, onUnknown);
+      // if left already var(, nest
+      if (l.startsWith("var(")) {
+        return l.replace(/\)$/, `, ${r})`);
+      }
+      return r;
+    }
+    case "binary": {
+      const l = resolveValue(value.left, env, localTokens, onUnknown);
+      const r = resolveValue(value.right, env, localTokens, onUnknown);
+      const fold = tryFoldArithmetic(l, value.op, r);
+      if (fold != null) return fold;
+      return `calc(${l} ${value.op} ${r})`;
+    }
+    case "call": {
+      // color.primary.darken(10%) — compile-time on static tokens only
+      if (value.callee?.kind === "ref") {
+        const base = resolveValue(value.callee, env, localTokens, onUnknown);
+        if (base.startsWith("var(")) {
+          // runtime — leave as relative color hint in checker; emit as-is raw
+          return `${value.name}(${base}${value.args.length ? ", " + value.args.map((a) => resolveValue(a, env, localTokens, onUnknown)).join(", ") : ""})`;
+        }
+        if (value.name === "darken" || value.name === "lighten") {
+          // MVP: emit relative color syntax
+          const amount = value.args[0]
+            ? resolveValue(value.args[0], env, localTokens, onUnknown)
+            : "10%";
+          const sign = value.name === "darken" ? "-" : "+";
+          return `oklch(from ${base} calc(l ${sign} ${amount}) c h)`;
+        }
+      }
+      const args = value.args.map((a) => resolveValue(a, env, localTokens, onUnknown));
+      return `${value.name}(${args.join(", ")})`;
+    }
   }
-  return text;
 }
 
-/** Inlines token refs to literal values for a specific theme mode (CSS var definitions). */
-export function substituteRefsForMode(
-  value: RawValue,
-  tokens: ThemeEnv["tokens"],
-  mode: string,
-  modes: string[] | null,
-  onUnknownToken?: (word: RefWord) => void,
-): string {
-  const refs = value.words
-    .filter((word): word is RefWord => word.kind === "ref")
-    .toSorted((a, b) => b.span.start - a.span.start);
-
-  let text = value.text;
-  for (const word of refs) {
-    const resolved = resolveTokenLiteral(
-      word.group,
-      word.name,
-      tokens,
-      mode,
-      modes,
-      onUnknownToken,
-      word,
-    );
-    if (resolved === undefined) continue;
-    const offset = word.span.start - value.span.start;
-    text = text.slice(0, offset) + resolved + text.slice(offset + word.text.length);
+function tryFoldArithmetic(left: string, op: string, right: string): string | null {
+  const a = parseNumberUnit(left);
+  const b = parseNumberUnit(right);
+  if (!a || !b) return null;
+  if (op === "+" || op === "-") {
+    if (a.u !== b.u) return null;
+    const n = op === "+" ? a.n + b.n : a.n - b.n;
+    return `${n}${a.u}`;
   }
-  return text;
+  if (op === "*") {
+    if (a.u && b.u) return null; // px * px error — caller should check
+    const n = a.n * b.n;
+    return `${n}${a.u || b.u}`;
+  }
+  if (op === "/") {
+    if (!b.u && a.u) return `${a.n / b.n}${a.u}`;
+    if (a.u === b.u) return `${a.n / b.n}`;
+    return null;
+  }
+  return null;
 }
 
-/**
- * Inlines token refs inside an at-rule prelude to their LITERAL value. Media
- * and container conditions can't use `var()`, so even in a moded theme this
- * inlines the default-mode literal (never a `var()` reference). Non-ref text
- * passes through unchanged.
- */
-export function substitutePreludeRefs(
-  value: RawValue,
-  env: Pick<ThemeEnv, "tokens" | "modes">,
-  onUnknownToken?: (word: RefWord) => void,
-): string {
-  if (env.modes) {
-    return substituteRefsForMode(value, env.tokens, env.modes[0]!, env.modes, onUnknownToken);
-  }
-  return substituteRefs(value, { tokens: env.tokens, modes: null }, onUnknownToken);
+function parseNumberUnit(s: string): { n: number; u: string } | null {
+  const m = s.trim().match(/^(-?[\d.]+)([a-z%]*)$/i);
+  if (!m) return null;
+  return { n: Number(m[1]), u: m[2] || "" };
 }
+
+export function valueType(value: ValueExpr, env: ThemeEnv, local?: LocalTokens | null): string {
+  if (value.kind === "raw") return inferTypeFromRaw(value.text);
+  if (value.kind === "ref") {
+    const [g, n] = value.path;
+    if (g && n && env.tokenTypes[g]?.[n]) return env.tokenTypes[g]![n]!;
+    if (g && env.vars[g]) return env.vars[g]!.type;
+    if (g && n && env.themes[g]?.slots[n] !== undefined) {
+      const contract = env.contracts[env.themes[g]!.contract];
+      return contract?.[n] ?? "unknown";
+    }
+    if (local?.[g!]?.[n!]) return inferTypeFromRaw(local[g!]![n!]!);
+  }
+  if (value.kind === "or") return valueType(value.left, env, local);
+  return "unknown";
+}
+
+export { inferTypeFromRaw, runtimeVarName };

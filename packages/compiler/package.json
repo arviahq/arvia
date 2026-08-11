@@ -12,6 +12,9 @@
     "url": "git+https://github.com/arviahq/arvia.git",
     "directory": "packages/compiler"
   },
+  "bin": {
+    "arvia-diff": "./dist/cli/diff.mjs"
+  },
   "files": [
     "dist"
   ],

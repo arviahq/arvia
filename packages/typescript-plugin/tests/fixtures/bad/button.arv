@@ -1,8 +1,6 @@
 component Button {
-  variants {
-    tone {
-      primary {}
-      danger {}
-    }
+  variant tone: primary {
+    primary {}
+    danger {}
   }
 }

@@ -12,10 +12,9 @@ const isIdentPart = (c: string) => /[A-Za-z0-9_-]/.test(c);
 const isDigit = (c: string) => c >= "0" && c <= "9";
 
 /**
- * Pull lexer with parser-driven modes. The parser decides, from grammar
- * context, whether to pull a normal token (`next`), a raw declaration value
- * (`rawValue`, runs to an unnested `;` or `}`) or a raw selector
- * (`rawSelector`, runs to `{`).
+ * Pull lexer with parser-driven modes. The parser decides whether to pull a
+ * normal token (`next`), a raw declaration value (`rawValue`), a raw selector
+ * (`rawSelector`), or an at-rule prelude (`rawPrelude`).
  */
 export class Lexer {
   private pos = 0;
@@ -90,18 +89,11 @@ export class Lexer {
     }
   }
 
-  /** Skips trivia, then returns the next significant character (or null at EOF) without consuming it. */
   peekChar(): string | null {
     this.skipTrivia();
     return this.src[this.pos] ?? null;
   }
 
-  /**
-   * Looks ahead (without consuming) for the first structural delimiter that
-   * decides an at-rule body item's shape: `{` (a nested rule/at-rule), `;` (a
-   * declaration) or `}`/EOF (block end). Respects comments, strings and
-   * parentheses so delimiters inside values or selectors don't mislead.
-   */
   peekBlockDelimiter(): "{" | ";" | "}" | null {
     let i = this.pos;
     let depth = 0;
@@ -140,13 +132,11 @@ export class Lexer {
     return null;
   }
 
-  /** Skips trivia and consumes one character. Never throws — used by the
-   *  parser's panic-mode recovery to make progress past malformed input. */
   skipChar(): void {
     try {
       this.skipTrivia();
     } catch {
-      // Unterminated block comment: swallow it and run to EOF below.
+      // swallow
     }
     if (this.pos < this.src.length) this.bump();
     else this.pos = this.src.length;
@@ -159,22 +149,82 @@ export class Lexer {
     if (c === undefined) {
       return { kind: "eof", text: "", span };
     }
+
+    // Multi-char operators
+    if (c === "=" && this.src[this.pos + 1] === "=") {
+      this.bump();
+      this.bump();
+      span.end = this.pos;
+      return { kind: "eqeq", text: "==", span };
+    }
+    if (c === "&" && this.src[this.pos + 1] === "&") {
+      this.bump();
+      this.bump();
+      span.end = this.pos;
+      return { kind: "andand", text: "&&", span };
+    }
+    // Unicode arrow → (U+2192) used in oklch-scale
+    if (c === "→" || (c === "-" && this.src[this.pos + 1] === ">")) {
+      if (c === "→") {
+        this.bump();
+        span.end = this.pos;
+        return { kind: "arrow", text: "→", span };
+      }
+      this.bump();
+      this.bump();
+      span.end = this.pos;
+      return { kind: "arrow", text: "->", span };
+    }
+
+    if (c === '"' || c === "'") {
+      return this.lexString(c);
+    }
+
+    // Hex colors / idents starting with #
+    if (c === "#") {
+      let text = this.bump();
+      while (this.pos < this.src.length && /[0-9A-Fa-f]/.test(this.src[this.pos]!)) {
+        text += this.bump();
+      }
+      span.end = this.pos;
+      return { kind: "ident", text, span };
+    }
+
     const punct: Record<string, TokenKind> = {
       "{": "lbrace",
       "}": "rbrace",
+      "(": "lparen",
+      ")": "rparen",
+      "[": "lbracket",
+      "]": "rbracket",
       ";": "semicolon",
       ":": "colon",
-      "=": "equals",
+      ",": "comma",
+      ".": "dot",
+      "=": "eq",
       "&": "amp",
       "@": "at",
       "|": "pipe",
+      "+": "plus",
+      "*": "star",
+      "/": "slash",
+      "<": "lt",
+      ">": "gt",
+      $: "dollar",
     };
+
+    if (c === "-" && !/[A-Za-z_-]/.test(this.src[this.pos + 1] ?? "")) {
+      this.bump();
+      span.end = this.pos;
+      return { kind: "minus", text: "-", span };
+    }
+
     if (punct[c]) {
       this.bump();
       span.end = this.pos;
       return { kind: punct[c], text: c, span };
     }
-    // `-` may start an ident for vendor prefixes (-webkit-…) and custom properties (--x).
+
     const dashIdent = c === "-" && /[A-Za-z_-]/.test(this.src[this.pos + 1] ?? "");
     if (isIdentStart(c) || isDigit(c) || dashIdent) {
       const kind: TokenKind = isDigit(c) ? "number" : "ident";
@@ -182,21 +232,241 @@ export class Lexer {
       while (this.pos < this.src.length && isIdentPart(this.src[this.pos]!)) {
         text += this.bump();
       }
+      // Decimal: 0.5 / 12.25 — only when kind is number and next is .digit
+      if (
+        kind === "number" &&
+        this.src[this.pos] === "." &&
+        isDigit(this.src[this.pos + 1] ?? "")
+      ) {
+        text += this.bump(); // .
+        while (this.pos < this.src.length && isDigit(this.src[this.pos]!)) {
+          text += this.bump();
+        }
+      }
+      if (kind === "number" && this.src[this.pos] === "%") {
+        text += this.bump();
+      }
       span.end = this.pos;
       return { kind, text, span };
     }
+
     this.fail("ARV001", `unexpected character ${JSON.stringify(c)}`, span);
   }
 
+  private lexString(quote: string): Token {
+    const span = this.here();
+    this.bump(); // opening quote
+    let text = "";
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (c === "\\") {
+        this.bump();
+        if (this.pos < this.src.length) text += this.bump();
+        continue;
+      }
+      if (c === quote) {
+        this.bump();
+        span.end = this.pos;
+        return { kind: "string", text, span };
+      }
+      if (c === "\n") {
+        this.fail("ARV003", "unterminated string", span);
+      }
+      text += this.bump();
+    }
+    this.fail("ARV003", "unterminated string", span);
+  }
+
   /**
-   * Lexes a raw declaration value: everything up to (but not including) the
-   * first `;` or `}` outside parentheses and strings. Comments inside values
-   * pass through verbatim (`/* *\/` is valid CSS; `//` appears in urls).
-   *
-   * When `stopBeforeDoc` is set, also stops before an optional `doc "..."`
-   * suffix used on theme token entries.
+   * Lexes a raw declaration value up to `;`, `}`, or newline at depth 0
+   * (newline terminates when `stopOnNewline` is true — Stylo-style).
    */
-  rawValue(options?: { stopBeforeDoc?: boolean }): Token {
+  rawValue(options?: {
+    stopBeforeDoc?: boolean;
+    stopOnNewline?: boolean;
+    stopOnComma?: boolean;
+  }): Token {
+    this.skipTrivia();
+    const span = this.here();
+    const start = this.pos;
+    let depth = 0;
+    let quote: string | null = null;
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (quote) {
+        if (c === "\\") {
+          this.bump();
+          if (this.pos < this.src.length) this.bump();
+          continue;
+        }
+        if (c === quote) quote = null;
+        this.bump();
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        quote = c;
+        this.bump();
+        continue;
+      }
+      if (c === "(" || c === "[") depth++;
+      if ((c === ")" || c === "]") && depth > 0) depth--;
+      if (options?.stopBeforeDoc && depth === 0 && this.atDocSuffix()) break;
+      if (options?.stopBeforeDoc && depth === 0 && this.atModeOverride()) break;
+      if (depth === 0 && (c === ";" || c === "}")) break;
+      if (options?.stopOnNewline && depth === 0 && c === "\n") break;
+      if (options?.stopOnComma && depth === 0 && c === ",") break;
+      if (depth === 0 && c === "{") break;
+      // Stop before enum/scale closers, but never before function-call `)`
+      // (those are handled by depth tracking above).
+      if (depth === 0 && c === "]") break;
+      this.bump();
+    }
+    if (quote) {
+      this.fail("ARV003", "unterminated string in value", span);
+    }
+    const text = this.src.slice(start, this.pos).trim();
+    if (text.length === 0) {
+      this.fail("ARV003", "expected a value", span);
+    }
+    span.end = start + this.src.slice(start, this.pos).trimEnd().length;
+    return { kind: "raw", text, span };
+  }
+
+  private atDocSuffix(): boolean {
+    const rest = this.src.slice(this.pos);
+    return /^\s+doc\s+["']/.test(rest);
+  }
+
+  private atModeOverride(): boolean {
+    const rest = this.src.slice(this.pos);
+    return /^\s+@[A-Za-z_][\w-]*\s*=/.test(rest);
+  }
+
+  /**
+   * Selector text between a context `${Path}` and `&`. Preserves trailing
+   * whitespace so `${card}:hover &` keeps the descendant combinator before `&`.
+   */
+  rawContextMiddle(): Token {
+    const span = this.here();
+    const start = this.pos;
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (c === "&") break;
+      if (c === "{" || c === "}" || c === ";") {
+        this.fail(
+          "ARV004",
+          `expected '&' in context reference, found ${JSON.stringify(c)}`,
+          this.here(),
+        );
+      }
+      this.bump();
+    }
+    if (this.pos >= this.src.length) {
+      this.fail("ARV004", "unexpected end of file while reading context reference", span);
+    }
+    const text = this.src.slice(start, this.pos);
+    span.end = this.pos;
+    return { kind: "raw", text, span };
+  }
+
+  /**
+   * Nesting suffix after `&`. Unlike rawSelector, does NOT skip leading trivia
+   * so a space after `&` is preserved (`& .child` vs `&.child`).
+   */
+  rawNestSuffix(): Token {
+    const span = this.here();
+    const start = this.pos;
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (c === "{") break;
+      if (c === "}" || c === ";") {
+        this.fail("ARV004", `expected '{' after selector, found ${JSON.stringify(c)}`, this.here());
+      }
+      this.bump();
+    }
+    if (this.pos >= this.src.length) {
+      this.fail("ARV004", "unexpected end of file while reading selector", span);
+    }
+    const text = this.src.slice(start, this.pos).replace(/\s+$/, "");
+    if (text.length === 0) {
+      this.fail("ARV004", "expected a selector before '{'", span);
+    }
+    span.end = start + text.length;
+    return { kind: "raw", text, span };
+  }
+
+  rawSelector(): Token {
+    this.skipTrivia();
+    const span = this.here();
+    const start = this.pos;
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (c === "{") break;
+      if (c === "}" || c === ";") {
+        this.fail("ARV004", `expected '{' after selector, found ${JSON.stringify(c)}`, this.here());
+      }
+      this.bump();
+    }
+    if (this.pos >= this.src.length) {
+      this.fail("ARV004", "unexpected end of file while reading selector", span);
+    }
+    const text = this.src.slice(start, this.pos).trim().replace(/\s+/g, " ");
+    if (text.length === 0) {
+      this.fail("ARV004", "expected a selector before '{'", span);
+    }
+    span.end = start + this.src.slice(start, this.pos).trimEnd().length;
+    return { kind: "raw", text, span };
+  }
+
+  /**
+   * Reads the body of a `raw { ... }` block (opening `{` already consumed).
+   * Stops before the matching closing `}` without consuming it.
+   */
+  rawBlockBody(): Token {
+    const span = this.here();
+    const start = this.pos;
+    let depth = 1;
+    let quote: string | null = null;
+    while (this.pos < this.src.length && depth > 0) {
+      const c = this.src[this.pos]!;
+      if (quote) {
+        if (c === "\\") {
+          this.bump();
+          if (this.pos < this.src.length) this.bump();
+          continue;
+        }
+        if (c === quote) quote = null;
+        this.bump();
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        quote = c;
+        this.bump();
+        continue;
+      }
+      if (c === "{") {
+        depth++;
+        this.bump();
+        continue;
+      }
+      if (c === "}") {
+        depth--;
+        if (depth === 0) break;
+        this.bump();
+        continue;
+      }
+      this.bump();
+    }
+    if (depth !== 0) {
+      this.fail("ARV003", "unterminated raw block", span);
+    }
+    const text = this.src.slice(start, this.pos);
+    span.end = this.pos;
+    return { kind: "raw", text, span };
+  }
+
+  /** At-rule prelude up to `{` or `;`. */
+  rawPrelude(): Token {
     this.skipTrivia();
     const span = this.here();
     const start = this.pos;
@@ -221,51 +491,11 @@ export class Lexer {
       }
       if (c === "(") depth++;
       if (c === ")" && depth > 0) depth--;
-      if (options?.stopBeforeDoc && depth === 0 && this.atDocSuffix()) break;
-      if (depth === 0 && (c === ";" || c === "}")) break;
+      if (depth === 0 && (c === "{" || c === ";")) break;
       this.bump();
-    }
-    if (quote) {
-      this.fail("ARV003", "unterminated string in value", span);
-    }
-    const text = this.src.slice(start, this.pos).trim();
-    if (text.length === 0) {
-      this.fail("ARV003", "expected a value", span);
-    }
-    span.end = start + this.src.slice(start, this.pos).trimEnd().length;
-    return { kind: "raw", text, span };
-  }
-
-  /** `doc "..."` or `doc '...'` immediately ahead (theme token metadata). */
-  private atDocSuffix(): boolean {
-    const rest = this.src.slice(this.pos);
-    return /^\s+doc\s+["']/.test(rest);
-  }
-
-  /**
-   * Lexes a raw selector (or state-selector suffix): everything up to `{`.
-   * Whitespace runs are collapsed to single spaces.
-   */
-  rawSelector(): Token {
-    this.skipTrivia();
-    const span = this.here();
-    const start = this.pos;
-    while (this.pos < this.src.length) {
-      const c = this.src[this.pos]!;
-      if (c === "{") break;
-      if (c === "}" || c === ";") {
-        this.fail("ARV004", `expected '{' after selector, found ${JSON.stringify(c)}`, this.here());
-      }
-      this.bump();
-    }
-    if (this.pos >= this.src.length) {
-      this.fail("ARV004", "unexpected end of file while reading selector", span);
     }
     const text = this.src.slice(start, this.pos).trim().replace(/\s+/g, " ");
-    if (text.length === 0) {
-      this.fail("ARV004", "expected a selector before '{'", span);
-    }
-    span.end = start + this.src.slice(start, this.pos).trimEnd().length;
+    span.end = text.length === 0 ? start : start + this.src.slice(start, this.pos).trimEnd().length;
     return { kind: "raw", text, span };
   }
 }

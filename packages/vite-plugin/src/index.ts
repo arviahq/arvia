@@ -4,6 +4,7 @@ import { glob } from "tinyglobby";
 import { normalizePath, type Logger, type Plugin, type ViteDevServer } from "vite";
 import {
   compile,
+  compileWithImports,
   renderDiagnostic,
   type CompileResult,
   type CssOutputMode,
@@ -254,13 +255,20 @@ export function arvia(options: ArviaOptions = {}): Plugin {
   const compileFile = (id: string, code: string): CompileResult => {
     const isTheme = id === themePath;
     const env = isTheme ? undefined : loadThemeEnv();
-    const result = compile(code, {
+    const result = compileWithImports(code, {
       filename: id,
       root,
       env,
       sharedEnvFile: isTheme,
       minify: isBuild,
       cssOutput,
+      readFile: (absolutePath) => {
+        try {
+          return fs.readFileSync(absolutePath, "utf8");
+        } catch {
+          return null;
+        }
+      },
     });
     if (isTheme && !firstError(result.diagnostics)) {
       themeEnv = result.env;

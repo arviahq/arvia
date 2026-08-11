@@ -20,17 +20,17 @@ function tempWorkspace(): { dir: string; workspace: WorkspaceState } {
 }
 
 describe("references", () => {
-  it("finds token entry, alias refs and component refs in one file", () => {
-    const source = `theme {
-  modes: light | dark;
-  color { primary = #111; @dark { primary = #eee; } accent = color.primary; }
+  it("finds token entry and component refs in one file", () => {
+    const source = `token color {
+  modes: light | dark
+  primary = #111 @dark = #eee
 }
-component X { base { background: color.primary; } }`;
+component X { base { background: color.primary } }`;
     const analysis = analysisOf(source, { filename: "/proj/src/theme.arv" });
     const { workspace } = tempWorkspace();
     const refs = getReferences(analysis, at(source, "color.primary"), true, workspace, readFileOr);
-    // base entry + @dark override entry (declarations) + alias ref + component ref
-    expect(refs).toHaveLength(4);
+    // entry declaration + component ref
+    expect(refs).toHaveLength(2);
 
     const withoutDecl = getReferences(
       analysis,
@@ -39,13 +39,15 @@ component X { base { background: color.primary; } }`;
       workspace,
       readFileOr,
     );
-    expect(withoutDecl).toHaveLength(2);
+    expect(withoutDecl).toHaveLength(1);
   });
 
   it("local token references stay inside the component", () => {
-    const source = `theme { m { pad = 1px; } }
-component A { tokens { m { pad = 6px; } } base { padding: m.pad; } }
-component B { base { padding: m.pad; } }`;
+    const source = `token m {
+  pad = 1px
+}
+component A { tokens { m { pad = 6px } } base { padding: m.pad } }
+component B { base { padding: m.pad } }`;
     const analysis = analysisOf(source);
     const { workspace } = tempWorkspace();
     const refs = getReferences(analysis, at(source, "m.pad"), true, workspace, readFileOr);
@@ -53,23 +55,27 @@ component B { base { padding: m.pad; } }`;
     expect(refs).toHaveLength(2);
   });
 
-  it("finds variant value references across defaults and compound matchers", () => {
+  it("finds variant arm references across the default and when conditions", () => {
     const source = `component X {
-  variants { tone { primary {} danger {} } }
-  defaults { tone: danger; }
-  compound { tone: danger; root { color: red; } }
+  variant tone: danger {
+    primary {}
+    danger {}
+  }
+  when tone == danger {
+    color: red
+  }
 }`;
     const analysis = analysisOf(source);
     const { workspace } = tempWorkspace();
     const refs = getReferences(analysis, at(source, "danger"), true, workspace, readFileOr);
-    // declaration + defaults entry + compound matcher
+    // declaration + inline default + when condition
     expect(refs).toHaveLength(3);
   });
 
-  it("finds recipe use sites", () => {
-    const source = `recipe Surface { background: white; }
-component X { use Surface; }
-style Card { use Surface; }`;
+  it("finds composes use sites", () => {
+    const source = `style Surface { background: white }
+component X { base composes Surface {} }
+style Card composes Surface { padding: 4px }`;
     const analysis = analysisOf(source);
     const { workspace } = tempWorkspace();
     const refs = getReferences(analysis, at(source, "Surface"), true, workspace, readFileOr);
@@ -81,8 +87,8 @@ style Card { use Surface; }`;
     mkdirSync(path.join(dir, "src", "components"), { recursive: true });
     const themePath = path.join(dir, "src", "theme.arv");
     const buttonPath = path.join(dir, "src", "components", "button.arv");
-    writeFileSync(themePath, "theme { color { primary = #111; } }\n");
-    writeFileSync(buttonPath, "component Button { base { background: color.primary; } }\n");
+    writeFileSync(themePath, "token color { primary = #111 }\n");
+    writeFileSync(buttonPath, "component Button { base { background: color.primary } }\n");
 
     const themeSource = readFileOr(themePath)!;
     const analysis = analysisOf(themeSource, {
@@ -101,9 +107,9 @@ style Card { use Surface; }`;
     const themePath = path.join(dir, "src", "theme.arv");
     const buttonPath = path.join(dir, "src", "components", "button.arv");
     const cardPath = path.join(dir, "src", "components", "card.arv");
-    writeFileSync(themePath, "theme { color { primary = #111; } }\n");
-    writeFileSync(buttonPath, "component Button { base { background: color.primary; } }\n");
-    writeFileSync(cardPath, "component Card { base { border-color: color.primary; } }\n");
+    writeFileSync(themePath, "token color { primary = #111 }\n");
+    writeFileSync(buttonPath, "component Button { base { background: color.primary } }\n");
+    writeFileSync(cardPath, "component Card { base { border-color: color.primary } }\n");
 
     const buttonSource = readFileOr(buttonPath)!;
     const analysis = analysisOf(buttonSource, {
@@ -125,7 +131,7 @@ style Card { use Surface; }`;
   });
 
   it("component names return only their declaration", () => {
-    const source = "component Button { base { color: red; } }";
+    const source = "component Button { base { color: red } }";
     const analysis = analysisOf(source);
     const { workspace } = tempWorkspace();
     const refs = getReferences(analysis, at(source, "Button"), true, workspace, readFileOr);
@@ -133,7 +139,7 @@ style Card { use Surface; }`;
   });
 
   it("returns null on plain CSS values", () => {
-    const source = "component X { base { color: red; } }";
+    const source = "component X { base { color: red } }";
     const analysis = analysisOf(source);
     const { workspace } = tempWorkspace();
     expect(getReferences(analysis, at(source, "red"), true, workspace, readFileOr)).toBeNull();

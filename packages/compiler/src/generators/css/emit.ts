@@ -136,10 +136,13 @@ export function emitCssWithMap(
     component?: FileIR["components"][number],
   ) => {
     rule(`.${className}`, style.decls);
+    if (style.raw?.length) {
+      for (const raw of style.raw) {
+        out.push(`.${className} {\n  ${raw}\n}`);
+      }
+    }
     for (const state of style.states) {
       rule(state.selectors.map((s) => `.${className}${s}`).join(",\n"), state.decls);
-      // Cross-slot states ("group hover"): the owner carries the state, the
-      // target element is matched by its always-present base slot class.
       if (state.slotDecls && component) {
         for (const [slot, decls] of Object.entries(state.slotDecls)) {
           rule(
@@ -150,6 +153,11 @@ export function emitCssWithMap(
           );
         }
       }
+    }
+    for (const ctx of style.contexts ?? []) {
+      // `${Path}middle&` → `.contextClass${middle}.thisClass`
+      // middle should include the combinator (e.g. `:hover ` with trailing space).
+      rule(`.${ctx.contextClass}${ctx.middle}.${className}`, ctx.decls);
     }
     for (const at of style.atRules) out.push(emitScopedAtRule(at, className));
   };
@@ -280,6 +288,28 @@ export function emitCssWithMap(
   for (const global of globals) {
     rule(global.selector, global.decls);
   }
+
+  // Theme instance classes (contract slots as custom properties)
+  for (const t of ir.themes) {
+    anchor = t.nameSpan;
+    rule(
+      `.${t.className}`,
+      t.slots.map((s) => ({ property: s.cssVar, value: s.value })),
+    );
+  }
+  anchor = null;
+
+  // First-class keyframes
+  for (const kf of ir.keyframes) {
+    anchor = kf.nameSpan;
+    const steps = kf.steps
+      .map(
+        (s) => `${s.offset} {\n${s.decls.map((d) => `  ${d.property}: ${d.value};`).join("\n")}\n}`,
+      )
+      .join("\n");
+    out.push(`@keyframes ${kf.animationName} {\n${steps}\n}`);
+  }
+  anchor = null;
 
   graph.components.forEach(({ component: c }, index) => {
     part = { kind: "component", index };

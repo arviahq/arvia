@@ -17,7 +17,7 @@ export const installationMeta: DocPageMeta = {
   ),
   nav: { section: "getting-started", order: 1 },
   searchText:
-    'Arvia is a Vite plugin. Install the package for your framework: React npm install -D @arviahq/vite-plugin-react; Preact npm install -D @arviahq/vite-plugin-preact @preact/preset-vite preact; Vue npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue. 1. Add the plugin. Put arvia() before your framework plugin. vite.config.ts import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; import { arvia } from "@arviahq/vite-plugin-react"; export default defineConfig({ plugins: [arvia({ theme: "src/theme.arv" }), react()] }); 2. Add a theme. The theme option points at one shared file whose tokens every .arv file can use; defaults to src/theme.arv. src/theme.arv theme { color { primary = #635bff; } } 3. Type checking. By default Arvia writes declarations to .arvia/types; add rootDirs so tsc resolves .arv imports. See the Frameworks pages and Type checking. Editor setup: install the Arvia extension for VS Code or Zed for diagnostics, completion, and hover.',
+    'Arvia is a Vite plugin. Install the package for your framework: React npm install -D @arviahq/vite-plugin-react; Preact npm install -D @arviahq/vite-plugin-preact @preact/preset-vite preact; Vue npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue. 1. Add the plugin. Put arvia() before your framework plugin. vite.config.ts import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; import { arvia } from "@arviahq/vite-plugin-react"; export default defineConfig({ plugins: [arvia({ theme: "src/theme.arv" }), react()] }); 2. Add a theme. The theme option points at one shared file whose tokens every .arv file can use; defaults to src/theme.arv. src/theme.arv token color { primary = #635bff; }. Import the theme once in your entry file for its side effects: import {} from "./theme.arv". 3. Type checking. By default Arvia writes declarations to .arvia/types; add rootDirs so tsc resolves .arv imports. See the Frameworks pages and Type checking. Editor setup: install the Arvia extension for VS Code or Zed for diagnostics, completion, and hover.',
 };
 
 export function InstallationPage() {
@@ -82,10 +82,8 @@ export default defineConfig({
       </DocP>
       <DocCode
         label={"src/theme.arv"}
-        code={`theme {
-  color {
-    primary = #635bff;
-  }
+        code={`token color {
+  primary = #635bff;
 }`}
       />
       <DocP>
@@ -93,7 +91,7 @@ export default defineConfig({
           {"Import the theme once in your entry file so its global CSS and tokens ship:"}
         </fbt>
       </DocP>
-      <DocCode label={"src/main.tsx"} code={`import "./theme.arv";`} />
+      <DocCode label={"src/main.tsx"} code={`import {} from "./theme.arv";`} />
       <DocH2>
         <fbt desc="Docs content — heading: type checking">{"3. Type checking"}</fbt>
       </DocH2>

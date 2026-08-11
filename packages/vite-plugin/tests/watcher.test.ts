@@ -74,10 +74,8 @@ async function waitFor(condition: () => boolean | Promise<boolean>, what: string
 }
 
 const BADGE = `component Badge {
-  variants {
-    tone {
-      a { color: red; }
-    }
+  variant tone {
+    a { color: red }
   }
 }
 `;
@@ -139,20 +137,24 @@ describe("watcher", () => {
     });
     const cssUrl = `${root}/src/button.arv.css`;
 
-    // No theme yet: the token ref passes through as a literal.
-    const before = await server.transformRequest(cssUrl);
-    expect(before!.code).toContain("color.primary");
+    // No theme yet: the token ref is unresolved, so the file fails to compile
+    // (v2 has no pass-through-as-literal fallback for an unresolvable ref).
+    await expect(server.transformRequest(cssUrl)).rejects.toThrow(/ARV240/);
 
-    writeFileSync(path.join(root, "src/theme.arv"), "theme { color { primary = #123456; } }\n");
+    writeFileSync(path.join(root, "src/theme.arv"), "token color {\n  primary = #123456;\n}\n");
     await waitFor(async () => {
-      const result = await server.transformRequest(cssUrl);
-      return result !== null && result.code.includes("#123456");
+      try {
+        const result = await server.transformRequest(cssUrl);
+        return result !== null && result.code.includes("#123456");
+      } catch {
+        return false;
+      }
     }, "button css to pick up the new theme token");
   });
 
   it("deactivates a deleted conventional theme", async () => {
     const { root, server } = await createApp({
-      "src/theme.arv": "theme { color { primary = #123456; } }\n",
+      "src/theme.arv": "token color {\n  primary = #123456;\n}\n",
       "src/button.arv": "component Button { background: color.primary; }\n",
     });
     const cssUrl = `${root}/src/button.arv.css`;
@@ -162,8 +164,13 @@ describe("watcher", () => {
 
     rmSync(path.join(root, "src/theme.arv"));
     await waitFor(async () => {
-      const result = await server.transformRequest(cssUrl);
-      return result !== null && result.code.includes("color.primary");
-    }, "button css to fall back to the literal token ref");
+      try {
+        await server.transformRequest(cssUrl);
+        return false;
+      } catch (error) {
+        // Once the theme is gone, color.primary is unresolved again.
+        return String(error).includes("ARV240");
+      }
+    }, "button css to fail once the theme token is gone");
   });
 });

@@ -13,9 +13,9 @@ export const token_docsMeta: DocPageMeta = {
       {"Attach a description to a token — it follows it everywhere."}
     </fbt>
   ),
-  nav: { section: "language", order: 14 },
+  nav: { section: "language", order: 1.5 },
   searchText:
-    'Add a doc string to any token with the doc keyword after its value. theme { color { primary = #635bff doc "Brand primary — CTAs and links"; danger = #e5484d doc "Destructive actions"; } } The description shows up on hover in your editor wherever the token is referenced, and feeds the generated token catalog (arvia gen --docs). Document intent, not the value — say what a token is for. Related: Theme, the CLI token catalog.',
+    'Add a doc string to any token with the doc keyword after its value. token color { primary = #635bff doc "Brand primary — CTAs and links"; danger = #e5484d doc "Destructive actions"; } The description shows up on hover in your editor wherever the token is referenced, and feeds the generated token catalog (arvia gen --docs). Document intent, not the value — say what a token is for. Related: Tokens, Contracts, the CLI token catalog.',
 };
 
 export function TokenDocsPage() {
@@ -27,12 +27,10 @@ export function TokenDocsPage() {
         </fbt>
       </DocP>
       <DocCode
-        label={"src/theme.arv"}
-        code={`theme {
-  color {
-    primary = #635bff doc "Brand primary — CTAs and links";
-    danger = #e5484d doc "Destructive actions";
-  }
+        label={"src/tokens.arv"}
+        code={`token color {
+  primary = #635bff doc "Brand primary — CTAs and links"
+  danger = #e5484d doc "Destructive actions"
 }`}
       />
       <DocCallout tone="tip">
@@ -47,7 +45,9 @@ export function TokenDocsPage() {
       </DocH2>
       <DocP>
         <fbt desc="Docs content — token-docs: related">
-          {"[Theme & tokens](/docs/theme) · [CLI](/docs/cli) for generating a token catalog."}
+          {
+            "[Tokens](/docs/tokens) · [Contracts & theme implements](/docs/contracts) · [CLI](/docs/cli) for generating a token catalog."
+          }
         </fbt>
       </DocP>
     </DocArticle>

@@ -1,37 +1,39 @@
+token color {
+  primary = #635bff
+}
+token space = 4px * [0..8]
+token radius = [4px, 8px, 999px] as [sm, md, full]
+
 component SlotsDemo {
-  slots {
-    icon { flex-shrink: 0; transition: transform 120ms ease; }
-    label {
-      font-weight: 500;
-      &:hover { text-decoration: underline; }
-    }
+  slot icon {
+    flex-shrink: 0
+    transition: transform 120ms ease
+  }
+
+  slot label {
+    font-weight: 500
+    &:hover { text-decoration: underline }
   }
 
   base {
-    display: inline-flex;
-    align-items: center;
-    gap: space.2;
-    padding: space.2 space.4;
-    border-radius: radius.md;
-    background: color.primary;
-    color: white;
-    border: none;
-    font: inherit;
-    cursor: pointer;
+    display: inline-flex
+    align-items: center
+    gap: space.2
+    padding: space.2 space.4
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    border: none
+    font: inherit
+    cursor: pointer
 
     &:hover {
-      icon { transform: translateX(2px); }
+      icon { transform: translateX(2px) }
     }
   }
 
-  variants {
-    size {
-      sm {}
-      lg { icon { width: 20px; height: 20px; } }
-    }
-  }
-
-  defaults {
-    size: sm;
+  variant size: sm {
+    sm {}
+    lg { icon { width: 20px; height: 20px } }
   }
 }

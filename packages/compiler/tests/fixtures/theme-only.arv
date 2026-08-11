@@ -1,23 +1,21 @@
-theme {
-  color {
-    primary = #635bff;
-  }
+token color {
+  modes: light | dark
+  primary = #635bff
+  text = #18181b @dark = #f4f4f5
+  background = #fff @dark = #09090b
 }
 
-global {
-  html, body {
-    margin: 0;
-    padding: 0;
-  }
-  * {
-    box-sizing: border-box;
-  }
-  body {
-    color: color.primary;
-  }
+contract Mode {
+  text = <color>
+  background = <color>
 }
 
-recipe Surface {
-  border: 1px solid #e5e5e5;
-  background: white;
+theme light implements Mode {
+  text = #18181b
+  background = #fff
+}
+
+theme dark implements Mode {
+  text = #f4f4f5
+  background = #09090b
 }

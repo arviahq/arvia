@@ -1,142 +1,69 @@
-// Shared design tokens, global styles and recipes.
-// Multi-mode theme: follows OS color scheme; setTheme() overrides via data-arvia-theme.
-
-theme {
-  modes: light | dark;
-
-  color {
-    primary = #635bff doc "Brand primary — CTAs and links";
-    primaryHover = #5249e6;
-    danger = #e5484d doc "Destructive actions";
-    dangerHover = #d33a3f;
-    success = #2f9e44 doc "Positive feedback";
-    warning = #b45309 doc "Caution states";
-    text = #18181b;
-    muted = #6b7280;
-    surface = #ffffff;
-    background = #f6f7f9;
-    border = #e5e7eb;
-    info = #2563eb;
-    infoBg = #eff6ff;
-
-    @dark {
-      text = #f4f4f5;
-      muted = #a1a1aa;
-      surface = #18181b;
-      background = #09090b;
-      border = #27272a;
-      infoBg = #1e293b;
-    }
-  }
-
-  space {
-    1 = 4px;
-    2 = 8px;
-    3 = 12px;
-    4 = 16px;
-    5 = 24px;
-    6 = 32px;
-    7 = 48px;
-  }
-
-  radius {
-    sm = 6px;
-    md = 8px;
-    lg = 12px;
-    full = 999px;
-  }
-
-  font {
-    sm = 13px;
-    md = 15px;
-    lg = 18px;
-    xl = 24px;
-    2xl = 32px;
-  }
-
-  duration {
-    fast = 120ms;
-    normal = 200ms;
-  }
-
-  easing {
-    default = ease;
-    out = cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  breakpoint {
-    sm = 640px;
-    md = 768px;
-    lg = 1024px;
-  }
-
-  container-size {
-    narrow = 320px;
-    wide = 560px;
-  }
+token color {
+  modes: light | dark
+  primary = #635bff @dark = #7c75ff
+  primaryHover = #5249e6 @dark = #948dff
+  danger = #e5484d @dark = #f87171
+  dangerHover = #d33a3f @dark = #ef4444
+  success = #2f9e44 @dark = #4ade80
+  warning = #b45309 @dark = #fbbf24
+  info = #2563eb @dark = #60a5fa
+  infoBg = #dbeafe @dark = #1e3a5f
+  text = #18181b @dark = #f4f4f5
+  muted = #6b7280 @dark = #a1a1aa
+  surface = #ffffff @dark = #18181b
+  background = #ffffff @dark = #09090b
+  border = #e4e4e7 @dark = #27272a
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+token space = 4px * [0..12]
+token radius = [4px, 8px, 12px, 999px] as [sm, md, lg, full]
+token font = [12px, 14px, 16px, 20px, 24px] as [sm, md, lg, xl, 2xl]
+token duration = [120ms, 200ms, 400ms] as [fast, normal, slow]
+token easing {
+  default = ease
+  out = cubic-bezier(0.16, 1, 0.3, 1)
+}
+token breakpoint {
+  sm = 640px
+  md = 768px
+  lg = 1024px
+}
+token container-size {
+  narrow = 320px
+  wide = 560px
 }
 
-@keyframes pulse {
-  from { opacity: 1; }
-  to { opacity: 0.45; }
+keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px) }
+  to { opacity: 1; transform: translateY(0) }
 }
 
-global {
-  * {
-    box-sizing: border-box;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-  }
-
-  body {
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: color.background;
-    color: color.text;
-    -webkit-font-smoothing: antialiased;
-  }
+keyframes pulse {
+  from { opacity: 1 }
+  to { opacity: 0.45 }
 }
 
-recipe Surface {
-  background: color.surface;
-  border: 1px solid color.border;
-  border-radius: radius.lg;
-}
-
-recipe FocusRing {
-  outline: none;
+style FocusRing {
+  outline: none
   &:focus-visible {
-    outline: 2px solid color.primary;
-    outline-offset: 2px;
+    outline: 2px solid color.primary
+    outline-offset: 2px
   }
 }
 
-recipe PressEffect {
-  use FocusRing;
-  transition: transform 60ms ease;
-
-  &:active {
-    transform: translateY(1px);
-  }
+style Surface {
+  background: color.surface
+  border: 1px solid color.border
+  border-radius: radius.lg
 }
 
-style divider {
-  display: block;
-  height: 1px;
-  border: none;
-  background: color.border;
-  margin: space.4 0;
+global "*, *::before, *::after" {
+  box-sizing: border-box
+}
+
+global "body" {
+  margin: 0
+  font-family: system-ui, sans-serif
+  color: color.text
+  background: color.background
 }

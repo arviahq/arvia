@@ -157,8 +157,8 @@ export default function MonacoArvia(props: {
         if (model && model.getLanguageId() === "arvia") applyMarkers(model, props.markers);
         if (import.meta.env.DEV) {
           const w = window as unknown as Record<string, unknown>;
-          w.__arviaEditor = editor;
-          w.__arviaMonaco = monaco;
+          w.arviaEditor = editor;
+          w.arviaMonaco = monaco;
         }
       }}
       options={{

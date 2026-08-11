@@ -17,7 +17,7 @@ export const tutorial_variantsMeta: DocPageMeta = {
   ),
   nav: { section: "tutorial", order: 3 },
   searchText:
-    'A variant is a named axis of choices. Add a variants block with tone and size, and a defaults block for the value used when the caller passes nothing. variants { tone { primary { background: color.primary; } neutral { background: color.muted; } } size { sm { padding: space.1 space.3; font-size: font.sm; } md { padding: space.2 space.4; font-size: font.md; } } } defaults { tone: primary; size: md; } The function now takes typed props. const a = Button(); const b = Button({ tone: "neutral", size: "sm" }); Passing an unknown value is a TypeScript error. Next: slots.',
+    'A variant is a named axis of choices. Add a variant block for tone and one for size, each with an inline : default arm. variant tone: primary { primary { background: color.primary; } neutral { background: color.muted; } } variant size: md { sm { padding: space.1 space.3; font-size: font.sm; } md { padding: space.2 space.4; font-size: font.md; } } The function now takes typed props. const a = Button(); const b = Button({ tone: "neutral", size: "sm" }); Passing an unknown value is a TypeScript error. Next: slots.',
 };
 
 export function TutorialVariantsPage() {
@@ -26,7 +26,7 @@ export function TutorialVariantsPage() {
       <DocP>
         <fbt desc="Docs content — tut-variants: intro">
           {
-            "A variant is a named axis of choices — like `tone` or `size`. Add a `variants` block, and a `defaults` block for the value used when the caller passes nothing:"
+            "A variant is a named axis of choices — like `tone` or `size`. Add a `variant` block for each axis, with an inline `: default` arm for the value used when the caller passes nothing:"
           }
         </fbt>
       </DocP>
@@ -42,18 +42,15 @@ export function TutorialVariantsPage() {
     cursor: pointer;
   }
 
-  variants {
-    tone {
-      primary { background: color.primary; }
-      neutral { background: color.muted; }
-    }
-    size {
-      sm { padding: space.1 space.3; font-size: font.sm; }
-      md { padding: space.2 space.4; font-size: font.md; }
-    }
+  variant tone: primary {
+    primary { background: color.primary; }
+    neutral { background: color.muted; }
   }
 
-  defaults { tone: primary; size: md; }
+  variant size: md {
+    sm { padding: space.1 space.3; font-size: font.sm; }
+    md { padding: space.2 space.4; font-size: font.md; }
+  }
 }`}
       />
       <DocP>

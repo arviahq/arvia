@@ -61,7 +61,9 @@ describe("CSS source maps", () => {
   });
 
   it("is null when compilation fails", () => {
-    const { cssMap } = compile("component X { use Nope; }", { filename: "x.arv" });
+    const { cssMap } = compile("component X { base { color: color.nope; } }", {
+      filename: "x.arv",
+    });
     expect(cssMap).toBeNull();
   });
 });

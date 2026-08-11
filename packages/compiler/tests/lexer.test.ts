@@ -22,7 +22,7 @@ describe("lexer", () => {
       "ident:base",
       "colon::",
       "semicolon:;",
-      "equals:=",
+      "eq:=",
       "amp:&",
       "rbrace:}",
     ]);
@@ -56,7 +56,15 @@ describe("lexer", () => {
   });
 
   it("errors on unexpected characters", () => {
-    expect(() => kinds("$")).toThrowError(ArviaError);
+    expect(() => kinds("`")).toThrowError(ArviaError);
+  });
+
+  it("tokenizes hex colors", () => {
+    expect(kinds("#635bff")).toEqual(["ident:#635bff"]);
+  });
+
+  it("tokenizes $ for context refs", () => {
+    expect(kinds("${")).toEqual(["dollar:$", "lbrace:{"]);
   });
 
   describe("rawValue", () => {

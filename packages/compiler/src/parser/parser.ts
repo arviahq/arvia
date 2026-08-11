@@ -2,41 +2,60 @@ import { ArviaError, makeDiagnostic, type Diagnostic, type Span } from "../diagn
 import { Lexer } from "../lexer/lexer.js";
 import type { Token, TokenKind } from "../lexer/tokens.js";
 import type {
+  ArviaFile,
   AtRule,
   AtRuleBody,
+  BaseBlock,
+  ComponentBodyItem,
   ComponentDecl,
   ComponentItem,
-  CompoundBlock,
+  ContextBlock,
+  ContractDecl,
+  ContractSlot,
   Declaration,
-  DefaultEntry,
-  GlobalBlock,
-  GlobalRule,
-  ArviaFile,
+  GlobalDecl,
+  ImportDecl,
+  ImportName,
+  KeyframeStep,
+  KeyframesDecl,
+  LocalTokensBlock,
+  NestBlock,
+  RawBlock,
   RawRule,
-  RawValue,
-  RecipeDecl,
   SlotBlock,
-  SlotDecl,
-  StateBlock,
-  StyleBody,
+  SlotDeclBlock,
+  StyleBodyItem,
   StyleDecl,
-  StyleItem,
-  ThemeBlock,
+  ThemeDecl,
+  ThemeEntry,
+  TokenDecl,
   TokenEntry,
-  ModeOverrideBlock,
-  TokenGroup,
+  TokenScale,
   TopLevelItem,
-  ValueWord,
-  VariantDecl,
-  VariantValue,
+  TypeExpr,
+  ValueExpr,
+  VarDecl,
+  VariantArm,
+  VariantBlock,
+  WhenBlock,
+  WhenCondition,
 } from "../ast/nodes.js";
 
-const SECTION_KEYWORDS = new Set(["base", "slots", "variants", "defaults", "compound", "tokens"]);
-const TOP_KEYWORDS = new Set(["theme", "global", "recipe", "style", "component"]);
+const TOP_KEYWORDS = new Set([
+  "import",
+  "token",
+  "contract",
+  "theme",
+  "var",
+  "style",
+  "component",
+  "keyframes",
+  "global",
+]);
+
 const MAX_ERRORS = 100;
 
 export interface ParseResult {
-  /** Always present — recovered constructs survive even when errors exist. */
   ast: ArviaFile;
   diagnostics: Diagnostic[];
 }
@@ -45,8 +64,6 @@ export function parse(source: string, file: string): ParseResult {
   return new Parser(source, file).parseFile();
 }
 
-/** Control-flow sentinel: unwinds to the nearest recovery loop after an
- *  error has been recorded. Never escapes the parser. */
 class SyncRequest extends Error {}
 
 class Parser {
@@ -66,11 +83,6 @@ class Parser {
     throw new SyncRequest();
   }
 
-  /**
-   * Panic-mode recovery: runs one production; on failure records the error
-   * (lexer errors included), runs `sync` to a safe resume point and returns
-   * undefined so the enclosing loop can continue.
-   */
   private recoverable<T>(production: () => T, sync: () => void): T | undefined {
     try {
       return production();
@@ -88,122 +100,55 @@ class Parser {
     }
   }
 
-  /** Skips to just past the next `;` or just past a balanced `{ … }` block
-   *  (whichever ends first), or to (not past) the `}` closing the current
-   *  block — the CSS error-recovery convention. */
-  private syncItem(): void {
-    let depth = 0;
+  private syncToTop(): void {
     for (;;) {
-      const c = this.lx.peekChar();
-      if (c === null) return;
-      if (c === "{") {
-        depth++;
-        this.lx.skipChar();
-        continue;
-      }
-      if (c === "}") {
-        if (depth === 0) return;
-        depth--;
-        this.lx.skipChar();
-        // A whole bad block was skipped: resume right after it so the next
-        // valid item isn't swallowed while hunting for a ';'.
-        if (depth === 0) return;
-        continue;
-      }
-      if (c === ";" && depth === 0) {
-        this.lx.skipChar();
-        return;
-      }
+      const t = this.peek();
+      if (t.kind === "eof") return;
+      if (t.kind === "ident" && TOP_KEYWORDS.has(t.text)) return;
+      if (t.kind === "at") return;
       this.lx.skipChar();
     }
   }
 
-  /** Skips to the next top-level keyword at brace depth zero. */
-  private syncTopLevel(): void {
-    let depth = 0;
-    for (;;) {
-      const c = this.lx.peekChar();
-      if (c === null) return;
-      if (c === "{") {
-        depth++;
-        this.lx.skipChar();
-        continue;
-      }
-      if (c === "}") {
-        if (depth > 0) depth--;
-        this.lx.skipChar();
-        continue;
-      }
-      if (depth === 0 && /[A-Za-z_]/.test(c)) {
-        const mark = this.lx.mark();
-        let tok: Token | undefined;
-        try {
-          tok = this.lx.next();
-        } catch {
-          this.lx.skipChar();
-          continue;
-        }
-        if (tok.kind === "ident" && TOP_KEYWORDS.has(tok.text)) {
-          this.lx.reset(mark);
-          return;
-        }
-        continue;
-      }
-      this.lx.skipChar();
-    }
-  }
-
-  /** True at the end of the enclosing block ('}' next) or at EOF. */
-  private atBlockEnd(): boolean {
-    const c = this.lx.peekChar();
-    return c === "}" || c === null;
-  }
-
-  private describe(tok: Token): string {
-    return tok.kind === "eof" ? "end of file" : JSON.stringify(tok.text);
-  }
-
-  /** Expect helpers reset to before the offending token, so recovery can
-   *  re-examine it (e.g. a top-level keyword starting the next construct). */
-  private expect(kind: TokenKind, what: string): Token {
+  private peek(): Token {
     const mark = this.lx.mark();
-    const tok = this.lx.next();
-    if (tok.kind !== kind) {
-      this.lx.reset(mark);
-      this.fail(`expected ${what} but found ${this.describe(tok)}`, tok.span);
-    }
-    return tok;
+    const t = this.lx.next();
+    this.lx.reset(mark);
+    return t;
   }
 
-  private expectIdent(what: string): Token {
-    const mark = this.lx.mark();
-    const tok = this.lx.next();
-    if (tok.kind !== "ident") {
-      this.lx.reset(mark);
-      this.fail(`expected ${what} but found ${this.describe(tok)}`, tok.span);
-    }
-    return tok;
+  private bump(): Token {
+    return this.lx.next();
   }
 
-  /** ident or number — used for theme token names and variant value names. */
-  private expectName(what: string): Token {
-    const mark = this.lx.mark();
-    const tok = this.lx.next();
-    if (tok.kind !== "ident" && tok.kind !== "number") {
-      this.lx.reset(mark);
-      this.fail(`expected ${what} but found ${this.describe(tok)}`, tok.span);
-    }
-    return tok;
+  private expect(kind: TokenKind, message?: string): Token {
+    const t = this.bump();
+    if (t.kind !== kind) this.fail(message ?? `expected ${kind}, found ${t.kind}`, t.span);
+    return t;
   }
 
-  // --- file ----------------------------------------------------------------
+  private expectIdent(message?: string): Token {
+    const t = this.bump();
+    if (t.kind !== "ident" && t.kind !== "number") {
+      this.fail(message ?? `expected identifier, found ${t.kind}`, t.span);
+    }
+    return t;
+  }
+
+  private optionalSemi(): void {
+    if (this.peek().kind === "semicolon") this.bump();
+  }
+
+  private spanMerge(a: Span, b: Span): Span {
+    return { start: a.start, end: b.end, line: a.line, col: a.col };
+  }
 
   parseFile(): ParseResult {
-    const items: ArviaFile["items"] = [];
-    while (this.lx.peekChar() !== null) {
+    const items: TopLevelItem[] = [];
+    while (this.peek().kind !== "eof") {
       const item = this.recoverable(
         () => this.parseTopLevel(),
-        () => this.syncTopLevel(),
+        () => this.syncToTop(),
       );
       if (item) items.push(item);
     }
@@ -211,993 +156,952 @@ class Parser {
   }
 
   private parseTopLevel(): TopLevelItem {
-    // Raw at-rules (`@keyframes`, `@media`, …) pass through at the top level.
-    if (this.lx.peekChar() === "@") return this.parseAtRule();
-    const head = this.lx.next();
-    if (head.kind === "ident") {
-      switch (head.text) {
-        case "theme":
-          return this.parseTheme(head.span);
-        case "global":
-          return this.parseGlobal(head.span);
-        case "recipe":
-          return this.parseRecipe(head.span);
-        case "style":
-          return this.parseStyleDecl(head.span);
-        case "component":
-          return this.parseComponent(head.span);
-      }
+    const t = this.peek();
+    if (t.kind === "at") return this.parseAtRule();
+    if (t.kind !== "ident") this.fail(`expected top-level declaration`, t.span);
+    switch (t.text) {
+      case "import":
+        return this.parseImport();
+      case "token":
+        return this.parseToken();
+      case "contract":
+        return this.parseContract();
+      case "theme":
+        return this.parseTheme();
+      case "var":
+        return this.parseVar();
+      case "style":
+        return this.parseStyle();
+      case "component":
+        return this.parseComponent();
+      case "keyframes":
+        return this.parseKeyframes();
+      case "global":
+        return this.parseGlobal();
+      default:
+        this.fail(
+          `unknown top-level keyword '${t.text}'`,
+          t.span,
+          "expected import, token, contract, theme, var, style, component, keyframes, or global",
+        );
     }
-    this.fail(
-      `expected 'theme', 'global', 'recipe', 'style', 'component' or an at-rule but found ${this.describe(head)}`,
-      head.span,
-    );
   }
 
-  // --- theme ---------------------------------------------------------------
+  private parseImport(): ImportDecl {
+    const start = this.expectIdent();
+    this.expect("lbrace");
+    const names: ImportName[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const nameTok = this.expectIdent();
+      let alias: string | null = null;
+      let aliasSpan: Span | null = null;
+      if (this.peek().kind === "ident" && this.peek().text === "as") {
+        this.bump();
+        const a = this.expectIdent();
+        alias = a.text;
+        aliasSpan = a.span;
+      }
+      names.push({ name: nameTok.text, nameSpan: nameTok.span, alias, aliasSpan });
+      if (this.peek().kind === "comma") this.bump();
+      else break;
+    }
+    this.expect("rbrace");
+    const fromKw = this.expectIdent();
+    if (fromKw.text !== "from") this.fail(`expected 'from'`, fromKw.span);
+    const path = this.expect("string");
+    this.optionalSemi();
+    return {
+      kind: "import",
+      names,
+      from: path.text,
+      fromSpan: path.span,
+      span: this.spanMerge(start.span, path.span),
+    };
+  }
 
-  private parseTheme(start: Span): ThemeBlock {
-    this.expect("lbrace", "'{' after 'theme'");
+  private parseToken(): TokenDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    let scale: TokenScale | null = null;
     let modes: string[] | null = null;
     let modesSpan: Span | null = null;
-    const groups: TokenGroup[] = [];
-    while (!this.atBlockEnd()) {
-      const mark = this.lx.mark();
-      const head = this.lx.next();
-      if (head.kind === "ident" && head.text === "modes") {
-        this.lx.reset(mark);
-        const parsed = this.recoverable(
-          () => this.parseModesDeclaration(),
-          () => this.syncItem(),
-        );
-        if (parsed) {
-          modes = parsed.modes;
-          modesSpan = parsed.span;
-        }
-        continue;
-      }
-      this.lx.reset(mark);
-      const group = this.recoverable(
-        () => this.parseTokenGroup(),
-        () => this.syncItem(),
-      );
-      if (group) groups.push(group);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "theme",
-      modes,
-      modesSpan,
-      groups,
-      span: { ...start, end: close.span.end },
-    };
-  }
-
-  private parseModesDeclaration(): { modes: string[]; span: Span } {
-    const start = this.expectIdent("'modes'").span;
-    this.expect("colon", "':' after 'modes'");
-    const modes: string[] = [];
-    const first = this.expectIdent("a theme mode name");
-    modes.push(first.text);
-    while (this.lx.peekChar() === "|") {
-      this.expect("pipe", "'|'");
-      modes.push(this.expectIdent("a theme mode name").text);
-    }
-    const end = this.expect("semicolon", "';' after theme modes").span.end;
-    return { modes, span: { ...start, end } };
-  }
-
-  private parseTokenGroup(): TokenGroup {
-    const name = this.expectIdent("a token group name");
-    this.expect("lbrace", `'{' after token group '${name.text}'`);
     const entries: TokenEntry[] = [];
-    const overrides: ModeOverrideBlock[] = [];
-    while (!this.atBlockEnd()) {
-      const mark = this.lx.mark();
-      const head = this.lx.next();
-      if (head.kind === "at") {
-        this.lx.reset(mark);
-        const block = this.recoverable(
-          () => this.parseModeOverrideBlock(),
-          () => this.syncItem(),
-        );
-        if (block) overrides.push(block);
-        continue;
+
+    let end: Span;
+    if (this.peek().kind === "eq") {
+      this.bump();
+      scale = this.parseTokenScale();
+      end = scale.span;
+      this.optionalSemi();
+    } else {
+      this.expect("lbrace");
+      while (this.peek().kind !== "rbrace") {
+        if (this.peek().kind === "ident" && this.peek().text === "modes") {
+          const m = this.parseModesSugar();
+          modes = m.modes;
+          modesSpan = m.span;
+          continue;
+        }
+        entries.push(this.parseTokenEntry());
       }
-      this.lx.reset(mark);
-      const entry = this.recoverable(
-        () => this.parseTokenEntry(),
-        () => this.syncItem(),
-      );
-      if (entry) entries.push(entry);
+      end = this.expect("rbrace").span;
     }
-    const close = this.expect("rbrace", "'}'");
+
     return {
+      kind: "token",
       name: name.text,
       nameSpan: name.span,
+      scale,
+      modes,
+      modesSpan,
       entries,
-      overrides,
-      span: { ...name.span, end: close.span.end },
+      span: this.spanMerge(start.span, end),
     };
   }
 
-  private parseModeOverrideBlock(): ModeOverrideBlock {
-    const at = this.expect("at", "'@'");
-    const mode = this.expectIdent("a theme mode name after '@'");
-    this.expect("lbrace", `'{' after '@${mode.text}'`);
-    const entries: TokenEntry[] = [];
-    while (!this.atBlockEnd()) {
-      const entry = this.recoverable(
-        () => this.parseTokenEntry(),
-        () => this.syncItem(),
-      );
-      if (entry) entries.push(entry);
+  private parseModesSugar(): { modes: string[]; span: Span } {
+    const start = this.expectIdent();
+    this.expect("colon");
+    const modes: string[] = [];
+    for (;;) {
+      modes.push(this.expectIdent().text);
+      if (this.peek().kind === "pipe") {
+        this.bump();
+        continue;
+      }
+      break;
     }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      mode: mode.text,
-      modeSpan: mode.span,
-      entries,
-      span: { ...at.span, end: close.span.end },
-    };
+    this.optionalSemi();
+    return { modes, span: start.span };
   }
 
   private parseTokenEntry(): TokenEntry {
-    const entryName = this.expectName("a token name");
-    this.expect("equals", `'=' after token '${entryName.text}'`);
-    const value = this.parseRawValue({ stopBeforeDoc: true });
+    const name = this.expectIdent();
+    this.expect("eq");
+    const value = this.parseValueExpr({ stopOnNewline: true });
+    const modeValues: TokenEntry["modeValues"] = [];
+    while (this.peek().kind === "at") {
+      this.bump();
+      const mode = this.expectIdent();
+      this.expect("eq");
+      const mv = this.parseValueExpr({ stopOnNewline: true });
+      modeValues.push({ mode: mode.text, modeSpan: mode.span, value: mv });
+    }
     let doc: string | null = null;
-    const mark = this.lx.mark();
-    const maybeDoc = this.lx.next();
-    if (maybeDoc.kind === "ident" && maybeDoc.text === "doc") {
-      const docTok = this.lx.rawValue();
-      if (docTok.text.startsWith('"') || docTok.text.startsWith("'")) {
-        doc = docTok.text.slice(1, -1);
-      } else {
-        this.fail("expected a quoted string after 'doc'", docTok.span);
-      }
-    } else {
-      this.lx.reset(mark);
+    if (this.peek().kind === "ident" && this.peek().text === "doc") {
+      this.bump();
+      doc = this.expect("string").text;
     }
-    const semi = this.expect("semicolon", "';' after token value");
+    this.optionalSemi();
     return {
-      name: entryName.text,
-      nameSpan: entryName.span,
+      name: name.text,
+      nameSpan: name.span,
       value,
+      modeValues,
       doc,
-      span: { ...entryName.span, end: semi.span.end },
+      span: this.spanMerge(name.span, value.span),
     };
   }
 
-  // --- global --------------------------------------------------------------
-
-  private parseGlobal(start: Span): GlobalBlock {
-    this.expect("lbrace", "'{' after 'global'");
-    const rules: GlobalRule[] = [];
-    const atRules: AtRule[] = [];
-    while (!this.atBlockEnd()) {
-      if (this.lx.peekChar() === "@") {
-        const at = this.recoverable(
-          () => this.parseAtRule(),
-          () => this.syncItem(),
-        );
-        if (at) atRules.push(at);
-        continue;
+  private parseTokenScale(): TokenScale {
+    if (this.peek().kind === "ident" && this.peek().text === "oklch-scale") {
+      const start = this.bump();
+      this.expect("lparen");
+      const fromL = Number(this.expect("number").text);
+      this.expect("arrow");
+      const toL = Number(this.expect("number").text);
+      let hue = 0;
+      let steps = 10;
+      let chroma: number | undefined;
+      while (this.peek().kind === "comma") {
+        this.bump();
+        if (this.peek().kind === "rparen") break;
+        const key = this.expectIdent();
+        this.expect("colon");
+        const num = Number(this.expect("number").text);
+        if (key.text === "hue") hue = num;
+        else if (key.text === "steps") steps = num;
+        else if (key.text === "chroma") chroma = num;
       }
-      const rule = this.recoverable(
-        () => this.parseGlobalRule(),
-        () => this.syncItem(),
-      );
-      if (rule) rules.push(rule);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "global", rules, atRules, span: { ...start, end: close.span.end } };
-  }
-
-  private parseGlobalRule(): GlobalRule {
-    const selector = this.lx.rawSelector();
-    this.expect("lbrace", "'{' after selector");
-    const decls: Declaration[] = [];
-    while (!this.atBlockEnd()) {
-      const decl = this.recoverable(
-        () => this.parseDeclarationFrom(this.expectIdent("a CSS property name")),
-        () => this.syncItem(),
-      );
-      if (decl) decls.push(decl);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      selector: selector.text,
-      decls,
-      span: { ...selector.span, end: close.span.end },
-    };
-  }
-
-  // --- recipe --------------------------------------------------------------
-
-  private parseRecipe(start: Span): RecipeDecl {
-    const name = this.expectIdent("a recipe name after 'recipe'");
-    this.expect("lbrace", `'{' after recipe '${name.text}'`);
-    const items = this.parseStyleItems("recipe");
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "recipe",
-      name: name.text,
-      nameSpan: name.span,
-      items,
-      span: { ...start, end: close.span.end },
-    };
-  }
-
-  // --- at-rules ------------------------------------------------------------
-
-  /** Parses a raw at-rule (`@media`, `@keyframes`, `@supports`, …). The prelude
-   *  is captured verbatim up to the block; token refs in it are inlined to
-   *  literals at IR time. An at-rule with no prelude (`@layer { … }`) is fine. */
-  private parseAtRule(): AtRule {
-    const at = this.expect("at", "'@'");
-    const name = this.expectIdent("an at-rule name after '@'");
-    let prelude = "";
-    let preludeSpan: Span | null = null;
-    // A `;` before any `{` is a statement at-rule (`@import "x";`, `@layer a, b;`).
-    if (this.lx.peekChar() !== "{" && this.lx.peekBlockDelimiter() === ";") {
-      const value = this.lx.rawValue();
-      const semi = this.expect("semicolon", `';' after '@${name.text}'`);
+      const end = this.expect("rparen");
       return {
-        kind: "atrule",
-        name: name.text,
-        nameSpan: name.span,
-        prelude: value.text,
-        preludeSpan: value.span,
-        body: null,
-        span: { ...at.span, end: semi.span.end },
+        kind: "oklch-scale",
+        fromL,
+        toL,
+        hue,
+        steps,
+        chroma,
+        span: this.spanMerge(start.span, end.span),
       };
     }
-    if (this.lx.peekChar() !== "{") {
-      const selector = this.lx.rawSelector();
-      prelude = selector.text;
-      preludeSpan = selector.span;
-    }
-    this.expect("lbrace", `'{' after '@${name.text}'`);
-    const body = this.parseAtRuleBody();
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "atrule",
-      name: name.text,
-      nameSpan: name.span,
-      prelude,
-      preludeSpan,
-      body,
-      span: { ...at.span, end: close.span.end },
-    };
-  }
-
-  /** Parses an at-rule body: declarations, nested `selector { … }` rules and
-   *  nested at-rules. `{` vs `;` lookahead disambiguates rules from decls. */
-  private parseAtRuleBody(): AtRuleBody {
-    const decls: Declaration[] = [];
-    const rules: RawRule[] = [];
-    const atRules: AtRule[] = [];
-    const items: (ComponentDecl | StyleDecl)[] = [];
-    while (!this.atBlockEnd()) {
-      if (this.lx.peekChar() === "@") {
-        const at = this.recoverable(
-          () => this.parseAtRule(),
-          () => this.syncItem(),
-        );
-        if (at) atRules.push(at);
-        continue;
+    if (this.peek().kind === "lbracket") {
+      this.bump();
+      const values: ValueExpr[] = [];
+      while (this.peek().kind !== "rbracket") {
+        values.push(this.parseValueExpr({ stopOnNewline: false, stopOnComma: true }));
+        if (this.peek().kind === "comma") this.bump();
+        else break;
       }
-      // Arvia constructs may be wrapped in an at-rule: `@layer base { component X { … } }`.
-      const construct = this.tryParseAtRuleConstruct();
-      if (construct) {
-        items.push(construct);
-        continue;
+      this.expect("rbracket");
+      const asKw = this.expectIdent();
+      if (asKw.text !== "as") this.fail(`expected 'as'`, asKw.span);
+      this.expect("lbracket");
+      const names: string[] = [];
+      while (this.peek().kind !== "rbracket") {
+        names.push(this.expectIdent().text);
+        if (this.peek().kind === "comma") this.bump();
+        else break;
       }
-      if (this.lx.peekBlockDelimiter() === "{") {
-        const rule = this.recoverable(
-          () => this.parseRawRule(),
-          () => this.syncItem(),
-        );
-        if (rule) rules.push(rule);
-        continue;
-      }
-      const decl = this.recoverable(
-        () => this.parseDeclarationFrom(this.expectIdent("a CSS property name")),
-        () => this.syncItem(),
-      );
-      if (decl) decls.push(decl);
-    }
-    return { decls, rules, atRules, items };
-  }
-
-  /** If the next item is a `component`/`style` declaration (`component X { … }`),
-   *  parse it; otherwise leave the lexer untouched and return null. */
-  private tryParseAtRuleConstruct(): ComponentDecl | StyleDecl | null {
-    const mark = this.lx.mark();
-    const head = this.lx.next();
-    if (head.kind === "ident" && (head.text === "component" || head.text === "style")) {
-      const after = this.lx.next();
-      // `component Name {` — a construct; anything else (e.g. `component: …`) is not.
-      if (after.kind === "ident") {
-        this.lx.reset(mark);
-        return (
-          this.recoverable(
-            () =>
-              head.text === "component"
-                ? this.parseComponent(this.expectIdent("'component'").span)
-                : this.parseStyleDecl(this.expectIdent("'style'").span),
-            () => this.syncItem(),
-          ) ?? null
-        );
-      }
-    }
-    this.lx.reset(mark);
-    return null;
-  }
-
-  private parseRawRule(): RawRule {
-    const selector = this.lx.rawSelector();
-    this.expect("lbrace", "'{' after selector");
-    const body = this.parseAtRuleBody();
-    const close = this.expect("rbrace", "'}'");
-    return {
-      selector: selector.text,
-      selectorSpan: selector.span,
-      body,
-      span: { ...selector.span, end: close.span.end },
-    };
-  }
-
-  // --- style ----------------------------------------------------------------
-
-  private parseStyleDecl(start: Span): StyleDecl {
-    const name = this.expectIdent("a style name after 'style'");
-    this.expect("lbrace", `'{' after style '${name.text}'`);
-    const items = this.parseStyleItems("style");
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "styledecl",
-      name: name.text,
-      nameSpan: name.span,
-      items,
-      span: { ...start, end: close.span.end },
-    };
-  }
-
-  // --- component -----------------------------------------------------------
-
-  private parseComponent(start: Span): ComponentDecl {
-    const name = this.expectIdent("a component name after 'component'");
-    this.expect("lbrace", `'{' after component '${name.text}'`);
-    const items: ComponentItem[] = [];
-    while (!this.atBlockEnd()) {
-      const item = this.recoverable(
-        () => this.parseComponentItem(),
-        () => this.syncItem(),
-      );
-      if (item) items.push(item);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "component",
-      name: name.text,
-      nameSpan: name.span,
-      items,
-      span: { ...start, end: close.span.end },
-    };
-  }
-
-  private parseComponentItem(): ComponentItem {
-    // Raw at-rules pass through; component-level ones scope to the root slot.
-    if (this.lx.peekChar() === "@") return this.parseAtRule();
-    const head = this.expectIdent("a section, declaration or 'use'");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-
-    // `use Surface;`
-    if (head.text === "use" && after.kind === "ident") {
-      const semi = this.expect("semicolon", `';' after 'use ${after.text}'`);
+      const end = this.expect("rbracket");
       return {
-        kind: "use",
-        recipe: after.text,
-        recipeSpan: after.span,
-        span: { ...head.span, end: semi.span.end },
+        kind: "enum",
+        values,
+        names,
+        span: this.spanMerge(values[0]?.span ?? asKw.span, end.span),
       };
     }
-
-    // Section blocks: base / slots / variants / defaults / compound
-    if (after.kind === "lbrace" && SECTION_KEYWORDS.has(head.text)) {
-      switch (head.text) {
-        case "base": {
-          const body = this.parseStyleBody();
-          const close = this.expect("rbrace", "'}'");
-          return { kind: "base", body, span: { ...head.span, end: close.span.end } };
-        }
-        case "slots":
-          return this.parseSlots(head.span);
-        case "variants":
-          return this.parseVariants(head.span);
-        case "defaults":
-          return this.parseDefaults(head.span);
-        case "compound":
-          return this.parseCompound(head.span);
-        case "tokens":
-          return this.parseComponentTokens(head.span);
-      }
-    }
-
-    // Loose declaration at component level (targets the root slot)
-    if (after.kind === "colon") {
-      return this.parseDeclarationTail(head);
-    }
-
-    if (after.kind === "lbrace") {
-      this.lx.reset(mark);
-      this.fail(
-        `unexpected block '${head.text}' inside component`,
-        head.span,
-        "slot styles belong inside 'base { ... }' (e.g. base { icon { ... } }); top-level component blocks are: base, slots, variants, defaults, compound, tokens",
-      );
-    }
-    this.lx.reset(mark);
-    this.fail(`expected ':' or '{' after '${head.text}'`, after.span);
-  }
-
-  private parseComponentTokens(start: Span): ComponentItem {
-    const groups: TokenGroup[] = [];
-    while (!this.atBlockEnd()) {
-      const group = this.recoverable(
-        () => this.parseTokenGroup(),
-        () => this.syncItem(),
-      );
-      if (group) groups.push(group);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "tokens", groups, span: { ...start, end: close.span.end } };
-  }
-
-  private parseSlots(start: Span): ComponentItem {
-    const slots: SlotDecl[] = [];
-    while (!this.atBlockEnd()) {
-      const slot = this.recoverable(
-        () => this.parseSlotDecl(),
-        () => this.syncItem(),
-      );
-      if (slot) slots.push(slot);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "slots", slots, span: { ...start, end: close.span.end } };
-  }
-
-  private parseSlotDecl(): SlotDecl {
-    const name = this.expectIdent("a slot name");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-    if (after.kind === "semicolon") {
-      return {
-        name: name.text,
-        nameSpan: name.span,
-        items: [],
-        span: { ...name.span, end: after.span.end },
-      };
-    }
-    if (after.kind === "lbrace") {
-      const items = this.parseStyleItems("slot");
-      const close = this.expect("rbrace", "'}'");
-      if (items.length === 0) {
-        this.fail(
-          `empty slot block for '${name.text}'`,
-          { ...name.span, end: close.span.end },
-          `use '${name.text};' for name-only registration, or add styles inside the block`,
-        );
-      }
-      return {
-        name: name.text,
-        nameSpan: name.span,
-        items,
-        span: { ...name.span, end: close.span.end },
-      };
-    }
-    this.lx.reset(mark);
-    this.fail(
-      `expected ';' or '{' after slot '${name.text}'`,
-      after.span,
-      `use '${name.text};' for name-only registration`,
-    );
-  }
-
-  private parseVariants(start: Span): ComponentItem {
-    const variants: VariantDecl[] = [];
-    while (!this.atBlockEnd()) {
-      const variant = this.recoverable(
-        () => this.parseVariantDecl(),
-        () => this.syncItem(),
-      );
-      if (variant) variants.push(variant);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "variants", variants, span: { ...start, end: close.span.end } };
-  }
-
-  private parseVariantDecl(): VariantDecl {
-    const name = this.expectIdent("a variant name");
-    this.expect("lbrace", `'{' after variant '${name.text}'`);
-    const values: VariantValue[] = [];
-    while (!this.atBlockEnd()) {
-      const value = this.recoverable(
-        () => this.parseVariantValue(),
-        () => this.syncItem(),
-      );
-      if (value) values.push(value);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      name: name.text,
-      nameSpan: name.span,
-      values,
-      span: { ...name.span, end: close.span.end },
-    };
-  }
-
-  private parseVariantValue(): VariantValue {
-    const valueName = this.expectName("a variant value name");
-    this.expect("lbrace", `'{' after variant value '${valueName.text}'`);
-    const body = this.parseStyleBody();
-    const close = this.expect("rbrace", "'}'");
-    return {
-      name: valueName.text,
-      nameSpan: valueName.span,
-      body,
-      span: { ...valueName.span, end: close.span.end },
-    };
-  }
-
-  private parseDefaults(start: Span): ComponentItem {
-    const entries: DefaultEntry[] = [];
-    while (!this.atBlockEnd()) {
-      const entry = this.recoverable(
-        () => this.parseDefaultEntry(),
-        () => this.syncItem(),
-      );
-      if (entry) entries.push(entry);
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "defaults", entries, span: { ...start, end: close.span.end } };
-  }
-
-  private parseDefaultEntry(): DefaultEntry {
-    const variant = this.expectIdent("a variant name");
-    this.expect("colon", `':' after '${variant.text}'`);
-    const value = this.expectName(`a value for variant '${variant.text}'`);
-    const semi = this.expect("semicolon", "';' after default entry");
-    return {
-      variant: variant.text,
-      variantSpan: variant.span,
-      value: value.text,
-      valueSpan: value.span,
-      span: { ...variant.span, end: semi.span.end },
-    };
-  }
-
-  private parseCompound(start: Span): CompoundBlock {
-    const matchers: DefaultEntry[] = [];
-    const slots: SlotBlock[] = [];
-    while (!this.atBlockEnd()) {
-      this.recoverable(
-        () => this.parseCompoundItem(matchers, slots),
-        () => this.syncItem(),
-      );
-    }
-    const close = this.expect("rbrace", "'}'");
-    return { kind: "compound", matchers, slots, span: { ...start, end: close.span.end } };
-  }
-
-  private parseCompoundItem(matchers: DefaultEntry[], slots: SlotBlock[]): void {
-    const head = this.expectIdent("a variant matcher or slot block");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-    if (after.kind === "colon") {
-      // Matchers are `variant: value;` — never CSS declarations.
-      const value = this.expectName(`a variant value after '${head.text}:'`);
-      const semi = this.expect("semicolon", "';' after matcher");
-      matchers.push({
-        variant: head.text,
-        variantSpan: head.span,
-        value: value.text,
-        valueSpan: value.span,
-        span: { ...head.span, end: semi.span.end },
-      });
-    } else if (after.kind === "lbrace") {
-      const items = this.parseStyleItems("slot");
-      const close = this.expect("rbrace", "'}'");
-      slots.push({
-        kind: "slotblock",
-        name: head.text,
-        nameSpan: head.span,
-        items,
-        span: { ...head.span, end: close.span.end },
-      });
+    // linear: base * [from..to]
+    const baseStart = this.peek();
+    // Dimension / number only — stop before `*`
+    let baseText = "";
+    let baseSpan = baseStart.span;
+    if (baseStart.kind === "number" || baseStart.kind === "ident") {
+      const t = this.bump();
+      baseText = t.text;
+      baseSpan = t.span;
     } else {
-      this.lx.reset(mark);
-      this.fail(
-        `expected ':' or '{' after '${head.text}' in compound block`,
-        after.span,
-        "compound blocks contain variant matchers ('size: sm;') and slot style blocks ('root { ... }')",
-      );
+      this.fail(`expected scale base`, baseStart.span);
     }
+    const base: ValueExpr = { kind: "raw", text: baseText, span: baseSpan };
+    this.expect("star");
+    this.expect("lbracket");
+    const from = Number(this.expect("number").text);
+    if (this.peek().kind === "dot") {
+      this.bump();
+      if (this.peek().kind === "dot") this.bump();
+    }
+    const to = Number(this.expect("number").text);
+    const end = this.expect("rbracket");
+    return { kind: "linear", base, from, to, span: this.spanMerge(base.span, end.span) };
   }
 
-  // --- style content ---------------------------------------------------------
+  private parseContract(): ContractDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    this.expect("lbrace");
+    const slots: ContractSlot[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const slotName = this.expectIdent();
+      this.expect("eq");
+      const type = this.parseTypeExpr();
+      this.optionalSemi();
+      slots.push({
+        name: slotName.text,
+        nameSpan: slotName.span,
+        type,
+        span: this.spanMerge(slotName.span, type.span),
+      });
+    }
+    const end = this.expect("rbrace");
+    return {
+      kind: "contract",
+      name: name.text,
+      nameSpan: name.span,
+      slots,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
 
-  /**
-   * Body of `base` and variant value blocks: bare declarations / `use` /
-   * state blocks target the root slot; named sub-blocks target slots.
-   * Caller consumes the closing '}'.
-   */
-  private parseStyleBody(): StyleBody {
-    const items: StyleBody["items"] = [];
-    while (!this.atBlockEnd()) {
+  private parseTheme(): ThemeDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    const impl = this.expectIdent();
+    if (impl.text !== "implements") this.fail(`expected 'implements'`, impl.span);
+    const contract = this.expectIdent();
+    this.expect("lbrace");
+    const entries: ThemeEntry[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const entryName = this.expectIdent();
+      this.expect("eq");
+      const value = this.parseValueExpr({ stopOnNewline: true });
+      this.optionalSemi();
+      entries.push({
+        name: entryName.text,
+        nameSpan: entryName.span,
+        value,
+        span: this.spanMerge(entryName.span, value.span),
+      });
+    }
+    const end = this.expect("rbrace");
+    return {
+      kind: "theme",
+      name: name.text,
+      nameSpan: name.span,
+      contract: contract.text,
+      contractSpan: contract.span,
+      entries,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseTypeExpr(): TypeExpr {
+    const first = this.parseTypeAtom();
+    if (this.peek().kind === "pipe") {
+      const types = [first];
+      while (this.peek().kind === "pipe") {
+        this.bump();
+        types.push(this.parseTypeAtom());
+      }
+      return { kind: "union", types, span: this.spanMerge(first.span, types.at(-1)!.span) };
+    }
+    return first;
+  }
+
+  private parseTypeAtom(): TypeExpr {
+    this.expect("lt");
+    const name = this.expectIdent();
+    const end = this.expect("gt");
+    return { kind: "css", name: name.text, span: this.spanMerge(name.span, end.span) };
+  }
+
+  private parseVar(): VarDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    this.expect("eq");
+    const type = this.parseTypeExpr();
+    let fallback: ValueExpr | null = null;
+    if (this.peek().kind === "ident" && this.peek().text === "default") {
+      this.bump();
+      fallback = this.parseValueExpr({ stopOnNewline: true });
+    }
+    this.optionalSemi();
+    return {
+      kind: "var",
+      name: name.text,
+      nameSpan: name.span,
+      type,
+      fallback,
+      span: this.spanMerge(start.span, (fallback ?? type).span),
+    };
+  }
+
+  private parseStyle(): StyleDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    const { composes, composesSpans } = this.parseComposesClause();
+    this.expect("lbrace");
+    const body = this.parseStyleBody();
+    const end = this.expect("rbrace");
+    return {
+      kind: "style",
+      name: name.text,
+      nameSpan: name.span,
+      composes,
+      composesSpans,
+      body,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseComposesClause(): { composes: string[]; composesSpans: Span[] } {
+    const composes: string[] = [];
+    const composesSpans: Span[] = [];
+    if (this.peek().kind === "ident" && this.peek().text === "composes") {
+      this.bump();
+      for (;;) {
+        const c = this.expectIdent();
+        composes.push(c.text);
+        composesSpans.push(c.span);
+        if (this.peek().kind === "comma") {
+          this.bump();
+          continue;
+        }
+        break;
+      }
+    }
+    return { composes, composesSpans };
+  }
+
+  private parseStyleBody(): StyleBodyItem[] {
+    const items: StyleBodyItem[] = [];
+    while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
       const item = this.recoverable(
         () => this.parseStyleBodyItem(),
-        () => this.syncItem(),
-      );
-      if (item) items.push(item);
-    }
-    return { items };
-  }
-
-  private parseStyleBodyItem(): StyleItem | SlotBlock {
-    if (this.lx.peekChar() === "&") {
-      return this.parseStateBlock(true);
-    }
-    if (this.lx.peekChar() === "@") {
-      return this.parseAtRule();
-    }
-    const head = this.expectIdent("a declaration, slot block, state or 'use'");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-    if (head.text === "use" && after.kind === "ident") {
-      const semi = this.expect("semicolon", `';' after 'use ${after.text}'`);
-      return {
-        kind: "use",
-        recipe: after.text,
-        recipeSpan: after.span,
-        span: { ...head.span, end: semi.span.end },
-      };
-    }
-    if (after.kind === "colon") {
-      return this.parseDeclarationTail(head);
-    }
-    if (after.kind === "lbrace") {
-      const slotItems = this.parseStyleItems("slot");
-      const close = this.expect("rbrace", "'}'");
-      return {
-        kind: "slotblock",
-        name: head.text,
-        nameSpan: head.span,
-        items: slotItems,
-        span: { ...head.span, end: close.span.end },
-      };
-    }
-    this.lx.reset(mark);
-    this.fail(`expected ':' or '{' after '${head.text}'`, after.span);
-  }
-
-  /**
-   * Flat style item list (slot blocks, recipes): declarations, `use` and
-   * state blocks — no nested slot blocks. Caller consumes the closing '}'.
-   */
-  private parseStyleItems(context: "slot" | "recipe" | "style"): StyleItem[] {
-    const items: StyleItem[] = [];
-    while (!this.atBlockEnd()) {
-      const item = this.recoverable(
-        () => this.parseStyleItem(context),
-        () => this.syncItem(),
+        () => {
+          while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+            if (this.peek().kind === "semicolon") {
+              this.bump();
+              return;
+            }
+            if (
+              this.peek().kind === "ident" ||
+              this.peek().kind === "amp" ||
+              this.peek().kind === "at" ||
+              this.peek().kind === "dollar"
+            )
+              return;
+            this.bump();
+          }
+        },
       );
       if (item) items.push(item);
     }
     return items;
   }
 
-  private parseStyleItem(context: "slot" | "recipe" | "style"): StyleItem {
-    if (this.lx.peekChar() === "&") {
-      return this.parseStateBlock(false);
+  private parseStyleBodyItem(): StyleBodyItem {
+    const t = this.peek();
+    if (t.kind === "amp") return this.parseNest(false);
+    if (t.kind === "dollar") return this.parseContext();
+    if (t.kind === "at") return this.parseAtRule();
+    if (t.kind === "ident") {
+      if (t.text === "raw") return this.parseRaw();
+      return this.parseDecl();
     }
-    if (this.lx.peekChar() === "@") {
-      return this.parseAtRule();
-    }
-    const head = this.expectIdent("a declaration, state or 'use'");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-    if (head.text === "use" && after.kind === "ident") {
-      const semi = this.expect("semicolon", `';' after 'use ${after.text}'`);
-      return {
-        kind: "use",
-        recipe: after.text,
-        recipeSpan: after.span,
-        span: { ...head.span, end: semi.span.end },
-      };
-    }
-    if (after.kind === "colon") {
-      return this.parseDeclarationTail(head);
-    }
-    if (after.kind === "lbrace") {
-      this.lx.reset(mark);
-      this.fail(
-        `unexpected block '${head.text}' inside a ${context} block`,
-        head.span,
-        context === "slot"
-          ? "slot blocks cannot be nested; only declarations, 'use' and '&'-states are allowed here"
-          : context === "style"
-            ? "styles contain declarations, 'use' and '&'-states only — use a component for slots and variants"
-            : "recipes contain declarations, 'use' and '&'-states only",
-      );
-    }
-    this.lx.reset(mark);
-    this.fail(`expected ':' after '${head.text}'`, after.span);
+    this.fail(`unexpected token in style body`, t.span);
   }
 
-  private parseStateBlock(allowSlots: boolean): StateBlock {
-    const amp = this.expect("amp", "'&'");
-    const suffix = this.lx.rawSelector();
-    // Whitespace after `&` is significant: `& .child` is a descendant.
-    const hadGap = suffix.span.start > amp.span.end;
-    const selectors = splitStateSelectors(suffix.text, hadGap);
-    if (selectors.some((s) => s.trim().length === 0)) {
-      this.fail("empty selector in state list", suffix.span);
-    }
-    this.expect("lbrace", "'{' after state selector");
-    const items: Declaration[] = [];
-    const slots: SlotBlock[] = [];
-    while (!this.atBlockEnd()) {
-      this.recoverable(
-        () => this.parseStateItem(items, slots, allowSlots),
-        () => this.syncItem(),
-      );
-    }
-    const close = this.expect("rbrace", "'}'");
-    return {
-      kind: "state",
-      selectors,
-      items,
-      slots,
-      span: { ...amp.span, end: close.span.end },
-    };
-  }
-
-  private parseStateItem(items: Declaration[], slots: SlotBlock[], allowSlots: boolean): void {
-    const head = this.expectIdent("a CSS property name");
-    const mark = this.lx.mark();
-    const after = this.lx.next();
-    if (head.text === "use" && after.kind === "ident") {
-      this.lx.reset(mark);
-      this.fail(
-        "'use' is not allowed inside state blocks",
-        head.span,
-        "inline the recipe's declarations directly",
-      );
-    }
-    if (after.kind === "lbrace") {
-      if (!allowSlots) {
-        this.lx.reset(mark);
-        this.fail(
-          `unexpected block '${head.text}' inside a state block`,
-          head.span,
-          "slot blocks inside states are only allowed in 'base' and variant bodies",
-        );
-      }
-      // Cross-slot styling: `&:hover { icon { … } }`.
-      const slotItems: Declaration[] = [];
-      while (!this.atBlockEnd()) {
-        const decl = this.recoverable(
-          () => this.parseDeclarationFrom(this.expectIdent("a CSS property name")),
-          () => this.syncItem(),
-        );
-        if (decl) slotItems.push(decl);
-      }
-      const close = this.expect("rbrace", "'}'");
-      slots.push({
-        kind: "slotblock",
-        name: head.text,
-        nameSpan: head.span,
-        items: slotItems,
-        span: { ...head.span, end: close.span.end },
-      });
-      return;
-    }
-    this.lx.reset(mark);
-    items.push(this.parseDeclarationFrom(head));
-  }
-
-  // --- declarations & values --------------------------------------------------
-
-  /** Parses `: value ;` after the property ident has been consumed. */
-  private parseDeclarationFrom(property: Token): Declaration {
-    this.expect("colon", `':' after '${property.text}'`);
-    return this.parseDeclarationTail(property);
-  }
-
-  /** Parses `value ;` after `property :` has been consumed. */
-  private parseDeclarationTail(property: Token): Declaration {
-    const value = this.parseRawValue();
-    const semi = this.expect("semicolon", `';' after value of '${property.text}'`);
+  private parseDecl(): Declaration {
+    const prop = this.expectIdent();
+    this.expect("colon");
+    const value = this.parseValueExpr({ stopOnNewline: true });
+    this.optionalSemi();
     return {
       kind: "decl",
-      property: property.text,
-      propertySpan: property.span,
+      property: prop.text,
+      propertySpan: prop.span,
       value,
-      span: { ...property.span, end: semi.span.end },
+      span: this.spanMerge(prop.span, value.span),
     };
   }
 
-  private parseRawValue(options?: { stopBeforeDoc?: boolean }): RawValue {
-    const tok = this.lx.rawValue(options);
-    return { text: tok.text, words: splitValueWords(tok.text, tok.span), span: tok.span };
-  }
-}
-
-/**
- * Splits a state selector into per-`&` suffixes: `":hover, &:focus"` →
- * `[":hover", ":focus"]`. Commas inside brackets/parens/strings are kept.
- * Whitespace after `&` is preserved as a single leading space so descendant
- * (`& .child`) and combinator (`& > svg`) forms emit correctly; `hadLeadingGap`
- * carries that information for the first part (its `&` was already consumed).
- */
-export function splitStateSelectors(raw: string, hadLeadingGap: boolean): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let quote: string | null = null;
-  let current = "";
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i]!;
-    if (quote) {
-      current += ch;
-      if (ch === "\\" && i + 1 < raw.length) {
-        current += raw[++i]!;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
+  private parseNest(allowSlots: boolean): NestBlock {
+    const amp = this.expect("amp");
+    let suffix = "";
+    let suffixSpan = amp.span;
+    if (this.peek().kind !== "lbrace") {
+      // Preserve a leading space after `&` so `& .child` (descendant) is
+      // distinguishable from `&.child` (same-element class).
+      const sel = this.lx.rawNestSuffix();
+      suffix = sel.text;
+      suffixSpan = sel.span;
     }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      current += ch;
-      continue;
-    }
-    if (ch === "(" || ch === "[") depth++;
-    if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
-    if (ch === "," && depth === 0) {
-      parts.push(current);
-      current = "";
-      continue;
-    }
-    current += ch;
-  }
-  parts.push(current);
-
-  return parts.map((part, i) => {
-    if (i === 0) {
-      const trimmed = part.trim();
-      return (hadLeadingGap ? " " : "") + trimmed;
-    }
-    let p = part.trim();
-    if (p.startsWith("&")) {
-      const rest = p.slice(1);
-      p = rest.startsWith(" ") ? ` ${rest.trim()}` : rest;
-    }
-    return p;
-  });
-}
-
-const REF_RE = /^([A-Za-z_][A-Za-z0-9_-]*)\.([A-Za-z0-9_-]+)$/;
-
-/**
- * Splits a raw value into words on whitespace and commas, keeping
- * parenthesized groups and strings intact, and pre-classifies words shaped
- * like `group.name` as candidate token references. Spans are absolute.
- */
-export function splitValueWords(text: string, span: Span): ValueWord[] {
-  const words: ValueWord[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const c = text[i]!;
-    if (c === " " || c === "\t" || c === "\n" || c === "\r" || c === ",") {
-      i++;
-      continue;
-    }
-    const start = i;
-    let depth = 0;
-    let quote: string | null = null;
-    while (i < text.length) {
-      const ch = text[i]!;
-      if (quote) {
-        if (ch === "\\") {
-          i += 2;
+    this.expect("lbrace");
+    const body: StyleBodyItem[] = [];
+    const slots: SlotBlock[] = [];
+    while (this.peek().kind !== "rbrace") {
+      if (allowSlots && this.peek().kind === "ident") {
+        const mark = this.lx.mark();
+        const id = this.bump();
+        if (this.peek().kind === "lbrace") {
+          this.bump();
+          const slotBody = this.parseStyleBody();
+          const end = this.expect("rbrace");
+          slots.push({
+            kind: "slotblock",
+            name: id.text,
+            nameSpan: id.span,
+            body: slotBody,
+            span: this.spanMerge(id.span, end.span),
+          });
           continue;
         }
-        if (ch === quote) quote = null;
-        i++;
-        continue;
+        this.lx.reset(mark);
       }
-      if (ch === '"' || ch === "'") {
-        quote = ch;
-        i++;
-        continue;
-      }
-      if (ch === "(") depth++;
-      if (ch === ")" && depth > 0) {
-        depth--;
-        i++;
-        continue;
-      }
-      if (depth === 0 && (ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === ","))
-        break;
-      i++;
+      body.push(this.parseStyleBodyItem());
     }
-    const wordText = text.slice(start, i);
-    const wordSpan: Span = {
-      start: span.start + start,
-      end: span.start + i,
-      line: span.line,
-      col: span.col + start,
+    const end = this.expect("rbrace");
+    return {
+      kind: "nest",
+      suffix,
+      suffixSpan,
+      body,
+      slots,
+      span: this.spanMerge(amp.span, end.span),
     };
-    const m = REF_RE.exec(wordText);
-    if (m) {
-      words.push({ kind: "ref", text: wordText, group: m[1]!, name: m[2]!, span: wordSpan });
-    } else {
-      words.push({ kind: "literal", text: wordText, span: wordSpan });
-      // Parenthesized groups (calc(), clamp(), gradients, …) can carry token
-      // refs inside them; record those as additional words so they resolve.
-      if (wordText.includes("(")) {
-        words.push(...innerRefs(wordText, wordSpan));
+  }
+
+  private parseContext(): ContextBlock {
+    const start = this.expect("dollar");
+    this.expect("lbrace");
+    const first = this.expectIdent();
+    const path = [first.text];
+    let refSpan = first.span;
+    while (this.peek().kind === "dot") {
+      this.bump();
+      const p = this.expectIdent();
+      path.push(p.text);
+      refSpan = this.spanMerge(first.span, p.span);
+    }
+    this.expect("rbrace");
+    const middleTok = this.lx.rawContextMiddle();
+    this.expect("amp");
+    this.expect("lbrace");
+    const body = this.parseStyleBody();
+    const end = this.expect("rbrace");
+    return {
+      kind: "context",
+      refPath: path,
+      refSpan,
+      // Drop leading trivia (`${card} :hover &` → `:hover `) but keep a
+      // whitespace-only middle as the descendant combinator (`${card} &`).
+      middle: normalizeContextMiddle(middleTok.text),
+      middleSpan: middleTok.span,
+      body,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseRaw(): RawBlock {
+    const start = this.expectIdent();
+    this.expect("lbrace");
+    const cssTok = this.lx.rawBlockBody();
+    const end = this.expect("rbrace");
+    return { kind: "raw", css: cssTok.text.trim(), span: this.spanMerge(start.span, end.span) };
+  }
+
+  private parseComponent(): ComponentDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    this.expect("lbrace");
+    const items: ComponentItem[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const item = this.recoverable(
+        () => this.parseComponentItem(),
+        () => {
+          while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+            if (this.peek().kind === "semicolon") {
+              this.bump();
+              return;
+            }
+            if (
+              this.peek().kind === "ident" ||
+              this.peek().kind === "amp" ||
+              this.peek().kind === "at"
+            )
+              return;
+            this.bump();
+          }
+        },
+      );
+      if (item) items.push(item);
+    }
+    const end = this.expect("rbrace");
+    return {
+      kind: "component",
+      name: name.text,
+      nameSpan: name.span,
+      items,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseComponentItem(): ComponentItem {
+    const t = this.peek();
+    if (t.kind === "amp") return this.parseNest(true);
+    if (t.kind === "dollar") return this.parseContext();
+    if (t.kind === "at") return this.parseAtRule();
+    if (t.kind !== "ident") this.fail(`unexpected in component`, t.span);
+
+    switch (t.text) {
+      case "base":
+        return this.parseBase();
+      case "variant":
+        return this.parseVariant();
+      case "when":
+        return this.parseWhen();
+      case "slot":
+        return this.parseSlotDecl();
+      case "tokens":
+        return this.parseLocalTokens();
+      case "raw":
+        return this.parseRaw();
+      default: {
+        const mark = this.lx.mark();
+        const id = this.bump();
+        if (this.peek().kind === "lbrace") {
+          this.bump();
+          const body = this.parseStyleBody();
+          const end = this.expect("rbrace");
+          return {
+            kind: "slotblock",
+            name: id.text,
+            nameSpan: id.span,
+            body,
+            span: this.spanMerge(id.span, end.span),
+          };
+        }
+        this.lx.reset(mark);
+        return this.parseDecl();
       }
     }
   }
-  return words;
-}
 
-const INNER_REF_RE = /(?<![\w.-])([A-Za-z_][A-Za-z0-9_-]*)\.([A-Za-z0-9_-]+)(?![\w.-])/g;
-
-/** Finds `group.name` refs inside a parenthesized word, skipping quoted regions. */
-function innerRefs(wordText: string, wordSpan: Span): ValueWord[] {
-  const refs: ValueWord[] = [];
-  const quoted = quotedMask(wordText);
-  for (const m of wordText.matchAll(INNER_REF_RE)) {
-    if (quoted[m.index]) continue;
-    refs.push({
-      kind: "ref",
-      text: m[0],
-      group: m[1]!,
-      name: m[2]!,
-      span: {
-        start: wordSpan.start + m.index,
-        end: wordSpan.start + m.index + m[0].length,
-        line: wordSpan.line,
-        col: wordSpan.col + m.index,
-      },
-    });
+  private parseBase(): BaseBlock {
+    const start = this.expectIdent();
+    const { composes, composesSpans } = this.parseComposesClause();
+    this.expect("lbrace");
+    const body = this.parseComponentBody();
+    const end = this.expect("rbrace");
+    return {
+      kind: "base",
+      composes,
+      composesSpans,
+      body,
+      span: this.spanMerge(start.span, end.span),
+    };
   }
-  return refs;
-}
 
-/** Marks which characters sit inside a quoted string. */
-function quotedMask(text: string): boolean[] {
-  const mask = Array.from({ length: text.length }, () => false);
-  let quote: string | null = null;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
-    if (quote) {
-      mask[i] = true;
-      if (ch === "\\") {
-        if (i + 1 < text.length) mask[++i] = true;
+  private parseComponentBody(): ComponentBodyItem[] {
+    const items: ComponentBodyItem[] = [];
+    while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+      items.push(this.parseComponentBodyItem());
+    }
+    return items;
+  }
+
+  private parseComponentBodyItem(): ComponentBodyItem {
+    const t = this.peek();
+    if (t.kind === "amp") return this.parseNest(true);
+    if (t.kind === "dollar") return this.parseContext();
+    if (t.kind === "at") return this.parseAtRule();
+    if (t.kind === "ident") {
+      if (t.text === "raw") return this.parseRaw();
+      const mark = this.lx.mark();
+      const id = this.bump();
+      if (this.peek().kind === "lbrace") {
+        this.bump();
+        const body = this.parseStyleBody();
+        const end = this.expect("rbrace");
+        return {
+          kind: "slotblock",
+          name: id.text,
+          nameSpan: id.span,
+          body,
+          span: this.spanMerge(id.span, end.span),
+        };
+      }
+      this.lx.reset(mark);
+      return this.parseDecl();
+    }
+    this.fail(`unexpected in component body`, t.span);
+  }
+
+  private parseSlotDecl(): SlotDeclBlock {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    this.expect("lbrace");
+    const body = this.parseStyleBody();
+    const end = this.expect("rbrace");
+    return {
+      kind: "slot",
+      name: name.text,
+      nameSpan: name.span,
+      body,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseVariant(): VariantBlock {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    let defaultArm: string | null = null;
+    let defaultSpan: Span | null = null;
+    if (this.peek().kind === "colon") {
+      this.bump();
+      const d = this.expectIdent();
+      defaultArm = d.text;
+      defaultSpan = d.span;
+    }
+    this.expect("lbrace");
+    const arms: VariantArm[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const armName = this.expectIdent();
+      this.expect("lbrace");
+      const body = this.parseComponentBody();
+      const end = this.expect("rbrace");
+      arms.push({
+        name: armName.text,
+        nameSpan: armName.span,
+        body,
+        span: this.spanMerge(armName.span, end.span),
+      });
+    }
+    const end = this.expect("rbrace");
+    return {
+      kind: "variant",
+      name: name.text,
+      nameSpan: name.span,
+      defaultArm,
+      defaultSpan,
+      arms,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseWhen(): WhenBlock {
+    const start = this.expectIdent();
+    const conditions: WhenCondition[] = [];
+    for (;;) {
+      const variant = this.expectIdent();
+      this.expect("eqeq");
+      const value = this.expectIdent();
+      conditions.push({
+        variant: variant.text,
+        variantSpan: variant.span,
+        value: value.text,
+        valueSpan: value.span,
+      });
+      if (this.peek().kind === "andand") {
+        this.bump();
         continue;
       }
-      if (ch === quote) quote = null;
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-      mask[i] = true;
+      break;
     }
+    this.expect("lbrace");
+    const body = this.parseComponentBody();
+    const end = this.expect("rbrace");
+    return { kind: "when", conditions, body, span: this.spanMerge(start.span, end.span) };
   }
-  return mask;
+
+  private parseLocalTokens(): LocalTokensBlock {
+    const start = this.expectIdent();
+    this.expect("lbrace");
+    const entries: TokenEntry[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const mark = this.lx.mark();
+      const name = this.expectIdent();
+      if (this.peek().kind === "lbrace") {
+        this.bump();
+        while (this.peek().kind !== "rbrace") {
+          const e = this.parseTokenEntry();
+          entries.push({ ...e, name: `${name.text}.${e.name}` });
+        }
+        this.expect("rbrace");
+      } else {
+        this.lx.reset(mark);
+        entries.push(this.parseTokenEntry());
+      }
+    }
+    const end = this.expect("rbrace");
+    return { kind: "tokens", entries, span: this.spanMerge(start.span, end.span) };
+  }
+
+  private parseKeyframes(): KeyframesDecl {
+    const start = this.expectIdent();
+    const name = this.expectIdent();
+    this.expect("lbrace");
+    const steps: KeyframeStep[] = [];
+    while (this.peek().kind !== "rbrace") {
+      const offset = this.expectIdent();
+      this.expect("lbrace");
+      const decls: Declaration[] = [];
+      while (this.peek().kind !== "rbrace") decls.push(this.parseDecl());
+      const end = this.expect("rbrace");
+      steps.push({
+        offset: offset.text,
+        offsetSpan: offset.span,
+        decls,
+        span: this.spanMerge(offset.span, end.span),
+      });
+    }
+    const end = this.expect("rbrace");
+    return {
+      kind: "keyframes",
+      name: name.text,
+      nameSpan: name.span,
+      steps,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseGlobal(): GlobalDecl {
+    const start = this.expectIdent();
+    const selector = this.expect("string");
+    this.expect("lbrace");
+    const body = this.parseStyleBody();
+    const end = this.expect("rbrace");
+    return {
+      kind: "global",
+      selector: selector.text,
+      selectorSpan: selector.span,
+      body,
+      span: this.spanMerge(start.span, end.span),
+    };
+  }
+
+  private parseAtRule(): AtRule {
+    const at = this.expect("at");
+    const name = this.expectIdent();
+    const preludeTok = this.lx.rawPrelude();
+    let body: AtRuleBody | null = null;
+    let endSpan = preludeTok.span;
+    if (this.peek().kind === "lbrace") {
+      this.bump();
+      body = this.parseAtRuleBody();
+      endSpan = this.expect("rbrace").span;
+    } else {
+      this.optionalSemi();
+    }
+    return {
+      kind: "atrule",
+      name: name.text,
+      nameSpan: name.span,
+      prelude: preludeTok.text,
+      preludeSpan: preludeTok.text ? preludeTok.span : null,
+      body,
+      span: this.spanMerge(at.span, endSpan),
+    };
+  }
+
+  private parseAtRuleBody(): AtRuleBody {
+    const decls: Declaration[] = [];
+    const rules: RawRule[] = [];
+    const atRules: AtRule[] = [];
+    const items: (ComponentDecl | StyleDecl)[] = [];
+    const styleItems: StyleBodyItem[] = [];
+
+    while (this.peek().kind !== "rbrace" && this.peek().kind !== "eof") {
+      const t = this.peek();
+      if (t.kind === "at") {
+        atRules.push(this.parseAtRule());
+        continue;
+      }
+      if (t.kind === "ident" && (t.text === "component" || t.text === "style")) {
+        if (t.text === "component") items.push(this.parseComponent());
+        else items.push(this.parseStyle());
+        continue;
+      }
+      const delim = this.lx.peekBlockDelimiter();
+      if (delim === "{") {
+        const sel = this.lx.rawSelector();
+        this.expect("lbrace");
+        const nested = this.parseAtRuleBody();
+        const end = this.expect("rbrace");
+        rules.push({
+          selector: sel.text,
+          selectorSpan: sel.span,
+          body: nested,
+          span: this.spanMerge(sel.span, end.span),
+        });
+        continue;
+      }
+      if (t.kind === "ident") {
+        decls.push(this.parseDecl());
+        continue;
+      }
+      this.bump();
+    }
+    return { decls, rules, atRules, items, styleItems };
+  }
+
+  private parseValueExpr(opts: { stopOnNewline: boolean; stopOnComma?: boolean }): ValueExpr {
+    const left = this.parseValuePrimary(opts);
+    if (this.peek().kind === "ident" && this.peek().text === "or") {
+      this.bump();
+      const right = this.parseValueExpr(opts);
+      return { kind: "or", left, right, span: this.spanMerge(left.span, right.span) };
+    }
+    return left;
+  }
+
+  private parseValuePrimary(opts: { stopOnNewline: boolean; stopOnComma?: boolean }): ValueExpr {
+    const t = this.peek();
+    if (t.kind === "ident" || t.kind === "number") {
+      const mark = this.lx.mark();
+      const first = this.bump();
+      if (this.peek().kind === "dot") {
+        // Decimal number: `0.5` — not a token path
+        if (first.kind === "number") {
+          const afterDot = this.lx.mark();
+          this.bump(); // .
+          if (this.peek().kind === "number") {
+            const frac = this.bump();
+            const text = `${first.text}.${frac.text}`;
+            const next = this.peek();
+            const ends =
+              next.kind === "semicolon" ||
+              next.kind === "rbrace" ||
+              next.kind === "comma" ||
+              next.kind === "rparen" ||
+              next.kind === "rbracket" ||
+              next.kind === "eof" ||
+              next.kind === "at" ||
+              (next.kind === "ident" &&
+                (next.text === "or" || next.text === "doc" || next.text === "default"));
+            if (ends) {
+              return {
+                kind: "raw",
+                text,
+                span: this.spanMerge(first.span, frac.span),
+              };
+            }
+          }
+          this.lx.reset(afterDot);
+          this.lx.reset(mark);
+        } else {
+          const path = [first.text];
+          let endSpan = first.span;
+          while (this.peek().kind === "dot") {
+            this.bump();
+            const part = this.expectIdent();
+            if (this.peek().kind === "lparen") {
+              this.bump();
+              const args: ValueExpr[] = [];
+              while (this.peek().kind !== "rparen") {
+                args.push(this.parseValueExpr({ stopOnNewline: false }));
+                if (this.peek().kind === "comma") this.bump();
+                else break;
+              }
+              const end = this.expect("rparen");
+              return {
+                kind: "call",
+                name: part.text,
+                args,
+                callee: { kind: "ref", path, span: this.spanMerge(first.span, endSpan) },
+                span: this.spanMerge(first.span, end.span),
+              };
+            }
+            path.push(part.text);
+            endSpan = part.span;
+          }
+          const next = this.peek();
+          const ends =
+            next.kind === "semicolon" ||
+            next.kind === "rbrace" ||
+            next.kind === "comma" ||
+            next.kind === "rparen" ||
+            next.kind === "rbracket" ||
+            next.kind === "eof" ||
+            next.kind === "at" ||
+            (next.kind === "ident" &&
+              (next.text === "or" || next.text === "doc" || next.text === "default"));
+          if (ends) return { kind: "ref", path, span: this.spanMerge(first.span, endSpan) };
+        }
+      } else if (/^[A-Z]/.test(first.text)) {
+        const next = this.peek();
+        if (
+          next.kind === "semicolon" ||
+          next.kind === "rbrace" ||
+          next.kind === "eof" ||
+          (next.kind === "ident" && next.text === "or")
+        ) {
+          return { kind: "ref", path: [first.text], span: first.span };
+        }
+      }
+      this.lx.reset(mark);
+    }
+    const raw = this.lx.rawValue({
+      stopOnNewline: opts.stopOnNewline,
+      stopOnComma: opts.stopOnComma,
+      stopBeforeDoc: true,
+    });
+    return { kind: "raw", text: raw.text, span: raw.span };
+  }
+}
+
+/** Context `middle`: strip leading trivia, keep whitespace-only as descendant. */
+function normalizeContextMiddle(text: string): string {
+  if (/^\s*$/.test(text)) return text.length > 0 ? " " : "";
+  return text.replace(/^\s+/, "");
 }

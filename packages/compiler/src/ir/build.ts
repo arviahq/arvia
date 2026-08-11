@@ -1,345 +1,181 @@
 import type {
-  AtRule,
   ArviaFile,
+  AtRule,
+  ComponentBodyItem,
   ComponentDecl,
-  RawRule,
-  RawValue,
-  StyleBody,
+  StyleBodyItem,
   StyleDecl,
-  StyleItem,
 } from "../ast/nodes.js";
+import { resolveValue, type LocalTokens } from "../values.js";
+import {
+  buildContextScope,
+  registerFileClasses,
+  resolveContextClass,
+  validateContextMiddle,
+  type ContextScope,
+} from "./context.js";
+import { hashName, relativeName } from "./hash.js";
 import {
   emptyStyle,
   isEmptyStyle,
+  themeSlotVar,
   type AtRuleIR,
   type ComponentIR,
   type CompoundIR,
   type FileIR,
   type GlobalRuleIR,
-  type RawRuleIR,
+  type KeyframesIR,
   type StyleDeclIR,
   type StyleIR,
   type ThemeEnv,
+  type ThemeInstanceIR,
   type ThemeVarIR,
+  type VarIR,
   type VariantIR,
 } from "./ir.js";
-import { hashClass, hashName, relativeName } from "./hash.js";
-import { splitValueWords } from "../parser/parser.js";
-import {
-  substituteRefs,
-  substituteRefsForMode,
-  substitutePreludeRefs,
-  type LocalTokens,
-} from "../values.js";
 
 export interface BuildOptions {
   filename: string;
   root?: string;
-  /** Emit short hashed class names instead of readable ones (production). */
   minify?: boolean;
+  layer?: string | null;
 }
 
-/** Builds the file IR. Must only be called after `check` reported no errors. */
 export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): FileIR {
   const rel = relativeName(options.filename, options.root);
+  const minify = options.minify ?? false;
 
-  // Component tokens shadow theme tokens while their component is being built.
-  let localTokens: LocalTokens | null = null;
-  const resolveValue = (value: RawValue): string =>
-    substituteRefs(value, env, undefined, localTokens);
-
-  // Final CSS head for an at-rule. Token refs in the prelude inline to literals
-  // (never var() — invalid in conditions); everything else passes through.
-  const buildPrelude = (node: AtRule): string => {
-    if (!node.prelude || !node.preludeSpan) return `@${node.name}`;
-    const value: RawValue = {
-      text: node.prelude,
-      words: splitValueWords(node.prelude, node.preludeSpan),
-      span: node.preludeSpan,
-    };
-    return `@${node.name} ${substitutePreludeRefs(value, env)}`;
-  };
-
-  // `@keyframes` bodies are pure pass-through — no token rewriting; other
-  // at-rules resolve token refs in their declarations like ordinary rules.
-  const buildRawRule = (rule: RawRule, passthrough: boolean): RawRuleIR => ({
-    selector: rule.selector,
-    decls: rule.body.decls.map((d) => ({
-      property: d.property,
-      value: passthrough ? d.value.text : resolveValue(d.value),
-    })),
-    rules: rule.body.rules.map((r) => buildRawRule(r, passthrough)),
-    atRules: rule.body.atRules.map((a) => buildAtRule(a, passthrough)),
-  });
-
-  // Raw CSS content of an at-rule (declarations / nested rules / nested
-  // at-rules). Arvia constructs in `body.items` are NOT raw — they're hoisted
-  // separately by `collectConstructs`, so a nested at-rule that holds only
-  // constructs (no raw content) is dropped here to avoid emitting `@media {}`.
-  const hasRawContent = (node: AtRule): boolean => {
-    if (!node.body) return true; // statement at-rule always emits
-    return (
-      node.body.decls.length > 0 ||
-      node.body.rules.length > 0 ||
-      node.body.atRules.some(hasRawContent)
-    );
-  };
-
-  const buildAtRule = (node: AtRule, inheritedPassthrough: boolean): AtRuleIR => {
-    const prelude = buildPrelude(node);
-    if (!node.body) {
-      return { name: node.name, prelude, statement: true, decls: [], rules: [], atRules: [] };
-    }
-    const passthrough = inheritedPassthrough || node.name === "keyframes";
-    return {
-      name: node.name,
-      prelude,
-      decls: node.body.decls.map((d) => ({
-        property: d.property,
-        value: passthrough ? d.value.text : resolveValue(d.value),
-      })),
-      rules: node.body.rules.map((r) => buildRawRule(r, passthrough)),
-      atRules: node.body.atRules.filter(hasRawContent).map((a) => buildAtRule(a, passthrough)),
-      anchor: node.nameSpan,
-    };
-  };
-
-  const applyItems = (target: StyleIR, items: StyleItem[]) => {
-    for (const item of items) {
-      if (item.kind === "decl") {
-        target.decls.push({ property: item.property, value: resolveValue(item.value) });
-      } else if (item.kind === "atrule") {
-        target.atRules.push(buildAtRule(item, false));
-      } else if (item.kind === "use") {
-        const recipe = env.recipes[item.recipe];
-        if (recipe) {
-          target.decls.push(...recipe.decls);
-          target.states.push(...recipe.states);
-          target.atRules.push(...recipe.atRules);
-        }
-      } else {
-        const state: StyleIR["states"][number] = {
-          selectors: item.selectors,
-          decls: item.items.map((d) => ({ property: d.property, value: resolveValue(d.value) })),
-        };
-        if (item.slots.length > 0) {
-          const slotDecls: Record<string, { property: string; value: string }[]> = {};
-          for (const slot of item.slots) {
-            (slotDecls[slot.name] ??= []).push(
-              ...slot.items.flatMap((d) =>
-                d.kind === "decl" ? [{ property: d.property, value: resolveValue(d.value) }] : [],
-              ),
-            );
-          }
-          state.slotDecls = slotDecls;
-        }
-        target.states.push(state);
-      }
-    }
-  };
-
-  const applyBody = (body: StyleBody, ensure: (slot: string) => StyleIR) => {
-    for (const item of body.items) {
-      if (item.kind === "slotblock") {
-        applyItems(ensure(item.name), item.items);
-      } else {
-        applyItems(ensure("root"), [item]);
-      }
-    }
-  };
+  registerFileClasses(ast, env, options.filename, options.root, minify);
+  const contextScope = buildContextScope(ast, env, options.filename);
 
   const globals: GlobalRuleIR[] = [];
   const globalAtRules: AtRuleIR[] = [];
-  const components: FileIR["components"] = [];
+  const components: ComponentIR[] = [];
   const styles: StyleDeclIR[] = [];
+  const themes: ThemeInstanceIR[] = [];
+  const vars: VarIR[] = [];
+  const keyframes: KeyframesIR[] = [];
+
   const themeVars: ThemeVarIR[] = [];
-  let themeModes: string[] | null = null;
-
-  const buildStyleDecl = (top: StyleDecl, layers: string[]): StyleDeclIR => {
-    const style = emptyStyle();
-    applyItems(style, top.items);
-    const hash = hashName(rel, top.name);
-    return {
-      name: top.name,
-      nameSpan: top.nameSpan,
-      hash,
-      className: options.minify ? hashClass(`${rel}:${top.name}`, "style") : `${top.name}_${hash}`,
-      style,
-      ...(layers.length > 0 ? { layers } : {}),
-    };
-  };
-
-  const buildComponent = (top: ComponentDecl, layers: string[]): ComponentIR => {
-    const slotNames = ["root"];
-    const componentTokens: LocalTokens = {};
-    let hasComponentTokens = false;
-    for (const item of top.items) {
-      if (item.kind === "tokens") {
-        for (const group of item.groups) {
-          const bucket = (componentTokens[group.name] ??= {});
-          for (const entry of group.entries) {
-            if (bucket[entry.name] === undefined) {
-              bucket[entry.name] = entry.value.text;
-              hasComponentTokens = true;
-            }
-          }
-        }
-        continue;
+  for (const [group, bucket] of Object.entries(env.tokens)) {
+    for (const [name, entry] of Object.entries(bucket)) {
+      const byMode: Record<string, string> = {};
+      if (typeof entry === "string") {
+        byMode[env.modes?.[0] ?? "default"] = entry;
+      } else {
+        Object.assign(byMode, entry);
       }
-      if (item.kind !== "slots") continue;
-      for (const slot of item.slots) {
-        if (!slotNames.includes(slot.name)) slotNames.push(slot.name);
-      }
+      themeVars.push({
+        group,
+        name,
+        doc: env.tokenDocs[group]?.[name] ?? null,
+        byMode,
+      });
     }
-    localTokens = hasComponentTokens ? componentTokens : null;
+  }
 
-    const base: Record<string, StyleIR> = {};
-    for (const slot of slotNames) base[slot] = emptyStyle();
-    const ensureBase = (slot: string) => (base[slot] ??= emptyStyle());
+  for (const [name, t] of Object.entries(env.themes)) {
+    themes.push({
+      name,
+      nameSpan: { start: 0, end: 0, line: 1, col: 1 },
+      contract: t.contract,
+      className: t.className,
+      slots: Object.entries(t.slots).map(([slot, value]) => ({
+        name: slot,
+        cssVar: themeSlotVar(name, slot),
+        value,
+      })),
+    });
+  }
 
-    const variants: VariantIR[] = [];
-    const defaults: Record<string, string> = {};
-    const pendingCompounds: { matchers: [string, string][]; slots: Record<string, StyleIR> }[] = [];
+  for (const [name, v] of Object.entries(env.vars)) {
+    vars.push({
+      name,
+      nameSpan: { start: 0, end: 0, line: 1, col: 1 },
+      cssVar: v.cssVar,
+      type: v.type,
+      fallback: v.fallback,
+    });
+  }
 
-    for (const item of top.items) {
-      switch (item.kind) {
-        case "decl":
-        case "use":
-        case "atrule":
-          applyItems(ensureBase("root"), [item]);
-          break;
-        case "base":
-          applyBody(item.body, ensureBase);
-          break;
-        case "slots":
-          for (const slot of item.slots) applyItems(ensureBase(slot.name), slot.items);
-          break;
-        case "variants":
-          for (const variant of item.variants) {
-            variants.push({
-              name: variant.name,
-              values: variant.values.map((value) => {
-                const slots: Record<string, StyleIR> = {};
-                applyBody(value.body, (slot) => (slots[slot] ??= emptyStyle()));
-                pruneEmpty(slots);
-                return { name: value.name, slots };
-              }),
-            });
-          }
-          break;
-        case "defaults":
-          for (const entry of item.entries) defaults[entry.variant] = entry.value;
-          break;
-        case "compound": {
-          const slots: Record<string, StyleIR> = {};
-          for (const slot of item.slots) {
-            applyItems((slots[slot.name] ??= emptyStyle()), slot.items);
-          }
-          pruneEmpty(slots);
-          pendingCompounds.push({
-            matchers: item.matchers.map((m) => [m.variant, m.value]),
-            slots,
-          });
-          break;
-        }
-      }
-    }
-    localTokens = null;
-
-    const variantOrder = new Map(variants.map((v, i) => [v.name, i]));
-    const compounds: CompoundIR[] = pendingCompounds.map((c) => ({
-      match: c.matchers.toSorted(
-        (a, b) => (variantOrder.get(a[0]) ?? 0) - (variantOrder.get(b[0]) ?? 0),
-      ),
-      slots: c.slots,
-    }));
-
-    return {
-      name: top.name,
-      nameSpan: top.nameSpan,
-      hash: hashName(rel, top.name),
-      rel,
-      minify: options.minify ?? false,
-      slotNames,
-      base,
-      variants,
-      compounds,
-      defaults,
-      ...(layers.length > 0 ? { layers } : {}),
-    };
-  };
-
-  // Components/styles declared inside an at-rule are hoisted to the flat IR
-  // arrays, tagged with the enclosing at-rule prelude chain (outer→inner).
-  const collectConstructs = (node: AtRule, layers: string[]) => {
-    if (!node.body) return;
-    const chain = [...layers, buildPrelude(node)];
-    for (const item of node.body.items) {
-      if (item.kind === "component") components.push(buildComponent(item, chain));
-      else styles.push(buildStyleDecl(item, chain));
-    }
-    for (const child of node.body.atRules) collectConstructs(child, chain);
-  };
-
-  for (const top of ast.items) {
-    if (top.kind === "theme") {
-      themeModes = env.modes;
-      for (const group of top.groups) {
-        const bucket = env.tokens[group.name];
-        if (!bucket) continue;
-        for (const entry of group.entries) {
-          const rawByMode: Record<string, RawValue> = env.modes
-            ? { [env.modes[0]!]: entry.value }
-            : { default: entry.value };
-          if (env.modes) {
-            for (const override of group.overrides) {
-              for (const o of override.entries) {
-                if (o.name === entry.name) rawByMode[override.mode] = o.value;
-              }
-            }
-          }
-          const byMode: Record<string, string> = {};
-          const modes = env.modes ?? ["default"];
-          for (const mode of modes) {
-            const raw = rawByMode[mode] ?? entry.value;
-            byMode[mode] = env.modes
-              ? substituteRefsForMode(raw, env.tokens, mode, env.modes)
-              : substituteRefs(raw, env);
-          }
-          themeVars.push({
-            group: group.name,
-            name: entry.name,
-            doc: env.tokenDocs[group.name]?.[entry.name] ?? entry.doc,
-            byMode,
-          });
-        }
-      }
-      continue;
-    }
-    if (top.kind === "atrule") {
-      if (hasRawContent(top)) globalAtRules.push(buildAtRule(top, false));
-      collectConstructs(top, []);
-      continue;
-    }
-    if (top.kind === "global") {
-      for (const rule of top.rules) {
+  for (const item of ast.items) {
+    switch (item.kind) {
+      case "global": {
         globals.push({
-          selector: rule.selector,
-          decls: rule.decls.map((d) => ({ property: d.property, value: resolveValue(d.value) })),
+          selector: item.selector,
+          decls: lowerDecls(item.body, env, null),
         });
+        for (const b of item.body) {
+          if (b.kind === "atrule") globalAtRules.push(lowerAtRule(b, env));
+        }
+        break;
       }
-      for (const at of top.atRules) {
-        if (hasRawContent(at)) globalAtRules.push(buildAtRule(at, false));
-        collectConstructs(at, []);
+      case "style":
+        styles.push(buildStyleDecl(item, env, rel, minify, contextScope));
+        break;
+      case "component":
+        components.push(buildComponent(item, env, rel, minify, contextScope));
+        break;
+      case "keyframes":
+        keyframes.push({
+          name: item.name,
+          nameSpan: item.nameSpan,
+          animationName: env.keyframes[item.name] ?? `arvia-kf-${item.name}`,
+          steps: item.steps.map((s) => ({
+            offset: s.offset,
+            decls: s.decls.map((d) => ({
+              property: d.property,
+              value: resolveValue(d.value, env),
+            })),
+          })),
+        });
+        break;
+      case "atrule": {
+        // Top-level at-rules that wrap constructs — emit wrappers + nested items
+        if (item.body?.items.length) {
+          for (const nested of item.body.items) {
+            if (nested.kind === "component") {
+              const c = buildComponent(nested, env, rel, minify, contextScope);
+              c.layers = [
+                `@${item.name}${item.prelude ? " " + item.prelude : ""}`,
+                ...(c.layers ?? []),
+              ];
+              components.push(c);
+            } else if (nested.kind === "style") {
+              const s = buildStyleDecl(nested, env, rel, minify, contextScope);
+              s.layers = [
+                `@${item.name}${item.prelude ? " " + item.prelude : ""}`,
+                ...(s.layers ?? []),
+              ];
+              styles.push(s);
+            }
+          }
+        }
+        if (
+          item.body &&
+          (item.body.decls.length > 0 ||
+            item.body.rules.length > 0 ||
+            item.body.atRules.length > 0 ||
+            !item.body.items.length)
+        ) {
+          globalAtRules.push(lowerAtRule(item, env));
+        } else if (!item.body) {
+          globalAtRules.push(lowerAtRule(item, env));
+        }
+        break;
       }
-      continue;
-    }
-    if (top.kind === "styledecl") {
-      styles.push(buildStyleDecl(top, []));
-      continue;
-    }
-    if (top.kind === "component") {
-      components.push(buildComponent(top, []));
+      case "theme": {
+        const existing = themes.find((x) => x.name === item.name);
+        if (existing) existing.nameSpan = item.nameSpan;
+        break;
+      }
+      case "var": {
+        const existing = vars.find((x) => x.name === item.name);
+        if (existing) existing.nameSpan = item.nameSpan;
+        break;
+      }
+      default:
+        break;
     }
   }
 
@@ -349,12 +185,327 @@ export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): F
     components,
     styles,
     themeVars,
-    themeModes,
+    themeModes: env.modes,
+    themes,
+    vars,
+    keyframes,
+    layer: options.layer ?? null,
   };
 }
 
-function pruneEmpty(slots: Record<string, StyleIR>) {
-  for (const key of Object.keys(slots)) {
-    if (isEmptyStyle(slots[key]!)) delete slots[key];
+function buildStyleDecl(
+  item: StyleDecl,
+  env: ThemeEnv,
+  rel: string,
+  minify: boolean,
+  contextScope: ContextScope,
+): StyleDeclIR {
+  const hash = hashName(rel, item.name);
+  const className = minify ? hash : `${item.name}_${hash}`;
+  const style = lowerStyleItems(item.body, env, null, contextScope);
+  for (const c of item.composes) {
+    const src = env.styles[c] ?? env.recipes[c];
+    if (src) {
+      style.decls = [...src.decls, ...style.decls];
+      style.states = [...src.states, ...style.states];
+      style.atRules = [...src.atRules, ...style.atRules];
+      if (src.contexts?.length) {
+        style.contexts = [...src.contexts, ...(style.contexts ?? [])];
+      }
+    }
   }
+  return {
+    name: item.name,
+    nameSpan: item.nameSpan,
+    hash,
+    className,
+    style,
+    composeClassNames: [...item.composes],
+  };
+}
+
+function buildComponent(
+  item: ComponentDecl,
+  env: ThemeEnv,
+  rel: string,
+  minify: boolean,
+  contextScope: ContextScope,
+): ComponentIR {
+  const hash = hashName(rel, item.name);
+  const slotSet = new Set<string>(["root"]);
+  const defaults: Record<string, string> = {};
+  const composeClassNames: string[] = [];
+  const local: LocalTokens = {};
+
+  for (const it of item.items) {
+    if (it.kind === "slot") slotSet.add(it.name);
+    if (it.kind === "slotblock") slotSet.add(it.name);
+    if (it.kind === "variant" && it.defaultArm) defaults[it.name] = it.defaultArm;
+    if (it.kind === "base") {
+      for (const c of it.composes) composeClassNames.push(c);
+      collectSlots(it.body, slotSet);
+    }
+    if (it.kind === "tokens") {
+      for (const e of it.entries) {
+        const parts = e.name.split(".");
+        if (parts.length === 2) {
+          (local[parts[0]!] ??= {})[parts[1]!] = resolveValue(e.value, env);
+        } else {
+          (local["local"] ??= {})[e.name] = resolveValue(e.value, env);
+        }
+      }
+    }
+  }
+
+  for (const it of item.items) {
+    if (it.kind === "variant") for (const arm of it.arms) collectSlots(arm.body, slotSet);
+    if (it.kind === "when") collectSlots(it.body, slotSet);
+  }
+
+  const slotNames = ["root", ...[...slotSet].filter((s) => s !== "root")];
+  const base: Record<string, StyleIR> = {};
+  for (const s of slotNames) base[s] = emptyStyle();
+
+  const topDecls: ComponentBodyItem[] = [];
+  for (const it of item.items) {
+    if (it.kind === "decl" || it.kind === "nest" || it.kind === "atrule" || it.kind === "raw") {
+      topDecls.push(it);
+    }
+    if (it.kind === "slotblock" || it.kind === "slot") {
+      mergeSlot(base, it.name, lowerStyleItems(it.body, env, local, contextScope));
+    }
+    if (it.kind === "base") {
+      for (const c of it.composes) {
+        const src = env.styles[c] ?? env.recipes[c];
+        if (src) mergeSlot(base, "root", src);
+      }
+      applyBodyToSlots(base, it.body, env, local, contextScope);
+    }
+  }
+  if (topDecls.length) applyBodyToSlots(base, topDecls, env, local, contextScope);
+
+  const variants: VariantIR[] = [];
+  for (const it of item.items) {
+    if (it.kind !== "variant") continue;
+    variants.push({
+      name: it.name,
+      values: it.arms.map((arm) => {
+        const slots: Record<string, StyleIR> = {};
+        for (const s of slotNames) slots[s] = emptyStyle();
+        applyBodyToSlots(slots, arm.body, env, local, contextScope);
+        for (const s of Object.keys(slots)) {
+          if (isEmptyStyle(slots[s]!)) delete slots[s];
+        }
+        return { name: arm.name, slots };
+      }),
+    });
+  }
+
+  const compounds: CompoundIR[] = [];
+  for (const it of item.items) {
+    if (it.kind !== "when") continue;
+    const slots: Record<string, StyleIR> = {};
+    for (const s of slotNames) slots[s] = emptyStyle();
+    applyBodyToSlots(slots, it.body, env, local, contextScope);
+    for (const s of Object.keys(slots)) {
+      if (isEmptyStyle(slots[s]!)) delete slots[s];
+    }
+    compounds.push({
+      match: it.conditions.map((c) => [c.variant, c.value]),
+      slots,
+    });
+  }
+
+  return {
+    name: item.name,
+    nameSpan: item.nameSpan,
+    hash,
+    rel,
+    minify,
+    slotNames,
+    base,
+    variants,
+    compounds,
+    defaults,
+    composeClassNames,
+  };
+}
+
+function collectSlots(body: ComponentBodyItem[], slotSet: Set<string>): void {
+  for (const b of body) {
+    if (b.kind === "slotblock") slotSet.add(b.name);
+    if (b.kind === "nest") {
+      for (const s of b.slots) slotSet.add(s.name);
+      collectSlots(b.body as ComponentBodyItem[], slotSet);
+    }
+    if (b.kind === "context") collectSlots(b.body as ComponentBodyItem[], slotSet);
+  }
+}
+
+function mergeSlot(base: Record<string, StyleIR>, slot: string, style: StyleIR): void {
+  const target = (base[slot] ??= emptyStyle());
+  target.decls.push(...style.decls);
+  target.states.push(...style.states);
+  target.atRules.push(...style.atRules);
+  if (style.contexts?.length) (target.contexts ??= []).push(...style.contexts);
+  if (style.raw) (target.raw ??= []).push(...style.raw);
+}
+
+function applyBodyToSlots(
+  slots: Record<string, StyleIR>,
+  body: ComponentBodyItem[],
+  env: ThemeEnv,
+  local: LocalTokens,
+  contextScope: ContextScope,
+): void {
+  for (const b of body) {
+    switch (b.kind) {
+      case "decl":
+        mergeSlot(slots, "root", {
+          decls: [{ property: b.property, value: resolveValue(b.value, env, local) }],
+          states: [],
+          atRules: [],
+        });
+        break;
+      case "slotblock":
+        mergeSlot(slots, b.name, lowerStyleItems(b.body, env, local, contextScope));
+        break;
+      case "nest": {
+        const rootDecls = lowerDecls(b.body, env, local);
+        const state = {
+          selectors: [b.suffix],
+          decls: rootDecls,
+          slotDecls: {} as Record<string, { property: string; value: string }[]>,
+        };
+        for (const s of b.slots) {
+          state.slotDecls[s.name] = lowerDecls(s.body, env, local);
+        }
+        (slots.root ??= emptyStyle()).states.push(state);
+        break;
+      }
+      case "atrule":
+        (slots.root ??= emptyStyle()).atRules.push(lowerAtRule(b, env, local));
+        break;
+      case "raw":
+        ((slots.root ??= emptyStyle()).raw ??= []).push(b.css);
+        break;
+      case "context": {
+        const contextClass = resolveContextClass(b.refPath, contextScope);
+        if (contextClass && !validateContextMiddle(b.middle)) {
+          const decls = lowerDecls(b.body, env, local);
+          // Only emit when body is declaration-only (ARV282).
+          if (b.body.every((n) => n.kind === "decl")) {
+            const root = (slots.root ??= emptyStyle());
+            (root.contexts ??= []).push({
+              contextClass,
+              middle: b.middle,
+              decls,
+            });
+          }
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+function lowerDecls(
+  body: StyleBodyItem[],
+  env: ThemeEnv,
+  local: LocalTokens | null,
+): { property: string; value: string }[] {
+  const out: { property: string; value: string }[] = [];
+  for (const item of body) {
+    if (item.kind === "decl") {
+      out.push({ property: item.property, value: resolveValue(item.value, env, local) });
+    }
+  }
+  return out;
+}
+
+function lowerStyleItems(
+  body: StyleBodyItem[],
+  env: ThemeEnv,
+  local: LocalTokens | null,
+  contextScope: ContextScope,
+): StyleIR {
+  const style = emptyStyle();
+  for (const item of body) {
+    switch (item.kind) {
+      case "decl":
+        style.decls.push({
+          property: item.property,
+          value: resolveValue(item.value, env, local),
+        });
+        break;
+      case "nest":
+        style.states.push({
+          selectors: [item.suffix],
+          decls: lowerDecls(item.body, env, local),
+        });
+        break;
+      case "atrule":
+        style.atRules.push(lowerAtRule(item, env, local));
+        break;
+      case "raw":
+        (style.raw ??= []).push(item.css);
+        break;
+      case "context": {
+        const contextClass = resolveContextClass(item.refPath, contextScope);
+        if (contextClass && !validateContextMiddle(item.middle)) {
+          if (item.body.every((n) => n.kind === "decl")) {
+            (style.contexts ??= []).push({
+              contextClass,
+              middle: item.middle,
+              decls: lowerDecls(item.body, env, local),
+            });
+          }
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return style;
+}
+
+function lowerAtRule(node: AtRule, env: ThemeEnv, local: LocalTokens | null = null): AtRuleIR {
+  const prelude = `@${node.name}${node.prelude ? " " + substitutePrelude(node.prelude, env) : ""}`;
+  if (!node.body) {
+    return { name: node.name, prelude, statement: true, decls: [], rules: [], atRules: [] };
+  }
+  return {
+    name: node.name,
+    prelude,
+    decls: node.body.decls.map((d) => ({
+      property: d.property,
+      value: resolveValue(d.value, env, local),
+    })),
+    rules: node.body.rules.map((r) => ({
+      selector: r.selector,
+      decls: r.body.decls.map((d) => ({
+        property: d.property,
+        value: resolveValue(d.value, env, local),
+      })),
+      rules: [],
+      atRules: [],
+    })),
+    atRules: node.body.atRules.map((a) => lowerAtRule(a, env, local)),
+    anchor: node.nameSpan,
+  };
+}
+
+function substitutePrelude(prelude: string, env: ThemeEnv): string {
+  return prelude.replace(
+    /\b([A-Za-z_][\w-]*)\.([\w-]+)\b/g,
+    (full, group: string, name: string) => {
+      const entry = env.tokens[group]?.[name];
+      if (entry === undefined) return full;
+      if (typeof entry === "string") return entry;
+      return Object.values(entry)[0] ?? full;
+    },
+  );
 }
