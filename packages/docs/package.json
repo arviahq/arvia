@@ -1,6 +1,6 @@
 {
   "name": "@arviahq/docs",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Generate design token documentation from .arv theme files.",
   "homepage": "https://github.com/arviahq/arvia#readme",
   "bugs": {
