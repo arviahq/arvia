@@ -6,15 +6,13 @@ import type { DocPageMeta } from "../registry";
 
 export const compoundMeta: DocPageMeta = {
   slug: "compound",
-  title: (
-    <fbt desc="Docs page title — Compound variants (removed)">{"Compound variants (removed)"}</fbt>
-  ),
+  title: <fbt desc="Docs page title — Compound variants">{"Compound variants"}</fbt>,
   description: (
     <fbt desc="Docs page description — Removed in v2.">
       {"compound { } doesn't exist in v2 — use when instead."}
     </fbt>
   ),
-  nav: { section: "migrate", order: 5 },
+  nav: { section: "migrate", order: 11, sidebar: false },
   searchText:
     "compound { } does not exist in the v2 grammar — writing it is a hard parse error. Use when axis == value && axis2 == value2 { } instead, matching with == and &&. compound { size: sm; tone: danger; root { } } becomes when size == sm && tone == danger { root { } }. See Variants and when for the full construct. Related: Variants and when, Components, Coming from Arvia 0.x.",
 };

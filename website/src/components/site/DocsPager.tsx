@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { appLink } from "../../lib/router-links";
-import { Pager } from "../layout.arv";
+import { DocsPager as DocsPagerStyles } from "../docs-chrome.arv";
 
 export function DocsPager(props: {
   prev?: { slug: string; title: ReactNode };
   next?: { slug: string; title: ReactNode };
 }) {
-  const pager = Pager();
+  const pager = DocsPagerStyles();
   return (
-    <div className={pager.root}>
+    <nav className={pager.root} aria-label="Pagination">
       {props.prev ? (
         <Link className={pager.item} {...appLink("/docs/$slug", { slug: props.prev.slug })}>
           <span className={pager.label}>
@@ -22,9 +22,8 @@ export function DocsPager(props: {
       )}
       {props.next ? (
         <Link
-          className={pager.item}
+          className={`${pager.item} ${pager.itemNext}`}
           {...appLink("/docs/$slug", { slug: props.next.slug })}
-          style={{ textAlign: "right" }}
         >
           <span className={pager.label}>
             <fbt desc="Pager next label">{"Next"}</fbt>
@@ -34,6 +33,6 @@ export function DocsPager(props: {
       ) : (
         <span />
       )}
-    </div>
+    </nav>
   );
 }

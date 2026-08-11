@@ -6,13 +6,13 @@ import type { DocPageMeta } from "../registry";
 
 export const recipesMeta: DocPageMeta = {
   slug: "recipes",
-  title: <fbt desc="Docs page title — Recipes (removed)">{"Recipes & use (removed)"}</fbt>,
+  title: <fbt desc="Docs page title — Recipes">{"Recipes & use"}</fbt>,
   description: (
     <fbt desc="Docs page description — Removed in v2.">
       {"recipe and use don't exist in v2 — use style + composes instead."}
     </fbt>
   ),
-  nav: { section: "migrate", order: 4 },
+  nav: { section: "migrate", order: 10, sidebar: false },
   searchText:
     "recipe NAME { } and use NAME; do not exist in the v2 grammar — writing them is a hard parse error, not a deprecation warning. Use style NAME { } and a composes clause on the header instead. recipe FocusRing { outline: none; } / use FocusRing; becomes style focusRing { outline: none; } and style button composes focusRing { }. composes inlines the composed style's declarations into the composing style's single compiled class at compile time — it is a real, separately importable, separately reusable construct rather than a macro. Related: Styles, Composition, Coming from Arvia 0.x.",
 };

@@ -1,4 +1,5 @@
 import "./theme.arv";
+import "./reduced-motion.css";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
@@ -22,7 +23,7 @@ function Root() {
 
   useEffect(() => {
     const storedTheme = getStoredTheme();
-    setTheme(storedTheme ?? "dark");
+    setTheme(storedTheme ?? "light");
   }, []);
 
   useEffect(() => {

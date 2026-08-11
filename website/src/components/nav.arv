@@ -4,8 +4,8 @@ component Nav {
     top: 0
     z-index: 50
     border-bottom: 1px solid color.border
-    background: color.surface
-    backdrop-filter: blur(8px)
+    background: color-mix(in srgb, color.surface 88%, transparent)
+    backdrop-filter: saturate(1.2) blur(12px)
   }
 
   slot inner {
@@ -13,7 +13,7 @@ component Nav {
     align-items: center
     justify-content: space-between
     flex-wrap: wrap
-    max-width: 1200px
+    max-width: 1400px
     margin: 0 auto
     padding: space.3 space.4
     gap: space.2 space.4
@@ -23,9 +23,10 @@ component Nav {
     display: flex
     align-items: center
     gap: space.3
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
     font-weight: 700
     font-size: font.md
-    letter-spacing: -0.02em
+    letter-spacing: -0.03em
     text-decoration: none
     color: color.text
   }

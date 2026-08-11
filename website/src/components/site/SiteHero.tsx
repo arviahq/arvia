@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { appLink } from "../../lib/router-links";
-import { Badge } from "../badge.arv";
 import { Button } from "../button.arv";
-import { Heading } from "../heading.arv";
 import { Hero, HeroShell } from "../layout.arv";
 import { Link as StyledLink } from "../link.arv";
 import { HeroBackground } from "../HeroBackground";
@@ -16,26 +14,14 @@ export function SiteHero() {
         <HeroBackground />
       </div>
       <section className={shell.content + " " + hero.root}>
-        <div className={hero.badge}>
-          <span className={Badge({ tone: "accent" }).root}>
-            <fbt desc="Hero badge highlighting product traits">{"zero runtime · fully typed"}</fbt>
-          </span>
-        </div>
-        <h1 className={Heading({ level: "display" }).root + " " + hero.title}>
-          <fbt desc="Hero headline first line">{"Design systems deserve"}</fbt>
-          <br />
-          <fbt desc="Hero headline second line">{"their own language."}</fbt>
+        <p className={hero.brand}>Arvia</p>
+        <h1 className={hero.title}>
+          <fbt desc="Hero headline">{"Design systems deserve their own language."}</fbt>
         </h1>
         <p className={hero.subtitle}>
-          <fbt desc="Hero subtitle first line">
+          <fbt desc="Hero subtitle">
             {
-              "Extend familiar CSS with first-class tokens, themes, variants, slots, and components."
-            }
-          </fbt>
-          <br />
-          <fbt desc="Hero subtitle second line">
-            {
-              "Compile to optimized CSS, generated types, and typed component APIs — zero runtime\n            overhead."
+              "Write tokens, variants, and slots in .arv — compile to plain CSS and typed APIs with zero runtime."
             }
           </fbt>
         </p>
@@ -44,20 +30,20 @@ export function SiteHero() {
             <fbt desc="Primary hero call to action">{"Get started"}</fbt>
           </Link>
           <Link {...appLink("/playground")} className={Button({ tone: "surface" }).root}>
-            <fbt desc="Secondary hero call to action">{"Try playground"}</fbt>
+            <fbt desc="Secondary hero call to action">{"Open playground"}</fbt>
           </Link>
         </div>
         <p className={hero.frameworks}>
-          <fbt desc="Label before supported framework links">{"Supported frameworks:"}</fbt>{" "}
-          <Link {...appLink("/docs/installation")} className={StyledLink({ tone: "accent" }).root}>
+          <fbt desc="Label before supported framework links">{"Works with"}</fbt>{" "}
+          <Link {...appLink("/docs/react")} className={StyledLink({ tone: "accent" }).root}>
             React
           </Link>
           {" · "}
-          <Link {...appLink("/docs/installation")} className={StyledLink({ tone: "accent" }).root}>
+          <Link {...appLink("/docs/preact")} className={StyledLink({ tone: "accent" }).root}>
             Preact
           </Link>
           {" · "}
-          <Link {...appLink("/docs/installation")} className={StyledLink({ tone: "accent" }).root}>
+          <Link {...appLink("/docs/vue")} className={StyledLink({ tone: "accent" }).root}>
             Vue
           </Link>
         </p>

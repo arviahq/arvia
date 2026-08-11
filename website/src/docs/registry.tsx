@@ -14,7 +14,8 @@ export type DocPageMeta = {
   slug: string;
   title: ReactNode;
   description: ReactNode;
-  nav: { section: DocNavSection; order: number };
+  /** `sidebar: false` keeps the page routable/searchable but out of the nav lists. */
+  nav: { section: DocNavSection; order: number; sidebar?: boolean };
   searchText: string;
 };
 
@@ -46,6 +47,7 @@ import { InstallationPage, installationMeta } from "./pages/installation";
 import { IntroductionPage, introductionMeta } from "./pages/introduction";
 import { KeyframesPage, keyframesMeta } from "./pages/keyframes";
 import { LanguageServerPage, language_serverMeta } from "./pages/language-server";
+import { MigrationPage, migrationMeta } from "./pages/migration";
 import { PackagesPage, packagesMeta } from "./pages/packages";
 import { PatternsPage, patternsMeta } from "./pages/patterns";
 import { PreactPage, preactMeta } from "./pages/preact";
@@ -83,9 +85,13 @@ const SECTION_LABELS: Record<DocNavSection, ReactNode> = {
   language: <fbt desc="Docs sidebar section title">{"Language"}</fbt>,
   api: <fbt desc="Docs sidebar section title">{"API reference"}</fbt>,
   "deep-dives": <fbt desc="Docs sidebar section title">{"Deep dives"}</fbt>,
-  migrate: <fbt desc="Docs sidebar section title">{"Migrate"}</fbt>,
+  migrate: <fbt desc="Docs sidebar section title">{"Migration"}</fbt>,
   tooling: <fbt desc="Docs sidebar section title">{"Tooling"}</fbt>,
 };
+
+export function getDocSectionLabel(section: DocNavSection): ReactNode {
+  return SECTION_LABELS[section];
+}
 
 export const docPages: DocPageEntry[] = [
   { meta: api_compilerMeta, Page: ApiCompilerPage },
@@ -111,6 +117,7 @@ export const docPages: DocPageEntry[] = [
   { meta: introductionMeta, Page: IntroductionPage },
   { meta: keyframesMeta, Page: KeyframesPage },
   { meta: language_serverMeta, Page: LanguageServerPage },
+  { meta: migrationMeta, Page: MigrationPage },
   { meta: packagesMeta, Page: PackagesPage },
   { meta: patternsMeta, Page: PatternsPage },
   { meta: preactMeta, Page: PreactPage },
@@ -163,6 +170,7 @@ export function getDocNav() {
     { section: ReactNode; items: { title: ReactNode; slug: string; order: number }[] }
   >();
   for (const { meta } of docPages) {
+    if (meta.nav.sidebar === false) continue;
     const label = SECTION_LABELS[meta.nav.section];
     if (!sections.has(meta.nav.section)) {
       sections.set(meta.nav.section, { section: label, items: [] });
@@ -176,6 +184,7 @@ export function getDocNav() {
   return SECTION_ORDER.filter((key) => sections.has(key)).map((key) => {
     const group = sections.get(key)!;
     return {
+      key,
       section: group.section,
       items: group.items
         .toSorted((a, b) => a.order - b.order)
@@ -186,4 +195,9 @@ export function getDocNav() {
 
 export function getFlatDocNav() {
   return getDocNav().flatMap((group) => group.items);
+}
+
+/** GitHub blob URL for a docs page source file (slug matches `pages/<slug>.tsx`). */
+export function docSourceUrl(slug: string): string {
+  return `https://github.com/arviahq/arvia/blob/main/website/src/docs/pages/${slug}.tsx`;
 }

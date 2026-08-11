@@ -29,7 +29,7 @@ export function SiteFooter() {
     },
     { to: "/docs/patterns", label: <fbt desc="Footer link — patterns">{"Advanced patterns"}</fbt> },
     {
-      to: "/docs/from-tailwind",
+      to: "/docs/migration",
       label: <fbt desc="Footer link — migration">{"Migration guides"}</fbt>,
     },
   ];

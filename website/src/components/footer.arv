@@ -5,7 +5,7 @@ component Footer {
     background: color.surfaceRaised
 
     inner {
-      max-width: 1200px
+      max-width: 1400px
       margin: 0 auto
       padding: space.7 space.5 space.5
     }
@@ -38,8 +38,10 @@ component Footer {
       display: inline-flex
       align-items: center
       gap: space.2
+      font-family: "Syne", ui-sans-serif, system-ui, sans-serif
       font-weight: 700
       font-size: font.md
+      letter-spacing: -0.03em
       color: color.text
     }
 

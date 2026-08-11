@@ -6,7 +6,7 @@ import type { DocPageMeta } from "../registry";
 
 export const theme_modesMeta: DocPageMeta = {
   slug: "theme-modes",
-  title: <fbt desc="Docs page title — Theme modes (moved)">{"Theme modes (moved into token)"}</fbt>,
+  title: <fbt desc="Docs page title — Theme modes">{"Theme modes"}</fbt>,
   description: (
     <fbt desc="Docs page description — Now part of the token block itself.">
       {
@@ -14,7 +14,7 @@ export const theme_modesMeta: DocPageMeta = {
       }
     </fbt>
   ),
-  nav: { section: "migrate", order: 7 },
+  nav: { section: "migrate", order: 13, sidebar: false },
   searchText:
     "Light/dark switching didn't disappear in v2 — it moved from the removed ambient theme { } mega-block onto an ordinary, imported token block. Declare modes: light | dark inside a token block, then give any entry a per-mode override with @mode = value, inline on that entry. token color { modes: light | dark; text = #18181b @dark = #f4f4f5; } Exactly two modes named light and dark compile to a single light-dark() value on :root driven by color-scheme, with a data-arvia-theme attribute for manual override — see Tokens for the full mode-compilation reference and generated CSS. Related: Tokens, Contracts and theme implements.",
 };

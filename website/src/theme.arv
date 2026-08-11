@@ -32,9 +32,9 @@ token space {
 }
 
 token radius {
-  sm = 6px
-  md = 10px
-  lg = 14px
+  sm = 4px
+  md = 8px
+  lg = 12px
   full = 999px
 }
 
@@ -45,7 +45,7 @@ token font {
   lg = 20px
   xl = 28px
   2xl = 40px
-  3xl = 56px
+  3xl = 64px
 }
 
 token breakpoint {
@@ -57,6 +57,7 @@ token breakpoint {
 token duration {
   fast = 120ms
   normal = 200ms
+  slow = 480ms
 }
 
 token easing {
@@ -70,7 +71,12 @@ token container-size {
 }
 
 keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px) }
+  from { opacity: 0; transform: translateY(8px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+
+keyframes riseIn {
+  from { opacity: 0; transform: translateY(18px) }
   to { opacity: 1; transform: translateY(0) }
 }
 
@@ -103,12 +109,16 @@ global "html, body, #root" {
 }
 
 global "body" {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif
-  font-size: 15px
+  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif
+  font-size: 16px
   line-height: 1.6
   background: color.background
   color: color.text
   -webkit-font-smoothing: antialiased
+}
+
+global "h1, h2, h3, .font-display" {
+  font-family: "Syne", ui-sans-serif, system-ui, sans-serif
 }
 
 global "code, pre" {
@@ -143,4 +153,8 @@ global ".shiki, .shiki span, .shiki code" {
 
 global "a" {
   color: inherit
+}
+
+global "h2:hover a[data-heading-anchor], h2:focus-within a[data-heading-anchor], h3:hover a[data-heading-anchor], h3:focus-within a[data-heading-anchor]" {
+  opacity: 1
 }
