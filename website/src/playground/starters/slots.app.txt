@@ -1,0 +1,14 @@
+import { IconButton } from "./App.arv";
+
+const styles = IconButton();
+
+export default function App() {
+  return (
+    <button type="button" className={styles.root}>
+      <span className={styles.icon} aria-hidden>
+        ↓
+      </span>
+      <span className={styles.label}>Download kit</span>
+    </button>
+  );
+}

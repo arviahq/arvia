@@ -1,0 +1,11 @@
+import { RecipeResponsiveButton } from "./App.arv";
+
+const styles = RecipeResponsiveButton();
+
+export default function App() {
+  return (
+    <button type="button" className={styles.root}>
+      Resize the window
+    </button>
+  );
+}

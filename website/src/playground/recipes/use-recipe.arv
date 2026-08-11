@@ -1,7 +1,25 @@
 component RecipeSurfaceCard {
   base composes Surface {
-    padding: space.4
-    font-size: font.sm
-    color: color.text
+    display: flex
+    flex-direction: column
+    gap: space.2
+    width: 100%
+    max-width: 300px
+    padding: space.5
+    animation: fadeIn duration.normal easing.out
+
+    title {
+      margin: 0
+      font-size: font.md
+      font-weight: 700
+      color: color.text
+    }
+
+    body {
+      margin: 0
+      font-size: font.sm
+      color: color.muted
+      line-height: 1.5
+    }
   }
 }

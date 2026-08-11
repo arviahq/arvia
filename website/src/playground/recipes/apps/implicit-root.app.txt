@@ -1,0 +1,13 @@
+import { RecipeImplicitBadge } from "./App.arv";
+
+const success = RecipeImplicitBadge({ tone: "success" });
+const warning = RecipeImplicitBadge({ tone: "warning" });
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 8 }}>
+      <span className={success.root}>Shipped</span>
+      <span className={warning.root}>Draft</span>
+    </div>
+  );
+}

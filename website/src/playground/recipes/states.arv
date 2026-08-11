@@ -1,21 +1,20 @@
-token color {
-  primary = #635bff
-}
-token space = 4px * [0..8]
-token radius = [4px, 8px, 999px] as [sm, md, full]
-
 component RecipeStatesButton {
-  base {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
     padding: space.2 space.4
     border: none
     border-radius: radius.md
     background: color.primary
     color: white
     font: inherit
+    font-weight: 600
+    font-size: font.sm
     cursor: pointer
+    transition: filter duration.fast, transform 60ms ease, opacity duration.fast
 
     &:hover {
-      filter: brightness(1.05)
+      filter: brightness(1.06)
     }
 
     &:active {
@@ -23,8 +22,9 @@ component RecipeStatesButton {
     }
 
     &:disabled {
-      opacity: 0.5
+      opacity: 0.45
       cursor: not-allowed
+      filter: none
     }
   }
 }

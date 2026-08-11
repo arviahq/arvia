@@ -6,6 +6,17 @@ import { DocUl } from "../../components/docs/DocUl";
 import { DocCallout } from "../../components/docs/DocCallout";
 import { DocCode } from "../../components/docs/DocCode";
 import type { DocPageMeta } from "../registry";
+import cartSource from "../../playground/components/showcase-cart.arv?raw";
+import cartApp from "../../playground/components/showcase-cart.app.txt?raw";
+import todoSource from "../../playground/components/showcase-todo.arv?raw";
+import todoApp from "../../playground/components/showcase-todo.app.txt?raw";
+import productCardSource from "../../playground/components/showcase-product-card.arv?raw";
+import productCardApp from "../../playground/components/showcase-product-card.app.txt?raw";
+import { playgroundHref } from "../../playground/share";
+
+const productCardLink = `[Product card](${playgroundHref(productCardSource, productCardApp)})`;
+const cartLink = `[Shopping cart](${playgroundHref(cartSource, cartApp)}) — qty controls and totals`;
+const todoLink = `[Todo list](${playgroundHref(todoSource, todoApp)}) — toggle, add, remove`;
 
 export const quick_startMeta: DocPageMeta = {
   slug: "quick-start",
@@ -17,7 +28,7 @@ export const quick_startMeta: DocPageMeta = {
   ),
   nav: { section: "getting-started", order: 2 },
   searchText:
-    "Add tokens, write a component with variant tone, call Button() for slot classes. Variants live on component, not style. Next: Tutorial, Components, Variants.",
+    "Add tokens, write a component with variant tone, call Button() for slot classes. Variants live on component, not style. Playground Examples: product card, shopping cart, todo list. Next: Tutorial, Components, Variants.",
 };
 
 export function QuickStartPage() {
@@ -124,6 +135,21 @@ export function App() {
           }
         </fbt>
       </DocCallout>
+      <DocH2>
+        <fbt desc="Docs content — heading: quickstart examples">{"Real UI examples"}</fbt>
+      </DocH2>
+      <DocP>
+        <fbt desc="Docs content — quickstart: examples lead">
+          {
+            "When you're ready for something richer than a button, open these playground Examples — each pairs an `.arv` file with a React App:"
+          }
+        </fbt>
+      </DocP>
+      <DocUl>
+        <DocLi>{productCardLink}</DocLi>
+        <DocLi>{cartLink}</DocLi>
+        <DocLi>{todoLink}</DocLi>
+      </DocUl>
       <DocCallout tone="info">
         <fbt desc="Docs note — quickstart: style vs component">
           {
@@ -138,6 +164,11 @@ export function App() {
         <DocLi>
           <fbt desc="Docs list — next tutorial">
             {"[Tutorial](/docs/tutorial) — build a real UI, one concept at a time."}
+          </fbt>
+        </DocLi>
+        <DocLi>
+          <fbt desc="Docs list — next playground">
+            {"[Playground](/playground) — Examples, language recipes, and atoms."}
           </fbt>
         </DocLi>
         <DocLi>

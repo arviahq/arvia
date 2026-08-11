@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { ProductCard, Badge, Button } from "./App.arv";
+
+const styles = ProductCard();
+const badge = Badge({ tone: "success" });
+const buy = Button({ tone: "primary" });
+const wish = Button({ tone: "ghost" });
+</script>
+
+<template>
+  <article :class="styles.root">
+    <div :class="styles.media">📦</div>
+    <div :class="styles.content">
+      <div>
+        <div :class="styles.title">Design System Kit</div>
+        <div :class="styles.price">$49</div>
+        <div :class="styles.meta">
+          <span :class="badge.root">In stock</span>
+        </div>
+      </div>
+      <div :class="styles.actions">
+        <button type="button" :class="buy.root">Add to cart</button>
+        <button type="button" :class="wish.root">Save</button>
+      </div>
+    </div>
+  </article>
+</template>

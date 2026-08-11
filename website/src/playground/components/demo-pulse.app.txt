@@ -1,0 +1,13 @@
+import { DemoPulse } from "./App.arv";
+
+const styles = DemoPulse({ tone: "live" });
+
+export default function App() {
+  return (
+    <div className={styles.root}>
+      <span className={styles.dot} aria-hidden />
+      <span className={styles.label}>Live preview</span>
+      <span className={styles.meta}>3 viewers</span>
+    </div>
+  );
+}

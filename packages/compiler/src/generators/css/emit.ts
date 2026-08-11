@@ -39,6 +39,11 @@ type PartKey = { kind: "global" } | { kind: "component"; index: number } | { kin
 const declLines = (decls: DeclIR[]): string =>
   decls.map((d) => `  ${d.property}: ${d.value};`).join("\n");
 
+/** Sass-style nest: replace every `&` with `.className` in `${prefix}&${suffix}`. */
+function stateSelector(className: string, prefix: string | undefined, suffix: string): string {
+  return `${prefix ?? ""}&${suffix}`.replaceAll("&", `.${className}`);
+}
+
 /** At-rules whose body holds descriptors / page-margin boxes, not element
  *  styles — their declarations are never scoped to a class, even when written
  *  inside a component (`@font-face { font-family: … }` must emit verbatim).
@@ -142,12 +147,18 @@ export function emitCssWithMap(
       }
     }
     for (const state of style.states) {
-      rule(state.selectors.map((s) => `.${className}${s}`).join(",\n"), state.decls);
+      rule(
+        state.selectors.map((s) => stateSelector(className, state.prefix, s)).join(",\n"),
+        state.decls,
+      );
       if (state.slotDecls && component) {
         for (const [slot, decls] of Object.entries(state.slotDecls)) {
           rule(
             state.selectors
-              .map((s) => `.${className}${s} .${baseClass(component, slot)}`)
+              .map(
+                (s) =>
+                  `${stateSelector(className, state.prefix, s)} .${baseClass(component, slot)}`,
+              )
               .join(",\n"),
             decls,
           );

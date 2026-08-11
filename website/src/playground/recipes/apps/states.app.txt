@@ -1,0 +1,17 @@
+import { RecipeStatesButton } from "./App.arv";
+
+const ready = RecipeStatesButton();
+const disabled = RecipeStatesButton();
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      <button type="button" className={ready.root}>
+        Hover me
+      </button>
+      <button type="button" className={disabled.root} disabled>
+        Disabled
+      </button>
+    </div>
+  );
+}

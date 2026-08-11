@@ -8,6 +8,12 @@ export interface DeclIR {
 }
 
 export interface StateIR {
+  /**
+   * Optional selector text before the owning class (`[data-open=true] &` →
+   * prefix `[data-open=true] `). Emitted as `${prefix}.${className}${suffix}`.
+   */
+  prefix?: string;
+  /** Selector suffixes after the owning class (`&:hover` → `:hover`). */
   selectors: string[];
   decls: DeclIR[];
   slotDecls?: Record<string, DeclIR[]>;

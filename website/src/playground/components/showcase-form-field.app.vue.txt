@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { FormField } from "./App.arv";
+
+const email = ref("");
+const invalid = computed(() => email.value.length > 0 && !email.value.includes("@"));
+const styles = FormField();
+</script>
+
+<template>
+  <div :class="styles.root" :data-invalid="invalid ? 'true' : undefined">
+    <label :class="styles.label" for="email">Work email</label>
+    <input
+      id="email"
+      :class="styles.input"
+      type="email"
+      v-model="email"
+      placeholder="you@company.com"
+      :aria-invalid="invalid"
+    />
+    <span :class="styles.hint">
+      {{ invalid ? "Enter a valid email address." : "We'll send a magic link — no password." }}
+    </span>
+  </div>
+</template>

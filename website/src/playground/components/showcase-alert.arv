@@ -1,0 +1,48 @@
+component Alert {
+  base composes Surface {
+    display: flex
+    gap: space.3
+    padding: space.4
+    align-items: flex-start
+    width: 100%
+    max-width: 420px
+    animation: fadeIn duration.normal easing.out
+
+    icon {
+      flex-shrink: 0
+      font-size: font.lg
+      line-height: 1
+    }
+
+    title {
+      font-weight: 600
+      font-size: font.md
+      margin-bottom: space.1
+      color: color.text
+    }
+
+    message {
+      font-size: font.sm
+      color: color.muted
+    }
+  }
+
+  variant tone: info {
+    info {
+      border-color: color.primary
+      icon { color: color.primary }
+    }
+    success {
+      border-color: color.success
+      icon { color: color.success }
+    }
+    warning {
+      border-color: color.warning
+      icon { color: color.warning }
+    }
+    danger {
+      border-color: color.danger
+      icon { color: color.danger }
+    }
+  }
+}

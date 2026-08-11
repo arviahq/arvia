@@ -1,0 +1,21 @@
+import { RecipeVariantsButton } from "./App.arv";
+
+const primary = RecipeVariantsButton({ tone: "primary", size: "md" });
+const success = RecipeVariantsButton({ tone: "success", size: "md" });
+const danger = RecipeVariantsButton({ tone: "danger", size: "sm" });
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <button type="button" className={primary.root}>
+        Save
+      </button>
+      <button type="button" className={success.root}>
+        Approve
+      </button>
+      <button type="button" className={danger.root}>
+        Delete
+      </button>
+    </div>
+  );
+}

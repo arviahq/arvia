@@ -9,41 +9,15 @@ import type { ArviaMarker } from "./MonacoArvia";
 import { SyntheticPreview } from "../playground/runtime/SyntheticPreview";
 import { BuildClient, type BuildResponse } from "../playground/runtime/worker-client";
 import { getThemeEnv } from "../playground/theme-env";
+import defaultSource from "../playground/components/showcase-product-card.arv?raw";
+import defaultApp from "../playground/components/showcase-product-card.app.txt?raw";
+import { TemplateMenu } from "./TemplateMenu";
 
 // Monaco is heavy — load it only when the playground renders.
 const MonacoArvia = lazy(() => import("./MonacoArvia"));
 
-export const DEFAULT_SOURCE = `component Button {
-  base {
-    display: inline-flex
-    align-items: center
-    gap: 8px
-    border: none
-    cursor: pointer
-    padding: 10px 18px
-    border-radius: radius.md
-    background: color.primary
-    color: white
-    font-weight: 600
-    transition: all 150ms ease
-
-    icon {
-      flex-shrink: 0
-      transition: transform 150ms ease
-    }
-
-    &:hover {
-      background: color.primaryHover
-      icon { transform: translateX(3px) }
-    }
-  }
-
-  variant size: sm {
-    sm { font-size: 13px }
-    lg { font-size: 17px; padding: 14px 24px }
-  }
-}
-`;
+export const DEFAULT_SOURCE = defaultSource;
+export const DEFAULT_APP = defaultApp;
 
 type OutputTab = "preview" | "css" | "js" | "types";
 type EditorFile = "arv" | "tsx";
@@ -52,6 +26,10 @@ export interface PlaygroundTemplate {
   id: string;
   label: ReactNode;
   source: string;
+  /** Optional React App.tsx; Preact is derived via import rewrite. */
+  app?: string;
+  /** Optional Vue SFC App.vue for the same demo. */
+  appVue?: string;
 }
 
 export interface PlaygroundTemplateGroup {
@@ -90,6 +68,8 @@ export function Playground(
     templates?: PlaygroundTemplateGroup[];
     /** Initial editor source (e.g. a snippet shared via URL); overrides templates. */
     initialSource?: string;
+    /** Initial App.tsx (paired showcase demos / DocPlayground). */
+    initialApp?: string;
   } = {},
 ) {
   const pg = PlaygroundStyles();
@@ -127,7 +107,13 @@ export function Playground(
     props.initialSource ? "" : (firstTemplate?.id ?? ""),
   );
   const [file, setFile] = useState<EditorFile>("arv");
-  const [editedTsx, setEditedTsx] = useState<string | null>(null);
+  const [editedTsx, setEditedTsx] = useState<string | null>(() => {
+    if (props.initialApp) return props.initialApp;
+    if (props.initialSource) return null;
+    if (firstTemplate?.app) return firstTemplate.app;
+    if (!props.templates) return DEFAULT_APP;
+    return null;
+  });
   const [tab, setTab] = useState<OutputTab>("preview");
   const [outputHtml, setOutputHtml] = useState<string | null>(null);
   const [build, setBuild] = useState<BuildResponse | null>(null);
@@ -137,7 +123,7 @@ export function Playground(
     if (!template) return;
     setTemplateId(id);
     setSource(template.source);
-    setEditedTsx(null);
+    setEditedTsx(template.app ?? null);
     setFile("arv");
   }
 
@@ -242,28 +228,18 @@ export function Playground(
             ))}
           </span>
           {props.templates ? (
-            <select
+            <TemplateMenu
+              groups={props.templates}
               value={templateId}
-              onChange={(e) => selectTemplate(e.target.value)}
-              className={pg.select}
-            >
-              {props.initialSource ? (
-                <option value="">
+              onChange={selectTemplate}
+              sharedOptionLabel={
+                props.initialSource ? (
                   <fbt desc="Playground template select — snippet loaded from URL">
                     {"shared snippet"}
                   </fbt>
-                </option>
-              ) : null}
-              {props.templates.map((group) => (
-                <optgroup key={headingText(group.label)} label={headingText(group.label)}>
-                  {group.items.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+                ) : undefined
+              }
+            />
           ) : (
             <span className={pg.headerLabel}>
               <fbt desc="Playground editor header label">{"editable"}</fbt>

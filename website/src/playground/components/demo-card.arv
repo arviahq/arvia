@@ -1,6 +1,8 @@
 component DemoCard {
   base composes Surface {
     container-type: inline-size
+    width: 100%
+    max-width: 420px
     overflow: hidden
     animation: fadeIn duration.normal easing.out
 

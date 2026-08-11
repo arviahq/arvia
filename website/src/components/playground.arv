@@ -144,13 +144,15 @@ component Ide {
 
   slot toolbar {
     grid-column: 1 / -1
+    // Above sidebar/editor so the template menu panel isn't covered by file badges.
+    position: relative
+    z-index: 20
     display: flex
     align-items: center
     gap: space.3
     padding: space.2 space.4
     border-bottom: 1px solid color.border
-    background: color-mix(in srgb, color.surface 92%, transparent)
-    backdrop-filter: blur(8px)
+    background: color.surface
     font-family: JetBrains Mono, ui-monospace, monospace
     font-size: font.xs
     color: color.muted
@@ -337,5 +339,170 @@ component Ide {
     min-height: 0
     background:
       radial-gradient(circle at top right, color-mix(in srgb, color.accent 6%, transparent), color.surface 50%)
+  }
+}
+
+// Grouped template picker for the playground toolbar (replaces native <select>).
+component TemplateMenu {
+  base {
+    position: relative
+    z-index: 80
+    display: inline-flex
+    min-width: 0
+    // Don't inherit JetBrains Mono from the IDE toolbar.
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+  }
+
+  slot trigger {
+    display: inline-flex
+    align-items: center
+    gap: space.2
+    max-width: min(280px, 42vw)
+    padding: 6px space.3
+    border: 1px solid color.border
+    border-radius: radius.md
+    background: color.surface
+    color: color.text
+    font-family: inherit
+    font-size: 13px
+    font-weight: 600
+    cursor: pointer
+    transition: border-color duration.fast, background duration.fast, color duration.fast
+
+    &:hover {
+      border-color: color-mix(in srgb, color.accent 35%, color.border)
+      background: color.surfaceRaised
+    }
+    &[data-open=true] {
+      border-color: color.accent
+      color: color.accent
+    }
+  }
+
+  slot triggerLabel {
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+  }
+
+  slot chevron {
+    flex-shrink: 0
+    opacity: 0.55
+    transition: transform duration.fast
+
+    [data-open=true] & {
+      transform: rotate(180deg)
+      opacity: 0.9
+    }
+  }
+
+  slot panel {
+    position: absolute
+    top: calc(100% + 6px)
+    left: 0
+    z-index: 80
+    display: flex
+    flex-direction: column
+    width: max(200px, 100%)
+    min-width: 200px
+    overflow: visible
+    border: 1px solid color-mix(in srgb, color.border 80%, color.surface)
+    border-radius: radius.lg
+    // Opaque — toolbar tabs sit under the panel and must not read through.
+    background: color.surface
+    box-shadow: 0 18px 40px color-mix(in srgb, color.text 18%, transparent), 0 0 0 1px color-mix(in srgb, color.text 4%, transparent)
+  }
+
+  slot panelScroll {
+    display: flex
+    flex-direction: column
+    gap: 1px
+    padding: space.2
+    max-height: min(420px, calc(100dvh - 88px))
+    overflow-y: auto
+    overscroll-behavior: contain
+  }
+
+  slot submenu {
+    position: absolute
+    top: 0
+    left: calc(100% + 4px)
+    z-index: 81
+    display: flex
+    flex-direction: column
+    gap: 1px
+    min-width: 220px
+    max-width: min(320px, 70vw)
+    max-height: min(480px, calc(100dvh - 88px))
+    overflow-y: auto
+    overscroll-behavior: contain
+    padding: space.2
+    border: 1px solid color-mix(in srgb, color.border 80%, color.surface)
+    border-radius: radius.lg
+    background: color.surface
+    box-shadow: 0 18px 40px color-mix(in srgb, color.text 18%, transparent), 0 0 0 1px color-mix(in srgb, color.text 4%, transparent)
+  }
+
+  slot option {
+    display: flex
+    align-items: center
+    gap: space.2
+    width: 100%
+    padding: 8px 10px
+    border: none
+    border-radius: radius.sm
+    background: transparent
+    color: color.text
+    font-family: inherit
+    font-size: 13px
+    font-weight: 500
+    text-align: left
+    cursor: pointer
+    transition: background duration.fast, color duration.fast
+
+    &:hover,
+    &[data-active=true] {
+      background: color-mix(in srgb, color.text 6%, transparent)
+    }
+    &[data-selected=true] {
+      color: color.text
+      font-weight: 600
+    }
+    &[data-selected=true][data-active=true],
+    &[data-selected=true]:hover {
+      background: color-mix(in srgb, color.accent 14%, transparent)
+      color: color.accent
+    }
+  }
+
+  // Leaf options reserve a check column; group rows skip it via data-kind.
+  slot check {
+    flex-shrink: 0
+    width: 14px
+    height: 14px
+    opacity: 0
+    color: color.accent
+
+    [data-selected=true] & { opacity: 1 }
+    [data-kind=group] & { display: none }
+  }
+
+  slot optionLabel {
+    flex: 1
+    min-width: 0
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+    [data-kind=group] & { margin-left: 2px }
+  }
+
+  slot submenuChevron {
+    flex-shrink: 0
+    margin-left: auto
+    opacity: 0.45
+    color: color.muted
+
+    [data-active=true] & { opacity: 0.9; color: color.text }
   }
 }

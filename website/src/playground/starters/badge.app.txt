@@ -1,0 +1,15 @@
+import { Badge } from "./App.arv";
+
+const success = Badge({ tone: "success" });
+const warning = Badge({ tone: "warning" });
+const danger = Badge({ tone: "danger" });
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <span className={success.root}>Stable</span>
+      <span className={warning.root}>Review</span>
+      <span className={danger.root}>Breaking</span>
+    </div>
+  );
+}

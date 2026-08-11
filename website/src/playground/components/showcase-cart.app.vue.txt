@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { Cart, CartLine, QtyButton, CheckoutButton } from "./App.arv";
+
+type Line = { id: string; title: string; unit: number; qty: number };
+
+const lines = ref<Line[]>([
+  { id: "1", title: "Design System Kit", unit: 49, qty: 1 },
+  { id: "2", title: "Icon Pack", unit: 19, qty: 2 },
+]);
+const cart = Cart();
+const row = CartLine();
+const qtyBtn = QtyButton();
+const checkout = CheckoutButton();
+const total = computed(() => lines.value.reduce((sum, line) => sum + line.unit * line.qty, 0));
+
+function setQty(id: string, qty: number) {
+  lines.value = lines.value
+    .map((line) => (line.id === id ? { ...line, qty } : line))
+    .filter((line) => line.qty > 0);
+}
+</script>
+
+<template>
+  <div :class="cart.root">
+    <div :class="cart.header">
+      <span>Cart</span>
+      <span :style="{ fontWeight: 500, fontSize: '14px', color: 'var(--arvia-color-muted)' }">
+        {{ lines.length }} items
+      </span>
+    </div>
+    <div :class="cart.body">
+      <div v-if="lines.length === 0" :class="cart.empty">Your cart is empty</div>
+      <div v-for="line in lines" :key="line.id" :class="row.root">
+        <div :class="row.title">{{ line.title }}</div>
+        <div :class="row.qty">
+          <button
+            type="button"
+            :class="qtyBtn.root"
+            aria-label="Decrease"
+            @click="setQty(line.id, line.qty - 1)"
+          >
+            −
+          </button>
+          <span :style="{ minWidth: '16px', textAlign: 'center' }">{{ line.qty }}</span>
+          <button
+            type="button"
+            :class="qtyBtn.root"
+            aria-label="Increase"
+            @click="setQty(line.id, line.qty + 1)"
+          >
+            +
+          </button>
+        </div>
+        <div :class="row.price">${{ line.unit * line.qty }}</div>
+        <button type="button" :class="row.remove" aria-label="Remove" @click="setQty(line.id, 0)">
+          ×
+        </button>
+      </div>
+    </div>
+    <div :class="cart.footer">
+      <span>Total ${{ total }}</span>
+      <button type="button" :class="checkout.root" :disabled="lines.length === 0">Checkout</button>
+    </div>
+  </div>
+</template>

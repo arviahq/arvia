@@ -1,0 +1,34 @@
+import { SiteHeader, NavLink, HeaderButton } from "./App.arv";
+
+const header = SiteHeader();
+const link = NavLink({ tone: "muted" });
+const linkPrimary = NavLink({ tone: "primary" });
+const ghost = HeaderButton({ tone: "ghost" });
+const primary = HeaderButton({ tone: "primary" });
+
+export default function App() {
+  return (
+    <header className={header.root}>
+      <div className={header.brand}>Arvia</div>
+      <nav className={header.nav}>
+        <a className={link.root} href="#">
+          Docs
+        </a>
+        <a className={linkPrimary.root} href="#">
+          Playground
+        </a>
+        <a className={link.root} href="#">
+          Blog
+        </a>
+      </nav>
+      <div className={header.actions}>
+        <button type="button" className={ghost.root}>
+          Sign in
+        </button>
+        <button type="button" className={primary.root}>
+          Get started
+        </button>
+      </div>
+    </header>
+  );
+}

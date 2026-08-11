@@ -1,0 +1,9 @@
+import { RecipeTruncate } from "./App.arv";
+
+export default function App() {
+  return (
+    <p className={RecipeTruncate} title="Design tokens, variants, slots, and compounds in one file">
+      Design tokens, variants, slots, and compounds in one file
+    </p>
+  );
+}

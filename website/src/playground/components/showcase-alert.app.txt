@@ -1,0 +1,17 @@
+import { Alert } from "./App.arv";
+
+const styles = Alert({ tone: "warning" });
+
+export default function App() {
+  return (
+    <div className={styles.root} role="alert">
+      <span className={styles.icon}>⚠</span>
+      <div>
+        <div className={styles.title}>Payment method expiring</div>
+        <div className={styles.message}>
+          Update your card before Apr 12 to keep deployments running.
+        </div>
+      </div>
+    </div>
+  );
+}

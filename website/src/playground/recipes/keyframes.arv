@@ -1,15 +1,19 @@
-keyframes pulse {
-  from { opacity: 1 }
-  to { opacity: 0.45 }
-}
-
 component RecipePulseBox {
   base {
-    padding: space.4 space.5
-    border-radius: radius.md
+    display: inline-flex
+    align-items: center
+    gap: space.3
+    padding: space.3 space.4
+    border-radius: radius.lg
     background: color.primary
     color: white
     font-size: font.sm
+    font-weight: 600
     animation: pulse duration.normal easing.default infinite alternate
+    box-shadow: 0 10px 24px color-mix(in srgb, color.primary 28%, transparent)
+
+    label {
+      letter-spacing: 0.01em
+    }
   }
 }

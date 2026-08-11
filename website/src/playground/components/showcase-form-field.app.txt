@@ -1,0 +1,28 @@
+import { useState } from "react";
+import { FormField } from "./App.arv";
+
+export default function App() {
+  const [email, setEmail] = useState("");
+  const invalid = email.length > 0 && !email.includes("@");
+  const styles = FormField();
+
+  return (
+    <div className={styles.root} data-invalid={invalid ? "true" : undefined}>
+      <label className={styles.label} htmlFor="email">
+        Work email
+      </label>
+      <input
+        id="email"
+        className={styles.input}
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="you@company.com"
+        aria-invalid={invalid}
+      />
+      <span className={styles.hint}>
+        {invalid ? "Enter a valid email address." : "We'll send a magic link — no password."}
+      </span>
+    </div>
+  );
+}

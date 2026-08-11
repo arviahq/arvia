@@ -1,6 +1,29 @@
+style StackChip {
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: space.3
+  width: 100%
+  padding: space.3 space.4
+  border-radius: radius.md
+  border: 1px solid color.border
+  background: color.surface
+  font-size: font.sm
+  color: color.text
+  box-shadow: 0 1px 0 color-mix(in srgb, color.text 4%, transparent)
+}
+
+style StackChipMeta {
+  color: color.muted
+  font-size: font.xs
+  font-variant-numeric: tabular-nums
+}
+
 component DemoStack {
   base {
     display: flex
+    width: 100%
+    max-width: 340px
   }
 
   variant direction: column {

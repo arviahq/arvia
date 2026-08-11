@@ -1,0 +1,22 @@
+import { DemoStack, StackChip, StackChipMeta } from "./App.arv";
+
+const stack = DemoStack({ direction: "column", gap: "3" });
+
+const items = [
+  { title: "Deploy succeeded", meta: "2m" },
+  { title: "Preview ready", meta: "14m" },
+  { title: "Tokens published", meta: "1h" },
+];
+
+export default function App() {
+  return (
+    <div className={stack.root}>
+      {items.map((item) => (
+        <div key={item.title} className={StackChip}>
+          <span>{item.title}</span>
+          <span className={StackChipMeta}>{item.meta}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

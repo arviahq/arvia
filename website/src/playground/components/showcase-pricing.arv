@@ -1,0 +1,89 @@
+component PricingCard {
+  base composes Surface {
+    width: 100%
+    max-width: 280px
+    padding: space.5
+    display: flex
+    flex-direction: column
+    gap: space.4
+    animation: fadeIn duration.normal easing.out
+
+    plan {
+      font-size: font.sm
+      font-weight: 600
+      text-transform: uppercase
+      letter-spacing: 0.04em
+      color: color.muted
+    }
+
+    price {
+      font-size: font.2xl
+      font-weight: 700
+      color: color.text
+      line-height: 1.1
+    }
+
+    features {
+      display: flex
+      flex-direction: column
+      gap: space.2
+      font-size: font.sm
+      color: color.muted
+      flex: 1
+    }
+
+    cta {
+      margin-top: space.2
+    }
+  }
+
+  variant featured: no {
+    no {}
+    yes {
+      border-color: color.primary
+      box-shadow: 0 0 0 1px color.primary
+      plan { color: color.primary }
+    }
+  }
+}
+
+component PricingButton {
+  base composes FocusRing {
+    width: 100%
+    border: none
+    border-radius: radius.md
+    font-weight: 600
+    font-size: font.sm
+    padding: space.3 space.4
+    cursor: pointer
+    font-family: inherit
+    transition: background 120ms ease
+  }
+
+  variant tone: primary {
+    primary {
+      background: color.primary
+      color: white
+      &:hover { background: color.primaryHover }
+    }
+    ghost {
+      background: transparent
+      color: color.text
+      border: 1px solid color.border
+      &:hover { background: color.border }
+    }
+  }
+}
+
+component PricingFeature {
+  base {
+    display: flex
+    gap: space.2
+    align-items: flex-start
+
+    icon {
+      color: color.success
+      flex-shrink: 0
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { DemoCard } from "./App.arv";
+
+const styles = DemoCard({ layout: "stacked" });
+</script>
+
+<template>
+  <article :class="styles.root">
+    <div :class="styles.header">Account</div>
+    <div :class="styles.body">
+      Manage billing, seats, and notification preferences for your workspace.
+    </div>
+    <div :class="styles.footer">Updated just now</div>
+  </article>
+</template>

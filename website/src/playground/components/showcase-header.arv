@@ -1,0 +1,77 @@
+component SiteHeader {
+  base composes Surface {
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: space.4
+    padding: space.3 space.5
+    width: 100%
+    max-width: 720px
+    border-radius: radius.lg
+
+    brand {
+      font-weight: 700
+      font-size: font.lg
+      color: color.text
+    }
+
+    nav {
+      display: flex
+      gap: space.4
+      align-items: center
+      font-size: font.sm
+      color: color.muted
+    }
+
+    actions {
+      display: flex
+      gap: space.2
+      align-items: center
+    }
+  }
+}
+
+component NavLink {
+  base {
+    color: color.muted
+    text-decoration: none
+    font-weight: 500
+
+    &:hover { color: color.text }
+  }
+
+  variant tone: muted {
+    muted {}
+    primary {
+      color: color.primary
+      &:hover { color: color.primaryHover }
+    }
+  }
+}
+
+component HeaderButton {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
+    border: none
+    border-radius: radius.md
+    font-weight: 600
+    font-size: font.sm
+    padding: space.2 space.3
+    cursor: pointer
+    font-family: inherit
+  }
+
+  variant tone: ghost {
+    ghost {
+      background: transparent
+      color: color.text
+      &:hover { background: color.border }
+    }
+    primary {
+      background: color.primary
+      color: white
+      &:hover { background: color.primaryHover }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+import { ProductCard, Badge, Button } from "./App.arv";
+
+const styles = ProductCard();
+const badge = Badge({ tone: "success" });
+const buy = Button({ tone: "primary" });
+const wish = Button({ tone: "ghost" });
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <div className={styles.media}>📦</div>
+      <div className={styles.content}>
+        <div>
+          <div className={styles.title}>Design System Kit</div>
+          <div className={styles.price}>$49</div>
+          <div className={styles.meta}>
+            <span className={badge.root}>In stock</span>
+          </div>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" className={buy.root}>
+            Add to cart
+          </button>
+          <button type="button" className={wish.root}>
+            Save
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

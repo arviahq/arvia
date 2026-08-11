@@ -1,0 +1,21 @@
+import { Pill } from "./App.arv";
+
+const primary = Pill({ tone: "primary", size: "md" });
+const soft = Pill({ tone: "soft", size: "md" });
+const ghost = Pill({ tone: "ghost", size: "md" });
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <button type="button" className={primary.root}>
+        Primary
+      </button>
+      <button type="button" className={soft.root}>
+        Soft
+      </button>
+      <button type="button" className={ghost.root}>
+        Ghost
+      </button>
+    </div>
+  );
+}

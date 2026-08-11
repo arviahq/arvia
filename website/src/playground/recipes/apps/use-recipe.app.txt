@@ -1,0 +1,14 @@
+import { RecipeSurfaceCard } from "./App.arv";
+
+const styles = RecipeSurfaceCard();
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <h3 className={styles.title}>composes Surface</h3>
+      <p className={styles.body}>
+        Shared border, radius, and background come from a style — no second class in the markup.
+      </p>
+    </article>
+  );
+}

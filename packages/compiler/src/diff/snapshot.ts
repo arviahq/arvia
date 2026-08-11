@@ -65,7 +65,7 @@ function styleFromBody(body: StyleBodyItem[]): StyleSnap {
         break;
       case "nest":
         style.states.push({
-          selector: item.suffix.trim(),
+          selector: item.prefix ? `${item.prefix}&${item.suffix}` : item.suffix.trim(),
           decls: declsFrom(item.body),
         });
         break;

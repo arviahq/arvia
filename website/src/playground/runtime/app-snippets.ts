@@ -15,14 +15,43 @@ export function previewTagFor(css: string): "button" | "div" {
   return /cursor:\s*pointer/.test(css) ? "button" : "div";
 }
 
-export function slotSampleText(slot: string, label: string): string {
-  if (slot === "icon") return "→";
-  if (slot === "label") return label;
+const SLOT_SAMPLES: Record<string, string> = {
+  icon: "→",
+  media: "📦",
+  title: "Design System Kit",
+  price: "$49",
+  meta: "In stock",
+  header: "Header",
+  body: "Body copy goes here.",
+  footer: "Footer",
+  description: "Short supporting description.",
+  message: "Something needs your attention.",
+  hint: "Optional hint text",
+  value: "1,240",
+  label: "Label",
+  actions: "Action",
+  fill: " ",
+  checkbox: "☐",
+  remove: "×",
+  qty: "1",
+  features: "• Unlimited projects\n• Priority support",
+  cta: "Get started",
+  name: "Pro",
+  plan: "Pro",
+  brand: "Arvia",
+  nav: "Docs",
+};
+
+export function slotSampleText(slot: string, labels: SnippetLabels): string {
+  if (slot === "label") return labels.clickMe;
+  if (slot in SLOT_SAMPLES) return SLOT_SAMPLES[slot]!;
   return slot.charAt(0).toUpperCase() + slot.slice(1);
 }
 
 export function childTagFor(slot: string): string {
-  return slot === "icon" || slot === "label" ? "span" : "div";
+  return slot === "icon" || slot === "label" || slot === "checkbox" || slot === "remove"
+    ? "span"
+    : "div";
 }
 
 interface Usage {
@@ -30,6 +59,8 @@ interface Usage {
   props: string;
   tag: string;
   rootText: string;
+  /** Inline style on the root — e.g. width stage for container queries. */
+  rootStyle: string | null;
   children: { tag: string; slot: string; text: string }[];
 }
 
@@ -38,21 +69,38 @@ function usageFor(meta: Meta, css: string, labels: SnippetLabels): Usage | null 
   if (!component) return null;
 
   const variant = component.variants[0];
+  const defaultArm =
+    variant && variant.name in component.defaults
+      ? component.defaults[variant.name]
+      : variant?.values[0];
   const props =
-    variant && variant.values.length > 0
-      ? `{ ${variant.name}: "${variant.values[variant.values.length - 1]}" }`
+    variant && defaultArm != null && variant.values.length > 0
+      ? `{ ${variant.name}: "${defaultArm}" }`
       : "";
 
   const childSlots = component.slots.filter((s) => s !== "root");
+  const tag = previewTagFor(css);
+  // Slotless surfaces/boxes need visible copy; bare buttons keep "Click me".
+  let rootText = "";
+  if (childSlots.length === 0) {
+    rootText = tag === "button" ? labels.clickMe : labels.sampleText;
+  } else if (tag === "button" && childSlots.every((s) => s === "icon")) {
+    rootText = labels.clickMe;
+  }
+
+  // `container-type: inline-size` zeroes intrinsic width — stage the preview.
+  const rootStyle = /container-type\s*:/.test(css) ? '{ width: "min(420px, 100%)" }' : null;
+
   return {
     componentName: component.name,
     props,
-    tag: previewTagFor(css),
-    rootText: childSlots.some((s) => s !== "icon") ? "" : labels.clickMe,
+    tag,
+    rootText,
+    rootStyle,
     children: childSlots.map((slot) => ({
       tag: childTagFor(slot),
       slot,
-      text: slotSampleText(slot, labels.clickMe),
+      text: slotSampleText(slot, labels),
     })),
   };
 }
@@ -92,6 +140,7 @@ export default function App() {
   const children = usage.children
     .map((c) => `\n      <${c.tag} className={styles.${c.slot}}>${c.text}</${c.tag}>`)
     .join("");
+  const styleAttr = usage.rootStyle ? ` style={${usage.rootStyle}}` : "";
 
   return `import { ${usage.componentName} } from "./App.arv";
 
@@ -99,7 +148,7 @@ const styles = ${usage.componentName}(${usage.props});
 
 export default function App() {
   return (
-    <${usage.tag} className={styles.root}>${rootText}${children}
+    <${usage.tag} className={styles.root}${styleAttr}>${rootText}${children}
     </${usage.tag}>
   );
 }
@@ -133,6 +182,8 @@ import { ${style.name} } from "./App.arv";
   const children = usage.children
     .map((c) => `\n    <${c.tag} :class="styles.${c.slot}">${c.text}</${c.tag}>`)
     .join("");
+  // Plain CSS width — avoids quote nesting in Vue :style object literals.
+  const styleAttr = usage.rootStyle ? ` style="width: min(420px, 100%)"` : "";
 
   return `<script setup lang="ts">
 import { ${usage.componentName} } from "./App.arv";
@@ -141,7 +192,7 @@ const styles = ${usage.componentName}(${usage.props});
 </script>
 
 <template>
-  <${usage.tag} :class="styles.root">${rootText}${children}
+  <${usage.tag} :class="styles.root"${styleAttr}>${rootText}${children}
   </${usage.tag}>
 </template>
 `;

@@ -1,0 +1,13 @@
+import { RecipeTokenCard } from "./App.arv";
+
+const styles = RecipeTokenCard();
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <div className={styles.swatch} aria-hidden />
+      <h3 className={styles.title}>Primary</h3>
+      <p className={styles.meta}>color.primary</p>
+    </article>
+  );
+}

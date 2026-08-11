@@ -1,19 +1,28 @@
 component RecipeVariantsButton {
-  base {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
     border: none
     border-radius: radius.md
     font: inherit
+    font-weight: 600
     cursor: pointer
     color: white
+    transition: filter duration.fast, transform 60ms ease
+
+    &:hover { filter: brightness(1.05) }
+    &:active { transform: translateY(1px) }
   }
 
   variant size: sm {
     sm { font-size: font.sm; padding: space.1 space.3 }
-    lg { font-size: font.lg; padding: space.3 space.5 }
+    md { font-size: font.sm; padding: space.2 space.4 }
+    lg { font-size: font.md; padding: space.3 space.5 }
   }
 
   variant tone: primary {
     primary { background: color.primary }
     danger { background: color.danger }
+    success { background: color.success }
   }
 }

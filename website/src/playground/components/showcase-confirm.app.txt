@@ -1,0 +1,27 @@
+import { ConfirmPanel, ConfirmButton } from "./App.arv";
+
+const panel = ConfirmPanel();
+const cancel = ConfirmButton({ tone: "ghost" });
+const destroy = ConfirmButton({ tone: "danger" });
+
+export default function App() {
+  return (
+    <div className={panel.root} role="dialog" aria-labelledby="confirm-title">
+      <div className={panel.header} id="confirm-title">
+        Delete project?
+      </div>
+      <div className={panel.body}>
+        This cannot be undone. All tokens, themes, and generated CSS for this project will be
+        permanently removed.
+      </div>
+      <div className={panel.footer}>
+        <button type="button" className={cancel.root}>
+          Cancel
+        </button>
+        <button type="button" className={destroy.root}>
+          Delete
+        </button>
+      </div>
+    </div>
+  );
+}

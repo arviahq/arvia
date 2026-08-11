@@ -1,0 +1,32 @@
+component Badge {
+  base {
+    display: inline-flex
+    align-items: center
+    gap: space.1
+    padding: 3px space.3
+    border-radius: radius.full
+    font-size: font.xs
+    font-weight: 700
+    letter-spacing: 0.04em
+    text-transform: uppercase
+  }
+
+  variant tone: success {
+    success {
+      background: color-mix(in srgb, color.success 16%, color.surface)
+      color: color.success
+    }
+    danger {
+      background: color-mix(in srgb, color.danger 14%, color.surface)
+      color: color.danger
+    }
+    warning {
+      background: color-mix(in srgb, color.warning 16%, color.surface)
+      color: color.warning
+    }
+    neutral {
+      background: color.border
+      color: color.text
+    }
+  }
+}

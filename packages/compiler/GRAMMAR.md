@@ -238,7 +238,7 @@ style        = "style" ident [ composes ] "{" { style_item } "}" ;
 composes     = "composes" ident { "," ident } ;
 style_item   = decl | nest | context | raw | atrule ;
 decl         = ident ":" value [";"] ;
-nest         = "&" [ raw_selector ] "{" { style_item } "}" ;
+nest         = [ raw_selector ] "&" [ raw_selector ] "{" { style_item } "}" ;
 context      = "$" "{" path "}" raw_middle "&" "{" { decl } "}" ;
 path         = ident { "." ident } ;
 raw          = "raw" "{" css_text "}" ;
@@ -274,8 +274,31 @@ style button composes focusRing {
   `style` body (that is what `component` is for). It only ever styles the
   element it is put on: no descendant/combinator selector past `&`, checked —
   `ARV250`.
-- `nest` (`&`) states the same element with a pseudo-class, attribute
-  selector, or combinator suffix.
+- `nest` (`&` / `[sel] &`) states this element with a pseudo-class, attribute
+  selector, combinator suffix, or an ancestor/compound prefix before `&`
+  (Sass-style: `[data-open=true] &` → `[data-open=true] .this`):
+
+```arv
+style chevron {
+  opacity: 0.55
+
+  [data-open=true] & {
+    transform: rotate(180deg)
+  }
+
+  .toolbar &:hover {
+    opacity: 1
+  }
+}
+```
+
+Compiles to `[data-open=true] .chevron_<hash>` and
+`.toolbar .chevron_<hash>:hover`. A trailing space before `&` is the
+descendant combinator; omit it for a compound selector
+(`[data-open=true]&` → `[data-open=true].chevron_<hash>`). Every `&` in
+the nest is replaced by the owning class, so `& + &` becomes
+`.this + .this`.
+
 - `context` (`${Path} middle & { … }`) restyles this element when another
   in-scope style or component slot matches — see
   [Context refs](#context-refs).
