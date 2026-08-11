@@ -147,12 +147,18 @@ export function emitCssWithMap(
       }
     }
     for (const state of style.states) {
-      rule(state.selectors.map((s) => stateSelector(className, state.prefix, s)).join(",\n"), state.decls);
+      rule(
+        state.selectors.map((s) => stateSelector(className, state.prefix, s)).join(",\n"),
+        state.decls,
+      );
       if (state.slotDecls && component) {
         for (const [slot, decls] of Object.entries(state.slotDecls)) {
           rule(
             state.selectors
-              .map((s) => `${stateSelector(className, state.prefix, s)} .${baseClass(component, slot)}`)
+              .map(
+                (s) =>
+                  `${stateSelector(className, state.prefix, s)} .${baseClass(component, slot)}`,
+              )
               .join(",\n"),
             decls,
           );

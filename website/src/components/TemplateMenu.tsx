@@ -167,12 +167,10 @@ export function TemplateMenu(props: TemplateMenuProps) {
 
   useEffect(() => {
     if (!open) return;
-    const startKey = selectedGroupKey ?? (rows.find((r) => r.kind === "group")?.key ?? null);
+    const startKey = selectedGroupKey ?? rows.find((r) => r.kind === "group")?.key ?? null;
     const startPrimary = Math.max(
       0,
-      rows.findIndex((row) =>
-        row.kind === "shared" ? props.value === "" : row.key === startKey,
-      ),
+      rows.findIndex((row) => (row.kind === "shared" ? props.value === "" : row.key === startKey)),
     );
     setPrimaryIndex(startPrimary);
     setFocusPane("primary");

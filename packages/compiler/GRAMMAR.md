@@ -292,12 +292,13 @@ style chevron {
 }
 ```
 
-  Compiles to `[data-open=true] .chevron_<hash>` and
-  `.toolbar .chevron_<hash>:hover`. A trailing space before `&` is the
-  descendant combinator; omit it for a compound selector
-  (`[data-open=true]&` → `[data-open=true].chevron_<hash>`). Every `&` in
-  the nest is replaced by the owning class, so `& + &` becomes
-  `.this + .this`.
+Compiles to `[data-open=true] .chevron_<hash>` and
+`.toolbar .chevron_<hash>:hover`. A trailing space before `&` is the
+descendant combinator; omit it for a compound selector
+(`[data-open=true]&` → `[data-open=true].chevron_<hash>`). Every `&` in
+the nest is replaced by the owning class, so `& + &` becomes
+`.this + .this`.
+
 - `context` (`${Path} middle & { … }`) restyles this element when another
   in-scope style or component slot matches — see
   [Context refs](#context-refs).
