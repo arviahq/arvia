@@ -52,17 +52,29 @@ export function StatesPage() {
       <DocP>
         <fbt desc="Docs content — states: group hover">
           {
-            "The classic \"group hover\" pattern — restyle a child when its container is hovered — can't be written from the parent, since a style can't reach a descendant. There's a context-ref syntax reserved for exactly this, matching another imported style: `${card}:hover & { }`."
+            "The classic \"group hover\" pattern — restyle a child when its container is hovered — can't be written from the parent, since a style can't reach a descendant. Write it from the child with a context ref that names the ancestor: `${card}:hover & { }`."
           }
         </fbt>
       </DocP>
-      <DocCallout tone="warning">
-        <fbt desc="Docs note — states: context refs not implemented">
+      <DocCode
+        label={"src/card-title.arv"}
+        code={`import { card } from "./card.arv"
+
+style cardTitle {
+  color: color.text
+
+  \${card}:hover & {
+    color: color.primary
+  }
+}`}
+      />
+      <DocP>
+        <fbt desc="Docs content — states: context refs emit">
           {
-            "That syntax parses today, but the checker and code generator currently drop it — it produces **no CSS at all**. There is no working way to write the \"group hover\" pattern in Arvia yet; for now, drive the child's state explicitly instead (a prop, a data attribute you set from JS, or a shared class toggled at the ancestor)."
+            "That emits `.card_…:hover .cardTitle_… { … }`. See [Styles](/docs/styles) for path forms (`Component`, `Component.slot`)."
           }
         </fbt>
-      </DocCallout>
+      </DocP>
       <DocH2>
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>

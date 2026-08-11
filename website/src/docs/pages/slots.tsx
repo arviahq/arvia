@@ -93,7 +93,7 @@ const c = Card();
       </DocP>
       <DocCallout tone="warning">
         <fbt desc="Docs note — slots: context refs inert">
-          {"Context refs (`${Path} middle & { }`) — for reacting to another component's slot state, like a card's icon reacting to the card root being hovered — parse without error but aren't implemented yet. They compile to no CSS today; don't rely on them."}
+          {"Context refs (`${Path} middle & { }`) restyle this element from another in-scope style or component slot — e.g. an icon reacting to `${Card}:hover`. See [Styles](/docs/styles)."}
         </fbt>
       </DocCallout>
       <DocCallout tone="tip">

@@ -13,6 +13,15 @@ export interface StateIR {
   slotDecls?: Record<string, DeclIR[]>;
 }
 
+/** `${Path} middle & { … }` — style this element when an ancestor matches. */
+export interface ContextStateIR {
+  /** Resolved class of the referenced style or component slot. */
+  contextClass: string;
+  /** Selector text after the context class, including the combinator before `&`. */
+  middle: string;
+  decls: DeclIR[];
+}
+
 export interface AtRuleIR {
   name: string;
   prelude: string;
@@ -33,6 +42,8 @@ export interface RawRuleIR {
 export interface StyleIR {
   decls: DeclIR[];
   states: StateIR[];
+  /** Context-ref rules (`${Path} middle &`). */
+  contexts?: ContextStateIR[];
   atRules: AtRuleIR[];
   raw?: string[];
 }
@@ -57,6 +68,10 @@ export interface ThemeEnv {
   keyframes: Record<string, string>;
   /** Exported style compose targets (flattened). */
   styles: Record<string, StyleIR>;
+  /** Compiled class names for `style` declarations (same-file + imported). */
+  styleClasses: Record<string, string>;
+  /** Compiled class names for `component` slots: `Component` → `slot` → class. */
+  componentClasses: Record<string, Record<string, string>>;
 }
 
 export function emptyEnv(): ThemeEnv {
@@ -71,6 +86,8 @@ export function emptyEnv(): ThemeEnv {
     vars: {},
     keyframes: {},
     styles: {},
+    styleClasses: {},
+    componentClasses: {},
   };
 }
 
@@ -110,6 +127,7 @@ export function isEmptyStyle(s: StyleIR): boolean {
     s.decls.length === 0 &&
     s.states.length === 0 &&
     s.atRules.length === 0 &&
+    !(s.contexts && s.contexts.length) &&
     !(s.raw && s.raw.length)
   );
 }

@@ -154,6 +154,11 @@ export function emitCssWithMap(
         }
       }
     }
+    for (const ctx of style.contexts ?? []) {
+      // `${Path}middle&` → `.contextClass${middle}.thisClass`
+      // middle should include the combinator (e.g. `:hover ` with trailing space).
+      rule(`.${ctx.contextClass}${ctx.middle}.${className}`, ctx.decls);
+    }
     for (const at of style.atRules) out.push(emitScopedAtRule(at, className));
   };
 

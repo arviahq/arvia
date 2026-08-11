@@ -60,7 +60,7 @@ export function ThinkingInArviaPage() {
       <DocP>
         <fbt desc="Docs content — thinking: component not an exception">
           {
-            "A [`component`](/docs/components) is not an exception to this rule — it's a *bundle of several self-styling parts* (slots) under one name. Each slot is still only ever addressed from inside its own component; there's no `Other.slot { … }` syntax to reach into a different component's part. Two components reacting to each other's state today happens only through `composes` (splicing one style's declarations into another's, at compile time) — a *context ref*, for an element reacting to an ancestor it doesn't directly compose, is designed into the grammar but genuinely not implemented in the compiler yet. Don't build around it until it compiles to something."
+            "A [`component`](/docs/components) is not an exception to this rule — it's a *bundle of several self-styling parts* (slots) under one name. Each slot is still only ever addressed from inside its own component; there's no `Other.slot { … }` syntax to reach into a different component's part. Two components reacting to each other's state use [`composes`](/docs/composition) (splice declarations at compile time) or a [context ref](/docs/styles) (`${Card}:hover &`) so the child styles itself when the ancestor matches."
           }
         </fbt>
       </DocP>

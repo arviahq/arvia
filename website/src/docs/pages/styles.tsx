@@ -137,17 +137,17 @@ style button composes focusRing {
         </fbt>
       </DocCallout>
       <DocH2>
-        <fbt desc="Docs content — heading: context refs">{"Context refs (not yet implemented)"}</fbt>
+        <fbt desc="Docs content — heading: context refs">{"Context refs"}</fbt>
       </DocH2>
       <DocP>
         <fbt desc="Docs content — styles: context refs what">
           {
-            "Since a style can't reach a descendant, restyling a child based on an ancestor's state is written as a context ref: `${path}` interpolates another imported style, followed by literal selector text, then `&` marking this element."
+            "Since a style can't reach a descendant, restyling a child based on an ancestor's state is written as a context ref: `${path}` interpolates another in-scope style (or component slot), followed by literal selector text, then `&` marking this element."
           }
         </fbt>
       </DocP>
       <DocCode
-        label={"src/card-title.arv (parses, but compiles to no CSS today)"}
+        label={"src/card-title.arv"}
         code={`import { card } from "./card.arv"
 
 style cardTitle {
@@ -158,13 +158,13 @@ style cardTitle {
   }
 }`}
       />
-      <DocCallout tone="warning">
-        <fbt desc="Docs note — context refs: not implemented">
+      <DocP>
+        <fbt desc="Docs content — styles: context refs emit">
           {
-            "This syntax parses without error, but the checker and code generator currently drop it silently — it produces **no CSS at all**. Don't reach for it yet; there's no working way today to restyle an element based on another component's state from outside that component."
+            "That compiles to `.card_…:hover .cardTitle_… { color: … }` — the group-hover pattern, without the parent reaching into a child. Unknown paths are `ARV280`."
           }
         </fbt>
-      </DocCallout>
+      </DocP>
       <DocH2>
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>

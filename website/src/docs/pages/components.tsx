@@ -124,7 +124,7 @@ const b = Button({ tone: "danger", size: "sm" });        // root also gets the w
       <DocCallout tone="warning">
         <fbt desc="Docs note — components: context refs inert">
           {
-            "Context refs (`${Path} middle & { }`, for reacting to another component's slot from this one) parse without error but are not yet implemented — they compile to no CSS at all today. Don't rely on them yet."
+            "Context refs (`${Path} middle & { }`) restyle this element when another in-scope style or component slot matches — e.g. `${Card}:hover &` or `${Card.icon}:focus &`. See [Styles](/docs/styles)."
           }
         </fbt>
       </DocCallout>

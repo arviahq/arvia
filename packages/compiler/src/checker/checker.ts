@@ -1,5 +1,6 @@
 import type { ArviaFile, ComponentBodyItem, ComponentDecl, StyleBodyItem } from "../ast/nodes.js";
 import { makeDiagnostic, type Diagnostic, type Span } from "../diagnostics.js";
+import { registerFileClasses, resolveContextClass } from "../ir/context.js";
 import { emptyEnv, emptyStyle, runtimeVarName, type StyleIR, type ThemeEnv, type TokenModes } from "../ir/ir.js";
 import { inferTypeFromRaw, resolveValue, valueType, type LocalTokens } from "../values.js";
 import { isKnownProperty, matchValueSyntax } from "./css-validate.js";
@@ -29,6 +30,9 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
   const warning = (code: string, message: string, span: Span, hint?: string) => {
     diagnostics.push(makeDiagnostic(code, "warning", message, file, span, hint));
   };
+
+  // Class names for context-ref resolution (same-file + previously compiled imports).
+  registerFileClasses(ast, env, file, undefined, options.minify ?? false);
 
   for (const item of ast.items) {
     switch (item.kind) {
@@ -179,6 +183,8 @@ function cloneEnv(env: ThemeEnv): ThemeEnv {
     vars: structuredClone(env.vars),
     keyframes: { ...env.keyframes },
     styles: { ...env.styles },
+    styleClasses: { ...env.styleClasses },
+    componentClasses: structuredClone(env.componentClasses),
   };
 }
 
@@ -227,6 +233,7 @@ function mergeStyles(bases: StyleIR[], own: StyleIR): StyleIR {
     out.decls.push(...b.decls);
     out.states.push(...b.states);
     out.atRules.push(...b.atRules);
+    if (b.contexts?.length) (out.contexts ??= []).push(...b.contexts);
     if (b.raw) (out.raw ??= []).push(...b.raw);
   }
   return out;
@@ -236,7 +243,7 @@ function lowerStyleBody(
   body: StyleBodyItem[],
   env: ThemeEnv,
   local: LocalTokens | null,
-  error: (c: string, m: string, s: Span) => void,
+  error: (c: string, m: string, s: Span, hint?: string) => void,
   warning: (c: string, m: string, s: Span) => void,
   css: CheckOptions["css"],
 ): StyleIR {
@@ -267,6 +274,34 @@ function lowerStyleBody(
       case "raw":
         (style.raw ??= []).push(item.css);
         break;
+      case "context": {
+        const resolved = resolveContextClass(item.refPath, env);
+        if (!resolved) {
+          error(
+            "ARV280",
+            `unknown context reference '${item.refPath.join(".")}'`,
+            item.refSpan,
+            "Context refs must name a style or a component[.slot] in scope",
+          );
+        } else {
+          const decls: { property: string; value: string }[] = [];
+          for (const nested of item.body) {
+            if (nested.kind === "decl") {
+              const value = resolveValue(nested.value, env, local, (path, span) => {
+                error("ARV240", `unknown reference '${path.join(".")}'`, span);
+              });
+              if (css !== false) warnCss(nested.property, value, nested.span, warning);
+              decls.push({ property: nested.property, value });
+            }
+          }
+          (style.contexts ??= []).push({
+            contextClass: resolved,
+            middle: item.middle,
+            decls,
+          });
+        }
+        break;
+      }
       case "atrule": {
         style.atRules.push({
           name: item.name,
@@ -304,6 +339,7 @@ function checkSelfStyling(
       }
       checkSelfStyling(item.body, error);
     }
+    if (item.kind === "context") checkSelfStyling(item.body, error);
   }
 }
 
@@ -380,6 +416,18 @@ function checkComponent(
         if (css !== false) {
           warnCss(b.property, resolveValue(b.value, env, local), b.span, warning);
         }
+      }
+      if (b.kind === "context") {
+        const resolved = resolveContextClass(b.refPath, env);
+        if (!resolved) {
+          error(
+            "ARV280",
+            `unknown context reference '${b.refPath.join(".")}'`,
+            b.refSpan,
+            "Context refs must name a style or a component[.slot] in scope",
+          );
+        }
+        walkBody(b.body as ComponentBodyItem[]);
       }
       if (b.kind === "nest") walkBody(b.body as ComponentBodyItem[]);
       if (b.kind === "slotblock") walkBody(b.body as ComponentBodyItem[]);

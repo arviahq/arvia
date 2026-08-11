@@ -7,6 +7,7 @@ import type {
   StyleDecl,
 } from "../ast/nodes.js";
 import { resolveValue, type LocalTokens } from "../values.js";
+import { registerFileClasses, resolveContextClass } from "./context.js";
 import { hashName, relativeName } from "./hash.js";
 import {
   emptyStyle,
@@ -37,6 +38,8 @@ export interface BuildOptions {
 export function buildIR(ast: ArviaFile, env: ThemeEnv, options: BuildOptions): FileIR {
   const rel = relativeName(options.filename, options.root);
   const minify = options.minify ?? false;
+
+  registerFileClasses(ast, env, options.filename, options.root, minify);
 
   const globals: GlobalRuleIR[] = [];
   const globalAtRules: AtRuleIR[] = [];
@@ -198,6 +201,9 @@ function buildStyleDecl(
       style.decls = [...src.decls, ...style.decls];
       style.states = [...src.states, ...style.states];
       style.atRules = [...src.atRules, ...style.atRules];
+      if (src.contexts?.length) {
+        style.contexts = [...src.contexts, ...(style.contexts ?? [])];
+      }
     }
   }
   return {
@@ -323,6 +329,7 @@ function collectSlots(body: ComponentBodyItem[], slotSet: Set<string>): void {
       for (const s of b.slots) slotSet.add(s.name);
       collectSlots(b.body as ComponentBodyItem[], slotSet);
     }
+    if (b.kind === "context") collectSlots(b.body as ComponentBodyItem[], slotSet);
   }
 }
 
@@ -331,6 +338,7 @@ function mergeSlot(base: Record<string, StyleIR>, slot: string, style: StyleIR):
   target.decls.push(...style.decls);
   target.states.push(...style.states);
   target.atRules.push(...style.atRules);
+  if (style.contexts?.length) (target.contexts ??= []).push(...style.contexts);
   if (style.raw) (target.raw ??= []).push(...style.raw);
 }
 
@@ -371,6 +379,19 @@ function applyBodyToSlots(
       case "raw":
         ((slots.root ??= emptyStyle()).raw ??= []).push(b.css);
         break;
+      case "context": {
+        const contextClass = resolveContextClass(b.refPath, env);
+        if (contextClass) {
+          const decls = lowerDecls(b.body, env, local);
+          const root = (slots.root ??= emptyStyle());
+          (root.contexts ??= []).push({
+            contextClass,
+            middle: b.middle,
+            decls,
+          });
+        }
+        break;
+      }
       default:
         break;
     }
@@ -417,6 +438,17 @@ function lowerStyleItems(
       case "raw":
         (style.raw ??= []).push(item.css);
         break;
+      case "context": {
+        const contextClass = resolveContextClass(item.refPath, env);
+        if (contextClass) {
+          (style.contexts ??= []).push({
+            contextClass,
+            middle: item.middle,
+            decls: lowerDecls(item.body, env, local),
+          });
+        }
+        break;
+      }
       default:
         break;
     }

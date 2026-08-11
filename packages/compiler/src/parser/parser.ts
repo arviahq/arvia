@@ -605,19 +605,17 @@ class Parser {
   private parseContext(): ContextBlock {
     const start = this.expect("dollar");
     this.expect("lbrace");
-    const path = [this.expectIdent().text];
-    let refSpan = this.peek().span;
+    const first = this.expectIdent();
+    const path = [first.text];
+    let refSpan = first.span;
     while (this.peek().kind === "dot") {
       this.bump();
       const p = this.expectIdent();
       path.push(p.text);
-      refSpan = p.span;
+      refSpan = this.spanMerge(first.span, p.span);
     }
     this.expect("rbrace");
-    let middle = "";
-    while (this.peek().kind !== "amp" && this.peek().kind !== "eof") {
-      middle += this.bump().text;
-    }
+    const middleTok = this.lx.rawContextMiddle();
     this.expect("amp");
     this.expect("lbrace");
     const body = this.parseStyleBody();
@@ -626,7 +624,8 @@ class Parser {
       kind: "context",
       refPath: path,
       refSpan,
-      middle: middle.trim(),
+      // Keep trailing space (descendant combinator); drop only leading trivia.
+      middle: middleTok.text.replace(/^\s+/, ""),
       body,
       span: this.spanMerge(start.span, end.span),
     };

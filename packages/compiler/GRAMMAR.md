@@ -278,13 +278,17 @@ style button composes focusRing {
   `ARV250`.
 - `nest` (`&`) states the same element with a pseudo-class, attribute
   selector, or combinator suffix.
-- `context` (`${Path} middle & { … }`) parses (see below) but is not yet
-  wired into any checker or code generator — see
-  [Context refs: parses, not yet compiled](#context-refs-parses-not-yet-compiled).
+- `context` (`${Path} middle & { … }`) restyles this element when another
+  in-scope style or component slot matches — see
+  [Context refs](#context-refs).
 
-### Context refs: parses, not yet compiled
+### Context refs
 
 ```arv
+style card {
+  padding: space.4
+}
+
 style cardTitle {
   color: color.text
 
@@ -294,18 +298,26 @@ style cardTitle {
 }
 ```
 
-`${Path}` is any dotted identifier path, `middle` is copied verbatim up to the
-`&` (so you supply the combinator — `:hover`, `> `, `[data-state="open"] `),
-and `&` marks this element. This parses into a `ContextBlock` AST node
-(`ast/nodes.ts`). **As of this writing it is dead syntax**: neither the
-checker (`checker.ts`'s `lowerStyleBody`) nor either IR builder
-(`ir/build.ts`'s `lowerStyleItems`/`applyBodyToSlots`) has a `case "context"` —
-both hit their `default: break` and silently drop the block. Writing one
-compiles successfully (no diagnostic) but emits **no CSS at all** for that
-block, in a `style` or a `component`. `Path` is also never checked against
-imports, so a typo or unimported name in a context ref is not currently
-reported either. Treat this section of the grammar as forward-declared, not
-usable yet.
+`${Path}` is any dotted identifier path naming a `style` or a
+`component` / `component.slot` in scope (same file, or previously compiled
+import via `compileWithImports`). `middle` is copied verbatim up to `&`
+(including a trailing space when you write `${card}:hover &`, which is the
+descendant combinator). `&` is this element.
+
+Compiles to:
+
+```css
+.card_<hash>:hover .cardTitle_<hash> {
+  color: …;
+}
+```
+
+- Bare `${Card}` resolves to the component's `root` slot class;
+  `${Card.icon}` resolves to that slot.
+- Unknown paths are **ARV280**. Path segments beyond `Component.slot` are
+  rejected the same way (no deeper paths today).
+- Context refs are the group-hover / ancestor-state pattern that self-styling
+  forbids writing as `& .child` from the parent (ARV250).
 
 ## Components
 
@@ -375,8 +387,7 @@ component Button {
   a dotted path). This is a structural fact (the grammar has no path form
   here), not something the checker separately validates — there's no
   dedicated diagnostic for it. To style based on another component's state,
-  the language's intended mechanism is a [context ref](#context-refs-parses-not-yet-compiled)
-  — but see the note above: that construct doesn't compile to anything yet.
+  the language's intended mechanism is a [context ref](#context-refs).
 - `variant NAME: default { arms }` declares the axis and its default value
   inline — a variant with no `: default` is a required prop. There is no
   separate `defaults { }` block in the grammar at all (v1's mega-block does
