@@ -35,7 +35,7 @@ export function ApiCompilerPage() {
 
 const result = compile(source, { filename: "button.arv" });
 result.css;          // generated CSS (string | null on error)
-result.js;           // generated runtime module
+result.js;           // generated JS module (specialized; may import @arviahq/runtime/recipe)
 result.dts;          // TypeScript declarations
 result.diagnostics;  // errors and warnings`}
       />

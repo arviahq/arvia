@@ -75,21 +75,22 @@ export function FaqPage() {
       <DocP>
         <fbt desc="Docs content — faq: dynamic values">
           {
-            "Arvia compiles ahead of time, so a value computed at runtime (a user-picked color, a measured width) cannot become a class. Use the platform's escape hatch: set an inline style or a CSS custom property, and keep everything static in the component. The `tokens` export helps mix the two worlds:"
+            "Arvia compiles ahead of time, so a value computed at runtime (a user-picked color, a measured width) cannot become a class. Use the platform's escape hatch: set an inline style or a CSS custom property, and keep everything static in the component. Named token exports (or `virtual:arvia/tokens`) help mix the two worlds:"
           }
         </fbt>
       </DocP>
       <DocCode
         label={"ProgressBar.tsx"}
         code={`import { ProgressBar } from "./progress.arv";
-import { tokens } from "./theme.arv";
+import { color } from "./theme.arv";
+// or: import { color } from "virtual:arvia/tokens";
 
 const s = ProgressBar();
 
 <div className={s.root}>
   <div
     className={s.fill}
-    style={{ width: \`\${percent}%\`, background: accent ?? tokens.color.primary }}
+    style={{ width: \`\${percent}%\`, background: accent ?? color.primary }}
   />
 </div>`}
       />

@@ -1,0 +1,18 @@
+component Button {
+  base {
+    display: inline-flex
+    align-items: center
+  }
+  variant size: md {
+    sm { padding: 4px 8px }
+    md { padding: 8px 12px }
+    lg { padding: 12px 16px }
+  }
+  variant tone: neutral {
+    neutral { color: #111 }
+    accent { color: #635bff }
+  }
+  when size == lg && tone == accent {
+    font-weight: 600
+  }
+}

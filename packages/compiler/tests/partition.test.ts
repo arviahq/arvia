@@ -21,6 +21,7 @@ function fileIR(partial: Partial<FileIR>): FileIR {
     components: [],
     styles: [],
     themeVars: [],
+    groupModes: {},
     themeModes: null,
     themes: [],
     vars: [],

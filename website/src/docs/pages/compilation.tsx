@@ -16,7 +16,7 @@ export const compilationMeta: DocPageMeta = {
   ),
   nav: { section: "deep-dives", order: 1 },
   searchText:
-    'Nothing in Arvia is magic, and this page proves it: we follow one file through the compiler and read what comes out. Understanding the output makes debugging trivial — DevTools shows you class names you can decode at a glance. The pipeline Stage What it does Lexer Tokenizes the source. CSS values and selectors are captured as raw text, so any value the browser accepts passes through. Parser Builds the syntax tree, with error recovery — one mistake produces one diagnostic, not a cascade. Checker Validates everything nameable: token refs, composes targets, slots, variants, when conditions, CSS property names and value syntax. Produces did-you-mean fixes. IR builder Flattens the tree: composes is inlined, token references resolved, slots materialized, class names assigned. Emitters Three independent generators write the CSS, the JS module, and the `.d.ts` declarations from the same IR. Errors stop emission — a file with an error produces diagnostics and no artifacts, so a broken component can never ship half-styled. Warnings (unknown CSS property ARV180, suspicious value syntax ARV181…) emit normally. Class names and the hash Every class follows `Component_variant_value_slot_hash`. The 6-character hash is FNV-1a over the file\'s project-relative path plus the component name — crucially, not over the styles: the scheme .Button_root_0p4oom { }                       /* base, root slot */\n.Button_icon_0p4oom { }                       /* base, icon slot */\n.Button_size_lg_root_0p4oom { }               /* variant: size = lg, root slot */\n.Button_size_sm_tone_danger_root_0p4oom { }   /* when: size == sm && tone == danger, root slot */ Path-based hashing has two consequences. Components with the same name in different files never collide. And editing styles never changes a class name — which is the foundation of the HMR story below. The trade-off: moving or renaming a file changes its hashes, which only matters if you cache generated CSS across deploys keyed by class name. Production builds emit short, identifier-safe hashes (a leading letter plus a base36 tail) instead of readable names; the hash still covers the full per-class descriptor over the same path-based identity, so determinism and HMR are unchanged and the CSS source map preserves jump-to-source. The generated JavaScript The JS module is data plus one small helper. Per component: a base class map, a variants table, the matched `when` blocks (called compounds internally), and each variant\'s default value. The exported function delegates to a shared helper that walks them: generated JS (abridged) const Button_base = { root: "Button_root_0p4oom", icon: "Button_icon_0p4oom" };\n\nconst Button_variants = {\n  size: {\n    sm: { root: "Button_size_sm_root_0p4oom" },\n    lg: { root: "Button_size_lg_root_0p4oom", icon: "Button_size_lg_icon_0p4oom" },\n  },\n  tone: { /* … */ },\n};\n\nconst Button_compounds = [\n  [{ size: "sm", tone: "danger" }, { root: "Button_size_sm_tone_danger_root_0p4oom" }],\n];\n\nconst Button_defaults = { size: "md", tone: "primary" };\n\nexport function Button(props) {\n  return _h(Button_base, Button_variants, Button_compounds, Button_defaults,\n            ["root", "icon"], props);\n} The helper, per slot: start from the base class; add the class for each variant\'s effective value (prop or the variant\'s inline default); then add every `when` block (`Button_compounds` above) whose conditions all equal the effective values. String concatenation throughout — measure it and you will find it indistinguishable from a hardcoded className. The generated declarations generated .d.ts export type ButtonProps = {\n  size?: "sm" | "md" | "lg";\n  tone: "primary" | "danger";    // no ": default" arm → required\n};\n\nexport type ButtonSlots = { root: string; icon: string; };\n\nexport declare function Button(props: ButtonProps): ButtonSlots; Note the encoding of the rules you have met elsewhere: a variant\'s `: default` arm decides optionality, and slots become the return type — responsive/container styling stays plain nested @media/@container CSS with no extra props. In dev, these declarations are served virtually by the TypeScript plugin; `arvia gen` writes them to disk when you want them material. Why HMR is instant Put the pieces together: class names do not depend on style content, so editing a padding produces a JS module byte-identical to the previous one. The Vite plugin compares, sees only CSS changed, and swaps the stylesheet through a phantom <file>`.arv`.css module — no JS re-execution, no React re-render, styles update in place. Edit the theme file instead and the equation flips: tokens are inlined everywhere (or feed every `var()`), so any file may be stale — the plugin resets its caches and triggers a full reload. Structural component edits (new variant, new slot) change the JS too and update the module graph normally. Determinism is a design goal: same input, same bytes out, no timestamps. Generated artifacts diff cleanly in CI, and build caches hit reliably.',
+    "Nothing in Arvia is magic, and this page proves it: we follow one file through the compiler and read what comes out. Understanding the output makes debugging trivial — DevTools shows you class names you can decode at a glance. The pipeline: lexer, parser, checker, IR builder, emitters (CSS, JS, .d.ts). Class names and the hash: development uses Component_variant_value_slot_hash; production uses short identifier-safe hashes. Path-based hashing keeps HMR CSS-only for style edits. The generated JavaScript uses a specialization ladder: zero-variant components return a frozen slot map with no runtime import; small variant cartesians (≤64 combos) precompute a combo table (Name_T / Name_axes) with when compounds baked in; larger products import v or h from @arviahq/runtime/recipe. Tables are Object.freeze'd with /*#__PURE__*/; repeated class strings are hoisted; minify mode compresses combo keys to indices. Compose-only styles may omit a JS export (CSS still emits). Token JS exports only when the file declares token blocks — named group exports plus tokens. Determinism and instant HMR as before.",
 };
 
 export function CompilationPage() {
@@ -125,38 +125,98 @@ export function CompilationPage() {
       <DocP>
         <fbt desc="Docs content — compilation: js lead-in">
           {
-            "The JS module is data plus one small helper. Per component: a base class map, a variants table, the compiled `when` matchers (named `_compounds` internally — one array entry per `when` block), and each variant's `: default` value. The exported function delegates to a shared helper that walks them:"
+            "The call site never changes — you always get `Name(props?) → { [slot]: string }`. What the compiler emits underneath is a *specialization ladder*: the cheapest form that still covers the component's variants and `when` blocks."
           }
         </fbt>
       </DocP>
+      <DocTable
+        headers={[
+          <fbt desc="Docs table header — specialization when">{"When"}</fbt>,
+          <fbt desc="Docs table header — specialization emit">{"Emit"}</fbt>,
+        ]}
+        rows={[
+          [
+            <fbt desc="Docs table cell — static when">{"No variants / `when`"}</fbt>,
+            <fbt desc="Docs table cell — static emit">
+              {"Return a frozen slot map inline — no tables, no `@arviahq/runtime` import."}
+            </fbt>,
+          ],
+          [
+            <fbt desc="Docs table cell — combo when">
+              {"Cartesian product ≤ 64 (including `when`)"}
+            </fbt>,
+            <fbt desc="Docs table cell — combo emit">
+              {
+                "Precomputed combo table (`Name_T` + `Name_axes`); compounds baked into each row; still no runtime import."
+              }
+            </fbt>,
+          ],
+          [
+            <fbt desc="Docs table cell — recipe when">{"Larger product"}</fbt>,
+            <fbt desc="Docs table cell — recipe emit">
+              {
+                "Shared helpers from `@arviahq/runtime/recipe`: `v` (variants only) or `h` (variants + compounds)."
+              }
+            </fbt>,
+          ],
+        ]}
+      />
       <DocCode
-        label={"generated JS (abridged)"}
+        label={"static (zero variants)"}
         lang={"js"}
-        code={`const Button_base = { root: "Button_root_0p4oom", icon: "Button_icon_0p4oom" };
-
-const Button_variants = {
-  size: {
-    sm: { root: "Button_size_sm_root_0p4oom" },
-    lg: { root: "Button_size_lg_root_0p4oom", icon: "Button_size_lg_icon_0p4oom" },
-  },
-  tone: { /* … */ },
-};
-
-const Button_compounds = [
-  [{ size: "sm", tone: "danger" }, { root: "Button_size_sm_tone_danger_root_0p4oom" }],
-];
-
-const Button_defaults = { size: "md", tone: "primary" };
+        code={`export function Badge(){
+  return /*#__PURE__*/Object.freeze({root:"Badge_root_0p4oom"});
+}`}
+      />
+      <DocCode
+        label={"combo table (abridged)"}
+        lang={"js"}
+        code={`const Button_T = /*#__PURE__*/Object.freeze({
+  "sm|primary": /*#__PURE__*/Object.freeze({ root: "…" }),
+  "lg|danger": /*#__PURE__*/Object.freeze({ root: "…" }),
+  // …
+});
+const Button_axes = ["size", "tone"];
+const Button_defaults = { size: "sm", tone: "primary" };
 
 export function Button(props) {
-  return _h(Button_base, Button_variants, Button_compounds, Button_defaults,
-            ["root", "icon"], props);
+  const p = props ?? {};
+  return Button_T[Button_axes.map((a) => p[a] ?? Button_defaults[a]).join("|")];
+}`}
+      />
+      <DocCode
+        label={"shared recipe (large cartesian)"}
+        lang={"js"}
+        code={`import { h } from "@arviahq/runtime/recipe";
+
+const Button_base = /*#__PURE__*/Object.freeze({ root: "…", icon: "…" });
+const Button_variants = /*#__PURE__*/Object.freeze({ /* … */ });
+const Button_compounds = /*#__PURE__*/Object.freeze([ /* when matchers */ ]);
+const Button_defaults = /*#__PURE__*/Object.freeze({ size: "md", tone: "primary" });
+
+export function Button(props) {
+  return h(Button_base, Button_variants, Button_compounds, Button_defaults,
+           ["root", "icon"], props);
 }`}
       />
       <DocP>
         <fbt desc="Docs content — compilation: helper algorithm">
           {
-            "The helper, per slot: start from the base class; add the class for each variant's effective value (the prop if passed, otherwise its `: default` arm); then add every `when` entry whose conditions all equal the effective values. String concatenation throughout — measure it and you will find it indistinguishable from a hardcoded className."
+            "On the recipe path, `v` / `h` walk each slot: start from the base class; add the class for each variant's effective value (prop or `: default`); then — for `h` — add every matching `when`. String concatenation throughout. Tables and frozen maps are marked `/*#__PURE__*/` so bundlers can tree-shake unused components; repeated class strings in a file are hoisted to shared consts. Production `minify` also compresses combo-table keys to numeric indices (`Name_idx`)."
+          }
+        </fbt>
+      </DocP>
+      <DocCallout tone="info">
+        <fbt desc="Docs note — compilation: zero styling runtime">
+          {
+            "There is still no style injection or theme object at runtime — only class-name lookups. The shared recipe helpers are tiny, monomorphic string joiners used only when a component is too combinatorial for a table."
+          }
+        </fbt>
+      </DocCallout>
+      <DocP>
+        <fbt desc="Docs content — compilation: dce and tokens">
+          {
+            "Styles that exist only as `composes` sources (declarations already inlined into consumers) omit a JS/`.d.ts` export; their CSS still ships. Token JS/`tokens` exports appear only in files that declare `token` blocks — each group also gets a named export when the identifier is free (`export const color = …` alongside `tokens`)."
           }
         </fbt>
       </DocP>

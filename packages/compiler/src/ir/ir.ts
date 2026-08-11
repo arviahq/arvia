@@ -53,7 +53,15 @@ export type RecipeIR = StyleIR;
 export type TokenModes = Record<string, string>;
 
 export interface ThemeEnv {
-  /** null = inline literals; non-null = CSS custom properties for moded tokens */
+  /**
+   * Mode names declared per token group. Groups absent from this map project
+   * as foldable literals; listed groups project as `var(--arvia-…)`.
+   */
+  groupModes: Record<string, string[]>;
+  /**
+   * Union of all group mode lists (for CSS theme switching). Null when no
+   * group declares modes.
+   */
   modes: string[] | null;
   tokens: Record<string, Record<string, string | TokenModes>>;
   tokenDocs: Record<string, Record<string, string>>;
@@ -77,6 +85,7 @@ export interface ThemeEnv {
 
 export function emptyEnv(): ThemeEnv {
   return {
+    groupModes: {},
     modes: null,
     tokens: {},
     tokenDocs: {},
@@ -90,6 +99,12 @@ export function emptyEnv(): ThemeEnv {
     styleClassesByFile: {},
     componentClassesByFile: {},
   };
+}
+
+/** True when this token group should project as CSS custom properties. */
+export function groupIsModed(env: ThemeEnv, group: string): boolean {
+  const modes = env.groupModes[group];
+  return Boolean(modes && modes.length > 0);
 }
 
 export function cssVarName(group: string, name: string): string {
@@ -207,6 +222,8 @@ export interface FileIR {
   components: ComponentIR[];
   styles: StyleDeclIR[];
   themeVars: ThemeVarIR[];
+  /** Per-group mode lists copied from ThemeEnv at IR build time. */
+  groupModes: Record<string, string[]>;
   themeModes: string[] | null;
   themes: ThemeInstanceIR[];
   vars: VarIR[];

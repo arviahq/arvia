@@ -16,7 +16,7 @@ export const vite_pluginMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 0 },
   searchText:
-    'The arvia() plugin compiles each .arv import to its generated JS and routes the CSS through Vite. Add it before your framework plugin. plugins: [arvia({ theme: "src/theme.arv" }), react()]. Options: theme — path to the shared theme file (default src/theme.arv if present); dts — how to emit type declarations: "central" (default) writes .d.ts into .arvia/types, "sibling" / true writes foo.arv.d.ts next to each source, false writes nothing (use the typescript-plugin instead). See Type checking. HMR: editing style values swaps CSS in place with no reload (class names are path-hashed so the JS is byte-identical); structural edits update the module; theme edits reload the page. Related: Type checking, CLI, Frameworks.',
+    "The arvia() plugin compiles each .arv import to its generated JS and routes the CSS through Vite. Add it before your framework plugin. Options: theme — path to the shared theme file; dts — central / sibling / false. Virtual modules: virtual:arvia/tokens (and virtual:arvia/tokens/<group>) re-export the theme's token API; virtual:arvia/css-manifest for structured CSS SSR. Manual/manifest CSS import strategies mark generated JS moduleSideEffects: false so unused components tree-shake. HMR: style-value edits swap CSS in place; structural edits update the module; theme edits reload. Related: Type checking, CLI, CSS output, Frameworks.",
 };
 
 export function VitePluginPage() {
@@ -74,6 +74,48 @@ export default defineConfig({
           }
         </fbt>
       </DocP>
+      <DocH2>
+        <fbt desc="Docs content — heading: virtual modules">{"Virtual modules"}</fbt>
+      </DocH2>
+      <DocTable
+        headers={[
+          <fbt desc="Vite plugin table header — module">{"Module"}</fbt>,
+          <fbt desc="Vite plugin table header — purpose">{"Purpose"}</fbt>,
+        ]}
+        rows={[
+          [
+            "virtual:arvia/tokens",
+            <fbt desc="Vite plugin cell — tokens virtual">
+              {
+                "Re-exports the configured theme file's token API (`tokens` + named groups) without hard-coding its path."
+              }
+            </fbt>,
+          ],
+          [
+            "virtual:arvia/tokens/<group>",
+            <fbt desc="Vite plugin cell — tokens group">
+              {
+                'Default-exports one token group (e.g. `import color from "virtual:arvia/tokens/color"`).'
+              }
+            </fbt>,
+          ],
+          [
+            "virtual:arvia/css-manifest",
+            <fbt desc="Vite plugin cell — css manifest">
+              {
+                "Structured CSS manifest for SSR / library publishing — see [CSS output](/docs/css-output)."
+              }
+            </fbt>,
+          ],
+        ]}
+      />
+      <DocCallout tone="tip">
+        <fbt desc="Docs note — vite-plugin: side effects">
+          {
+            'With `css.importStrategy: "manual"` or `"manifest"` (including `libraryMode`), generated component modules are marked `moduleSideEffects: false` so unused `.arv` imports can tree-shake. App default remains side-effect CSS import.'
+          }
+        </fbt>
+      </DocCallout>
       <DocCallout tone="info">
         <fbt desc="Docs note — vite-plugin: errors">
           {
@@ -84,7 +126,7 @@ export default defineConfig({
       <DocP>
         <fbt desc="Docs content — vite-plugin: related">
           {
-            "Related: [Type checking](/docs/typecheck) · [CLI](/docs/cli) · [Frameworks](/docs/react)."
+            "Related: [Type checking](/docs/typecheck) · [CSS output](/docs/css-output) · [CLI](/docs/cli) · [Frameworks](/docs/react)."
           }
         </fbt>
       </DocP>

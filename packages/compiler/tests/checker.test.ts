@@ -264,6 +264,18 @@ component tokens {}`,
     expect(diagnostics.some((d) => d.code === "ARV125")).toBe(true);
   });
 
+  it("ARV181: skips values that project to var() (moded tokens)", () => {
+    const { diagnostics } = compile(
+      `token color {
+  modes: light | dark
+  accent = #635bff @dark = #8b85ff
+}
+style X { color: color.accent }`,
+      { filename: "t.arv", css: "syntax" },
+    );
+    expect(diagnostics.filter((d) => d.code === "ARV181")).toEqual([]);
+  });
+
   it("merges env from prior compile", () => {
     const theme = compile(`token color { primary = #635bff }`, { filename: "theme.arv" });
     const { diagnostics, css } = compile(`style X { color: color.primary }`, {

@@ -15,7 +15,7 @@ export const tokensMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 1 },
   searchText:
-    'A token block declares one named group of values. token color { primary = #635bff; text = #18181b; } Import it into another file by its group name — import { color } from "./tokens.arv" — and reference any value with group.name: background: color.primary. Generate a scale instead of listing every value: token space = 4px * [0..8] multiplies a base across a numeric range (space.0…space.8); token radius = [4px, 8px, 999px] as [sm, md, full] pairs a value list with a name list; token color = oklch-scale(0.98 -> 0.32, hue: 264, steps: 10) generates a lightness ramp. Add a description with doc, shown on hover in the editor and in the generated token catalog: primary = #635bff doc "Brand primary — CTAs and links". Light & dark: declare modes on a group and give any entry a per-mode override — text = #18181b @dark = #f4f4f5 — and Arvia collapses it to a single light-dark() value on :root, driven by color-scheme, with a [data-arvia-theme] attribute to switch manually; entries with no override stay single values. A group with no modes inlines straight into the CSS — no custom property, no runtime. From application code, every token group in a file is also available as one aggregate tokens object for the rare case you need a literal value in JS. Related: Contracts & theme implements, Token docs, Vars.',
+    'A token block declares one named group of values. token color { primary = #635bff; text = #18181b; } Import it into another file by its group name — import { color } from "./tokens.arv" — and reference any value with group.name. Scales: token space = 4px * [0..8]; token radius = [4px, 8px, 999px] as [sm, md, full]; oklch-scale. doc strings feed hover and the token catalog. Light & dark: modes on a group plus @dark overrides; only that group becomes var(--arvia-…); other groups in the same file stay inlined literals. From application code: tokens aggregate plus named group exports (color, space); Vite virtual:arvia/tokens and virtual:arvia/tokens/<group>. Related: Contracts & theme implements, Token docs, Vars, Runtime API.',
 };
 
 export function TokensPage() {
@@ -146,7 +146,7 @@ style button {
       <DocCallout tone="info">
         <fbt desc="Docs note — tokens: inlined">
           {
-            "A group with no `modes` inlines every entry straight into the compiled CSS — no custom property, no runtime lookup. `modes` is the one thing that turns a token into a `var()` — everything else about referencing it stays identical."
+            "Modes are per group. A group with no `modes` inlines every entry straight into the compiled CSS — no custom property. Only groups that declare `modes` compile references to `var(--arvia-…)` and emit `:root` custom properties. You can keep `token space { … }` literal next to a moded `token color { … }` in the same file."
           }
         </fbt>
       </DocCallout>
@@ -156,16 +156,24 @@ style button {
       <DocP>
         <fbt desc="Docs content — tokens: js export">
           {
-            "Every token group in a file is also available from TypeScript as one aggregate `tokens` object — for the rare case you need a literal value in JS, not in a style:"
+            "Files that declare `token` blocks also export a typed JS API: an aggregate `tokens` object plus a named export per group (when the name isn't taken by a component/style). Use them for the rare case you need a value in JS, not in a style:"
           }
         </fbt>
       </DocP>
       <DocCode
         label={"App.tsx"}
-        code={`import { tokens } from "./tokens.arv"
+        code={`import { tokens, color } from "./tokens.arv"
 
-canvasCtx.fillStyle = tokens.color.brand`}
+canvasCtx.fillStyle = tokens.color.brand
+// or: color.brand — same object, easier to tree-shake unused groups`}
       />
+      <DocP>
+        <fbt desc="Docs content — tokens: virtual module">
+          {
+            'With the Vite plugin you can import the configured theme without depending on its path: `import { tokens, color } from "virtual:arvia/tokens"`, or one group with `import color from "virtual:arvia/tokens/color"`.'
+          }
+        </fbt>
+      </DocP>
       <DocH2>
         <fbt desc="Docs content — heading: related">{"Related"}</fbt>
       </DocH2>

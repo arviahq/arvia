@@ -22,10 +22,14 @@ export function knownPropertyNames(): readonly string[] {
 /**
  * Matches a resolved declaration value against the property's grammar.
  * Returns a short mismatch description, or null when the value matches or
- * cannot be judged (unknown property, css-tree internal error).
+ * cannot be judged (unknown property, css-tree internal error, or values with
+ * `var()`/`env()` which css-tree cannot validate).
  */
 export function matchValueSyntax(property: string, value: string): string | null {
   if (!isKnownProperty(property)) return null;
+  // css-tree cannot match trees that contain CSS variables; skip rather than
+  // warning on every moded token projection (`var(--arvia-…)`).
+  if (/\b(?:var|env)\(/i.test(value)) return null;
   try {
     const result = lexer.matchProperty(property.toLowerCase(), value);
     if (!result.error) return null;

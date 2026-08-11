@@ -17,7 +17,7 @@ export const introductionMeta: DocPageMeta = {
   ),
   nav: { section: "getting-started", order: 0 },
   searchText:
-    "Arvia is a styling compiler. You write styles in .arv files — ordinary modules — and Arvia turns them into plain CSS plus a small typed export. Zero runtime. style produces a single class; component bundles named slots with variants and when. token, contract, theme implements, var, global, raw, keyframes. Framework-agnostic class-name API. Next: Installation and Quick start.",
+    "Arvia is a styling compiler. You write styles in .arv files — ordinary modules — and Arvia turns them into plain CSS plus a small typed export. Zero styling runtime. style produces a single class; component bundles named slots with variants and when. token, contract, theme implements, var, global, raw, keyframes. Framework-agnostic class-name API. Next: Installation and Quick start.",
 };
 
 export function IntroductionPage() {
@@ -129,7 +129,9 @@ style button {
       <DocUl>
         <DocLi>
           <fbt desc="Docs list — why zero runtime">
-            {"Zero runtime — the browser only ever sees static CSS and class-name strings."}
+            {
+              "Zero styling runtime — the browser sees static CSS and class-name strings; shared recipe helpers only join those strings when a component is highly combinatorial."
+            }
           </fbt>
         </DocLi>
         <DocLi>

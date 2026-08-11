@@ -158,6 +158,14 @@ const ARV_CSS_RE = /\.arv\.css$/;
 const VIRTUAL_MANIFEST_ID = "virtual:arvia/css-manifest";
 const RESOLVED_MANIFEST_ID = `\0${VIRTUAL_MANIFEST_ID}`;
 
+/** Shared theme token catalog. Re-exports the theme file's token bindings so
+ *  app code can `import { tokens, color } from "virtual:arvia/tokens"` without
+ *  depending on the theme file path. Per-group: `virtual:arvia/tokens/color`. */
+const VIRTUAL_TOKENS_ID = "virtual:arvia/tokens";
+const RESOLVED_TOKENS_ID = `\0${VIRTUAL_TOKENS_ID}`;
+const VIRTUAL_TOKENS_GROUP_RE = /^virtual:arvia\/tokens\/(.+)$/;
+const RESOLVED_TOKENS_GROUP_PREFIX = "\0virtual:arvia/tokens/";
+
 /** Validates and defaults the CSS output mode. `'chunk'` is reserved. */
 function resolveCssOutput(css: ArviaOptions["css"]): CssOutputMode {
   const output = css?.output ?? "component";
@@ -181,6 +189,11 @@ export function arvia(options: ArviaOptions = {}): Plugin {
   /** Memoized `virtual:arvia/css-manifest` module body; invalidated on any
    *  `.arv` change so the manifest tracks added/removed components. */
   let manifestModule: string | null = null;
+  /** Memoized `virtual:arvia/tokens` module body; invalidated when the theme
+   *  file changes. */
+  let tokensModule: string | null = null;
+  /** Per-group token modules (`virtual:arvia/tokens/<group>`). */
+  const tokensGroupModules = new Map<string, string>();
   let dts: ResolvedDts | null = null;
   let logger: Logger | undefined;
   let hintedRootDirs = false;
@@ -377,6 +390,8 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       warnedCollisions.clear();
       wroteGitignore = false;
       manifestModule = null;
+      tokensModule = null;
+      tokensGroupModules.clear();
     },
 
     async buildEnd() {
@@ -412,6 +427,8 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         cssCache.clear();
         jsCache.clear();
         manifestModule = null;
+        tokensModule = null;
+        tokensGroupModules.clear();
         server.moduleGraph.invalidateAll();
         server.ws.send({ type: "full-reload" });
       };
@@ -482,6 +499,9 @@ export function arvia(options: ArviaOptions = {}): Plugin {
 
     resolveId(source, importer) {
       if (source === VIRTUAL_MANIFEST_ID) return RESOLVED_MANIFEST_ID;
+      if (source === VIRTUAL_TOKENS_ID) return RESOLVED_TOKENS_ID;
+      const groupMatch = VIRTUAL_TOKENS_GROUP_RE.exec(source);
+      if (groupMatch) return `${RESOLVED_TOKENS_GROUP_PREFIX}${groupMatch[1]}`;
       if (!ARV_CSS_RE.test(source)) return;
       // Mark the phantom CSS id as resolved so Vite's CSS pipeline owns it
       // (dev injection, build extraction/minification) without touching disk.
@@ -505,6 +525,42 @@ export function arvia(options: ArviaOptions = {}): Plugin {
           manifestModule = `export default ${JSON.stringify(manifest)};\n`;
         }
         return manifestModule;
+      }
+      if (id === RESOLVED_TOKENS_ID) {
+        if (tokensModule === null) {
+          if (!themePath || !fs.existsSync(themePath)) {
+            tokensModule = "export const tokens = {};\n";
+          } else {
+            const result = compileFile(themePath, fs.readFileSync(themePath, "utf8"));
+            const error = firstError(result.diagnostics);
+            if (error) this.error(renderDiagnostic(error));
+            // Theme JS already carries named group exports + `tokens`.
+            tokensModule = result.js ?? "export const tokens = {};\n";
+          }
+        }
+        return tokensModule;
+      }
+      if (id.startsWith(RESOLVED_TOKENS_GROUP_PREFIX)) {
+        const group = id.slice(RESOLVED_TOKENS_GROUP_PREFIX.length);
+        let mod = tokensGroupModules.get(group);
+        if (mod === undefined) {
+          if (!themePath || !fs.existsSync(themePath)) {
+            mod = `export const ${JSON.stringify(group)} = {};\nexport default {};\n`;
+          } else {
+            // Prefer a thin re-export so Rollup keeps only the named group from
+            // the theme catalog (sideEffects: false + named exports).
+            const ident = /^[A-Za-z_][\w]*$/.test(group);
+            if (ident) {
+              mod =
+                `export { ${group} } from "${VIRTUAL_TOKENS_ID}";\n` +
+                `export { ${group} as default } from "${VIRTUAL_TOKENS_ID}";\n`;
+            } else {
+              mod = `import { tokens } from "${VIRTUAL_TOKENS_ID}";\nconst g = tokens[${JSON.stringify(group)}] ?? {};\nexport default g;\n`;
+            }
+          }
+          tokensGroupModules.set(group, mod);
+        }
+        return mod;
       }
       if (!ARV_CSS_RE.test(id)) return;
       const arviaPath = id.slice(0, -".css".length);
@@ -554,7 +610,13 @@ export function arvia(options: ArviaOptions = {}): Plugin {
           : result.js!;
       // The generated module is a handful of readable lines; mapping it back
       // to the .arv source would obscure more than it reveals.
-      return { code: js, map: null };
+      // Manual/manifest modes emit pure JS (no CSS import) — tell the bundler
+      // unused sibling exports can be dropped.
+      return {
+        code: js,
+        map: null,
+        moduleSideEffects: importStrategy === "side-effect",
+      };
     },
 
     handleHotUpdate(ctx) {
@@ -568,6 +630,8 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         themeEnv = undefined;
         cssCache.clear();
         jsCache.clear();
+        tokensModule = null;
+        tokensGroupModules.clear();
         ctx.server.moduleGraph.invalidateAll();
         ctx.server.ws.send({ type: "full-reload" });
         return [];

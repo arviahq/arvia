@@ -47,11 +47,13 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
   // Class names for context-ref resolution (keyed by file; scope is same-file + imports).
   registerFileClasses(ast, env, file, undefined, options.minify ?? false);
   const contextScope = buildContextScope(ast, env, file);
+  const emitsTokenCatalog = ast.items.some((item) => item.kind === "token");
 
   for (const item of ast.items) {
     switch (item.kind) {
       case "token": {
         if (item.modes) {
+          env.groupModes[item.name] = [...item.modes];
           env.modes = env.modes ? [...new Set([...env.modes, ...item.modes])] : [...item.modes];
         }
         const group = item.name;
@@ -63,13 +65,16 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
           const resolved = resolveValue(e.value, env);
           if (e.modeValues.length > 0 || item.modes) {
             const byMode: TokenModes = {};
-            const modes = item.modes ?? env.modes ?? ["default"];
+            const modes = item.modes ?? env.groupModes[group] ?? ["default"];
             byMode[modes[0]!] = resolved;
             for (const mv of e.modeValues) {
               byMode[mv.mode] = resolveValue(mv.value, env);
             }
             env.tokens[group]![e.name] = byMode;
-            env.modes ??= modes;
+            if (item.modes) {
+              env.groupModes[group] = [...item.modes];
+              env.modes ??= [...item.modes];
+            }
           } else {
             env.tokens[group]![e.name] = resolved;
           }
@@ -132,7 +137,7 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         break;
       }
       case "style": {
-        if (item.name === "tokens" && Object.keys(env.tokens).length > 0) {
+        if (item.name === "tokens" && emitsTokenCatalog) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
         const style = lowerStyleBody(
@@ -165,7 +170,7 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
         break;
       }
       case "component": {
-        if (item.name === "tokens" && Object.keys(env.tokens).length > 0) {
+        if (item.name === "tokens" && emitsTokenCatalog) {
           error("ARV125", `name 'tokens' conflicts with the tokens export`, item.nameSpan);
         }
         checkComponent(item, env, error, warning, options.css, contextScope);
@@ -199,6 +204,7 @@ function warnCss(
 
 function cloneEnv(env: ThemeEnv): ThemeEnv {
   return {
+    groupModes: structuredClone(env.groupModes),
     modes: env.modes ? [...env.modes] : null,
     tokens: structuredClone(env.tokens),
     tokenDocs: structuredClone(env.tokenDocs),

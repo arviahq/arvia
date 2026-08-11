@@ -121,19 +121,15 @@ token color {
 - `token NAME = scale` is the flat form: one token group generated from an
   expression, no braces.
 - `token NAME { … }` is the block form: `modes: a | b` declares which modes
-  exist for entries in this group (`env.modes` — see below); an entry may add
-  its own `@mode = value` suffix. **There is no group-level `@mode { entries }`
-  override block** — only the inline per-entry `@mode = value` suffix shown
-  above exists in the grammar.
-- `env.modes` is a **file-wide**, not per-group, concept: if _any_ `token`
-  block in the file declares `modes`, the checker merges those mode names into
-  one shared list for the whole file (`checker.ts`, the `case "token"` arm).
-  This has a real, surprising consequence for the compiled `.d.ts`: whether a
-  _given_ group's entries become `var()`-string types or plain `string` types
-  is decided by whether the **file** has any modes declared anywhere, not by
-  whether _that_ group personally declared `modes` — see
-  [.d.ts shapes](../../website/src/docs/pages/ts-projection.tsx) for the
-  worked example.
+  exist **for this group**; an entry may add its own `@mode = value` suffix.
+  **There is no group-level `@mode { entries }` override block** — only the
+  inline per-entry `@mode = value` suffix shown above exists in the grammar.
+- Mode names from every group are also unioned into a file-wide `env.modes` /
+  `themeModes` list used when choosing the light-dark vs attribute emission
+  strategy (see [Mode compilation](#mode-compilation)). Whether a _given_
+  group's CSS references and `.d.ts` entries become `var()` vs literals is
+  decided by **`env.groupModes[group]`** — only that group declaring `modes`
+  — see [.d.ts shapes](../../website/src/docs/pages/ts-projection.tsx).
 - A bare CSS-typed value (`#635bff`, `4px`, `12`, `100ms`, `45deg`) infers a
   type (`<color>`, `<length>`, `<number>`, `<time>`, `<angle>`, `<percentage>`,
   `<integer>`) used to check `contract`/`var` compatibility.
@@ -146,8 +142,10 @@ token color {
 
 ### Mode compilation
 
-When `env.modes` is non-null, `src/generators/css/emit.ts` picks one of two
-strategies, decided once for the whole file:
+When any group has modes (`modedThemeVars` non-empty and `themeModes` set),
+`src/generators/css/emit.ts` picks one of two strategies from the file-wide
+`themeModes` list (only **moded** groups participate — unmoded groups stay
+literal):
 
 - **Exactly two modes named `light` and `dark`** (in that order): each color
   token collapses to one `:root` declaration using `light-dark()` plus
@@ -417,13 +415,15 @@ component Button {
   space-joined pair).
 - `tokens { … }` declares component-local tokens (flat or grouped), visible
   only inside this component, shadowing the shared theme by name.
-- At runtime, a component with any `variant`/`when` compiles to a function
-  (`Button(props)`) that **does** space-join real classes: base class, then
-  each matching variant's class (in variant-declaration order), then each
-  matching `when`'s class — see `generators/js/emit.ts`'s `_h` helper. This is
-  the opposite mechanism from `composes` above: variants/whens are genuinely
-  separate CSS classes joined at call time; `composes` is inlined at compile
-  time into a single class. Don't conflate the two.
+- At runtime, a component always exports `Name(props?) → { [slot]: string }`.
+  The emitter specializes the body ([How compilation works](../../website/src/docs/pages/compilation.tsx)):
+  - **No variants / `when`:** return a frozen slot map; no runtime import.
+  - **Cartesian product ≤ 64:** precomputed combo table (`Name_T`); `when`
+    compounds baked into each row; no runtime import.
+  - **Larger:** import `v` or `h` from `@arviahq/runtime/recipe` and pass base /
+    variant / compound tables. Variants and `when`s remain separate CSS classes
+    joined at call time — the opposite of `composes`, which inlines at compile
+    time into a single class. Don't conflate the two.
 
 ## Keyframes
 

@@ -35,6 +35,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Bundle size gate
+        run: pnpm --filter @arviahq/compiler size
+
       - name: Typecheck
         run: pnpm typecheck
 

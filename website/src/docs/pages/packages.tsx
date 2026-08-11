@@ -15,7 +15,7 @@ export const packagesMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 6 },
   searchText:
-    "Most projects install one package: the framework plugin. npm install -D @arviahq/vite-plugin-react (or -preact, -vue). It bundles the compiler, the arvia CLI, and arvia-tsc. Packages: @arviahq/vite-plugin-react/-preact/-vue — Vite plugin + CLI for your framework; @arviahq/typescript-plugin — optional, only if you use dts: false for virtual types instead of generated .d.ts; @arviahq/vite-plugin — the framework-agnostic core the wrappers re-export; @arviahq/compiler — the compiler API for custom tooling; @arviahq/language-server — LSP for editors without a bundled extension; @arviahq/docs and @arviahq/storybook — loaded on demand by arvia gen --docs / --storybook. All packages release in lockstep — keep them on matching versions. Related: Type checking, CLI.",
+    "Most projects install one package: the framework plugin. npm install -D @arviahq/vite-plugin-react (or -preact, -vue). It bundles the compiler, the arvia CLI, and arvia-tsc. Packages: @arviahq/vite-plugin-react/-preact/-vue — Vite plugin + CLI; @arviahq/typescript-plugin — optional for dts: false; @arviahq/vite-plugin — framework-agnostic core; @arviahq/compiler — compiler API; @arviahq/runtime — shared recipe helpers (h, v, varSet) and SSR CSS collectors, pulled in automatically by generated code; @arviahq/language-server — LSP; @arviahq/docs and @arviahq/storybook — on demand. All packages release in lockstep. Related: Type checking, CLI, Runtime API.",
 };
 
 export function PackagesPage() {
@@ -59,6 +59,14 @@ export function PackagesPage() {
             "@arviahq/compiler",
             <fbt desc="Packages cell — compiler">
               {"You build custom tooling (see [Compiler API](/docs/api-compiler))."}
+            </fbt>,
+          ],
+          [
+            "@arviahq/runtime",
+            <fbt desc="Packages cell — runtime">
+              {
+                "Pulled in automatically — shared `@arviahq/runtime/recipe` helpers (`h`, `v`, `varSet`) for large components, plus SSR CSS collectors. See [Runtime API](/docs/api-runtime)."
+              }
             </fbt>,
           ],
           [

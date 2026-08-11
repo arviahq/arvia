@@ -6,7 +6,7 @@
 
 **A framework-agnostic design system compiler.**
 
-Write `.arv` files — themes, tokens, recipes, components — and compile them to optimized CSS and typed TypeScript APIs. Zero runtime styling cost.
+Write `.arv` files — themes, tokens, styles, components — and compile them to optimized CSS and typed TypeScript APIs. Zero styling runtime cost (shared string-join helpers only when a component is highly combinatorial).
 
 ```tsx
 import { Button } from "./button.arv";

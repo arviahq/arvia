@@ -9,6 +9,9 @@ export interface PreviewUpdate {
   css: string;
   designJs: string;
   appJs: string;
+  /** Inlined `@arviahq/runtime/recipe` ESM — minted as a blob so design JS can
+   *  import it from an opaque-origin iframe (no package resolver). */
+  recipeJs: string;
   /** Site theme mode — mirrored onto the iframe root via data-arvia-theme so
    *  the injected theme CSS resolves the same mode (the attribute flips
    *  color-scheme, which drives the light-dark() tokens). */
@@ -79,13 +82,18 @@ addEventListener("message", async (e) => {
   try {
     document.documentElement.dataset.arviaTheme = msg.theme;
     styleEl.textContent = msg.css;
-    const designUrl = mintModule(msg.designJs);
+    const recipeUrl = mintModule(msg.recipeJs || ${JSON.stringify("export {};")});
+    const designCode = String(msg.designJs).replace(
+      /from\\s*(["'])@arviahq\\/runtime\\/recipe\\1/g,
+      "from " + JSON.stringify(recipeUrl),
+    );
+    const designUrl = mintModule(designCode);
     const appUrl = mintModule(msg.appJs.replaceAll(${JSON.stringify(DESIGN_URL_PLACEHOLDER)}, designUrl));
     const mod = await import(appUrl);
     if (mod.default == null) throw new Error("App must have a default export");
     globalThis.__mount(mod.default);
     for (const url of prevUrls) URL.revokeObjectURL(url);
-    prevUrls = [designUrl, appUrl];
+    prevUrls = [recipeUrl, designUrl, appUrl];
     parent.postMessage({ type: "ok" }, "*");
   } catch (error) {
     parent.postMessage({
