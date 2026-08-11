@@ -11,8 +11,6 @@ import { LineIndex, type CompileResult, type ThemeEnv } from "@arviahq/compiler"
 import { headingText } from "../lib/render-prose";
 import { CodeBlock } from "./code-block.arv";
 import { Ide, Playground as PlaygroundStyles } from "./playground.arv";
-import { tokens } from "../theme.arv";
-import { highlightCode } from "./highlight";
 import { useSiteTheme } from "../site-theme";
 import type { ArviaMarker } from "./MonacoArvia";
 import { DEFAULT_SOURCE, type PlaygroundTemplateGroup } from "./Playground";
@@ -25,10 +23,11 @@ import { defaultThemeSource } from "../playground/theme-env";
 // Monaco is heavy — load it only when the playground renders.
 const MonacoArvia = lazy(() => import("./MonacoArvia"));
 
-type FileId = "arv" | "app" | "theme" | "css" | "dts";
+type FileId = "arv" | "app" | "theme" | "css" | "js" | "dts";
 
 interface LastGood {
   css: string;
+  js: string;
   dts: string;
   meta: CompileResult["meta"];
 }
@@ -50,6 +49,16 @@ const HANDLE_PX = 5;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+function generatedEditor(
+  file: FileId,
+  artifacts: { css: string; js: string; dts: string },
+): { path: string; language: "css" | "javascript" | "typescript"; value: string } | null {
+  if (file === "css") return { path: "App.css", language: "css", value: artifacts.css };
+  if (file === "js") return { path: "App.js", language: "javascript", value: artifacts.js };
+  if (file === "dts") return { path: "App.arv.d.ts", language: "typescript", value: artifacts.dts };
+  return null;
 }
 
 /** Full-page playground: files sidebar, editor, and a browser-styled live
@@ -92,7 +101,6 @@ export function PlaygroundIDE(props: {
     props.initialApp ? { [props.initialFramework ?? "react"]: props.initialApp } : {},
   );
   const [build, setBuild] = useState<BuildResponse | null>(null);
-  const [outputHtml, setOutputHtml] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -189,11 +197,16 @@ export function PlaygroundIDE(props: {
     });
   }, [framework, source, appSource, themeSource, clickMe, sampleText]);
 
-  const lastGood = useRef<LastGood>({ css: "", dts: "", meta: { ...emptyMeta } });
+  const lastGood = useRef<LastGood>({ css: "", js: "", dts: "", meta: { ...emptyMeta } });
   if (build && build.css !== null) {
-    lastGood.current = { css: build.css, dts: build.dts ?? "", meta: build.meta };
+    lastGood.current = {
+      css: build.css,
+      js: build.designJs ?? "",
+      dts: build.dts ?? "",
+      meta: build.meta,
+    };
   }
-  const { css, dts, meta } = lastGood.current;
+  const { css, js, dts, meta } = lastGood.current;
   const errors = (build?.diagnostics ?? []).filter((d) => d.severity === "error");
   const themeErrors = (build?.themeDiagnostics ?? []).filter((d) => d.severity === "error");
   // Errors for whichever .arv file is in the editor — drives squiggles and the
@@ -215,20 +228,6 @@ export function PlaygroundIDE(props: {
   // The app file follows the compiled component until the user edits it by hand.
   const app = editedApp[framework] ?? build?.appSource ?? "";
   const appFileName = FRAMEWORKS[framework].appFileName;
-
-  useEffect(() => {
-    if (file !== "css" && file !== "dts") return;
-    const code = file === "css" ? css : dts;
-    let cancelled = false;
-    highlightCode(code || "/* empty */", file === "css" ? "css" : "tsx", siteTheme)
-      .then((html) => {
-        if (!cancelled) setOutputHtml(html);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [file, css, dts, siteTheme]);
 
   // Compiler diagnostics become real editor squiggles for the active .arv file.
   const markers = useMemo<ArviaMarker[]>(() => {
@@ -264,17 +263,35 @@ export function PlaygroundIDE(props: {
     { id: "theme" as const, name: "theme.arv" },
   ];
   const generatedFiles = [
-    { id: "css" as const, name: "App.css" },
-    { id: "dts" as const, name: "App.arv.d.ts" },
+    { id: "css" as const, name: "App.css", badge: "css" },
+    { id: "js" as const, name: "App.js", badge: "js" },
+    { id: "dts" as const, name: "App.arv.d.ts", badge: "types" },
   ];
-  const editing = file === "arv" || file === "app" || file === "theme";
+  const generated = generatedEditor(file, { css, js, dts });
+  const readOnly = generated != null;
 
-  const editorPath = file === "theme" ? "theme.arv" : file === "arv" ? "App.arv" : appFileName;
-  const editorLanguage =
-    file === "theme" || file === "arv" ? "arvia" : FRAMEWORKS[framework].monacoLanguage;
-  const editorValue = file === "theme" ? themeSource : file === "arv" ? source : app;
-  const onEditorChange =
-    file === "theme"
+  const editorPath = generated
+    ? generated.path
+    : file === "theme"
+      ? "theme.arv"
+      : file === "arv"
+        ? "App.arv"
+        : appFileName;
+  const editorLanguage = generated
+    ? generated.language
+    : file === "theme" || file === "arv"
+      ? "arvia"
+      : FRAMEWORKS[framework].monacoLanguage;
+  const editorValue = generated
+    ? generated.value || (file === "css" ? "/* empty */" : "// empty")
+    : file === "theme"
+      ? themeSource
+      : file === "arv"
+        ? source
+        : app;
+  const onEditorChange = readOnly
+    ? undefined
+    : file === "theme"
       ? setThemeSource
       : file === "arv"
         ? setSource
@@ -293,15 +310,7 @@ export function PlaygroundIDE(props: {
           <select
             value={templateId}
             onChange={(e) => selectTemplate(e.target.value)}
-            style={{
-              padding: "2px 8px",
-              borderRadius: 6,
-              border: `1px solid ${tokens.color.border}`,
-              background: tokens.color.surface,
-              color: tokens.color.text,
-              fontFamily: "inherit",
-              fontSize: 12,
-            }}
+            className={ide.select}
           >
             {props.initialSource ? (
               <option value="">
@@ -334,7 +343,7 @@ export function PlaygroundIDE(props: {
             </button>
           ))}
         </span>
-        <button type="button" className={pg.tab} onClick={share}>
+        <button type="button" className={pg.tab} onClick={share} style={{ marginLeft: "auto" }}>
           {copied ? (
             <fbt desc="Playground share button — URL copied to clipboard">{"copied!"}</fbt>
           ) : (
@@ -370,6 +379,7 @@ export function PlaygroundIDE(props: {
             onClick={() => setFile(f.id)}
           >
             {f.name}
+            <span className={ide.fileBadge}>{f.badge}</span>
           </button>
         ))}
       </nav>
@@ -377,36 +387,27 @@ export function PlaygroundIDE(props: {
       <div {...resizerProps("sidebar")} />
 
       <div className={ide.editorPane}>
-        {editing ? (
-          <div className={ide.editorHost}>
-            <Suspense
-              fallback={
-                <pre style={{ margin: 0, padding: 14, fontSize: 13, lineHeight: 1.6 }}>
-                  {editorValue}
-                </pre>
-              }
-            >
-              <MonacoArvia
-                path={editorPath}
-                language={editorLanguage}
-                value={editorValue}
-                onChange={onEditorChange}
-                theme={siteTheme}
-                markers={markers}
-                height="100%"
-              />
-            </Suspense>
-          </div>
-        ) : (
-          <div className={ide.generatedView}>
-            {outputHtml ? (
-              <div dangerouslySetInnerHTML={{ __html: outputHtml }} />
-            ) : (
-              <pre style={{ margin: 0 }}>{file === "css" ? css : dts}</pre>
-            )}
-          </div>
-        )}
-        {activeArvaErrors.length > 0 ? (
+        <div className={ide.editorHost}>
+          <Suspense
+            fallback={
+              <pre style={{ margin: 0, padding: 14, fontSize: 13, lineHeight: 1.6 }}>
+                {editorValue}
+              </pre>
+            }
+          >
+            <MonacoArvia
+              path={editorPath}
+              language={editorLanguage}
+              value={editorValue}
+              onChange={onEditorChange}
+              theme={siteTheme}
+              markers={readOnly ? [] : markers}
+              height="100%"
+              readOnly={readOnly}
+            />
+          </Suspense>
+        </div>
+        {activeArvaErrors.length > 0 && !readOnly ? (
           <ul className={pg.diagnostics}>
             {activeArvaErrors.slice(0, 3).map((d, i) => (
               <li key={i}>

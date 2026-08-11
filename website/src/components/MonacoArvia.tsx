@@ -2,6 +2,8 @@ import Editor, { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 // Monarch-only TypeScript/TSX highlighting — no language-service worker needed.
 import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/css/css.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution.js";
 // HTML monarch handles Vue SFC blocks (<template>/<script>/<style>) acceptably.
 import "monaco-editor/esm/vs/basic-languages/html/html.contribution.js";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker.js?worker";
@@ -137,12 +139,13 @@ export interface ArviaMarker {
 
 export default function MonacoArvia(props: {
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   theme: "light" | "dark";
   markers: ArviaMarker[];
   height: number | string;
-  language?: "arvia" | "typescript" | "html";
+  language?: "arvia" | "typescript" | "javascript" | "css" | "html";
   path?: string;
+  readOnly?: boolean;
 }) {
   return (
     <Editor
@@ -151,7 +154,7 @@ export default function MonacoArvia(props: {
       language={props.language ?? "arvia"}
       theme={props.theme === "dark" ? "arvia-dark" : "arvia-light"}
       value={props.value}
-      onChange={(value) => props.onChange(value ?? "")}
+      onChange={(value) => props.onChange?.(value ?? "")}
       onMount={(editor) => {
         const model = editor.getModel();
         if (model && model.getLanguageId() === "arvia") applyMarkers(model, props.markers);
@@ -162,6 +165,8 @@ export default function MonacoArvia(props: {
         }
       }}
       options={{
+        readOnly: props.readOnly ?? false,
+        domReadOnly: props.readOnly ?? false,
         minimap: { enabled: false },
         fontSize: 13,
         fontFamily: '"JetBrains Mono", ui-monospace, monospace',
@@ -171,7 +176,7 @@ export default function MonacoArvia(props: {
         folding: false,
         glyphMargin: false,
         scrollBeyondLastLine: false,
-        renderLineHighlight: "none",
+        renderLineHighlight: props.readOnly ? "none" : "line",
         overviewRulerLanes: 0,
         hideCursorInOverviewRuler: true,
         scrollbar: { vertical: "auto", horizontal: "auto", verticalScrollbarSize: 8 },

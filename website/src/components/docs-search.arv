@@ -102,7 +102,7 @@ component DocsSearch {
   }
 
   slot kbd {
-    display: inline-flex
+    display: none
     align-items: center
     justify-content: center
     min-width: 22px
@@ -114,19 +114,32 @@ component DocsSearch {
     font-family: inherit
     font-size: 11px
     line-height: 1
+
+    @media (min-width: breakpoint.md) {
+      display: inline-flex
+    }
   }
 
-  // The dialog never renders the trigger slot — placement only matters for
-  // the trigger call site, which always passes it explicitly.
   variant placement: nav {
     nav {
       trigger {
         display: inline-flex
         align-items: center
         gap: space.2
-        height: 30px
+        height: 34px
+        min-width: 34px
         padding: 0 space.3
         font-size: font.xs
+        border: 1px solid color.border
+        border-radius: radius.md
+        background: color.surfaceRaised
+        color: color.muted
+
+        @media (min-width: breakpoint.md) {
+          height: 30px
+          background: transparent
+          border-color: transparent
+        }
       }
     }
     sidebar {
@@ -136,8 +149,12 @@ component DocsSearch {
         gap: space.2
         width: 100%
         margin-bottom: space.4
-        padding: space.2 space.3
-        font-size: font.xs
+        padding: space.3
+        font-size: font.sm
+        border: 1px solid color.border
+        border-radius: radius.md
+        background: color.surfaceRaised
+        color: color.muted
       }
     }
   }

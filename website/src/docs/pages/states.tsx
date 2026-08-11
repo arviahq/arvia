@@ -15,7 +15,7 @@ export const statesMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 13 },
   searchText:
-    'Style interaction states with & followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a style or component slot. & is always the element the style is on: style button { background: color.primary; &:hover { filter: brightness(1.05); } &:active { transform: translateY(1px); } &:disabled { opacity: 0.5; } &[data-state="open"] { outline: 2px solid color.primary; } } A combinator or descendant selector after & — & > svg, & .child — is a compile error (ARV250): a style only ever styles the element it is put on, never a descendant. The "group hover" pattern (restyle a child when its ancestor is hovered) has a context-ref syntax reserved for it — ${card}:hover & { } — but that syntax is parsed and not yet compiled: it produces no CSS today, so there is no working way to write it yet. Related: Styles, Components, Variants and when.',
+    "Style interaction states with & followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a style or component slot. & is always the element the style is on. A combinator or descendant selector after & is ARV250. Group hover uses a context ref from the child: ${card}:hover & { }. Related: Styles, Components, Variants and when.",
 };
 
 export function StatesPage() {

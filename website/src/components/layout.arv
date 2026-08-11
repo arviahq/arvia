@@ -243,6 +243,9 @@ component HeroShell {
     position: relative
     overflow: hidden
     width: 100%
+    min-height: min(56vh, 560px)
+    display: flex
+    align-items: flex-end
   }
 
   slot backdrop {
@@ -255,32 +258,51 @@ component HeroShell {
   slot content {
     position: relative
     z-index: 1
+    width: 100%
   }
 }
 
 component Hero {
   base {
-    text-align: center
-    padding: space.9 space.5 space.8
-    max-width: 800px
+    text-align: left
+    padding: space.8 space.5 space.5
+    max-width: 1400px
     margin: 0 auto
+    animation: riseIn duration.slow easing.out
   }
 
-  slot badge { margin-bottom: space.4 }
-  slot title { margin-bottom: space.4 }
+  slot brand {
+    font-family: "Syne", ui-sans-serif, system-ui, sans-serif
+    font-size: clamp(3.5rem, 12vw, 6.5rem)
+    font-weight: 800
+    letter-spacing: -0.06em
+    line-height: 0.95
+    margin: 0 0 space.5
+    color: color.text
+  }
+
+  slot title {
+    font-family: "Syne", ui-sans-serif, system-ui, sans-serif
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem)
+    font-weight: 600
+    letter-spacing: -0.03em
+    line-height: 1.2
+    margin: 0 0 space.4
+    max-width: 18ch
+    color: color.text
+  }
 
   slot subtitle {
     color: color.muted
     font-size: font.md
-    max-width: 640px
-    margin: 0 auto space.6
+    max-width: 36rem
+    margin: 0 0 space.6
     line-height: 1.65
   }
 
   slot actions {
     display: flex
     gap: space.3
-    justify-content: center
     flex-wrap: wrap
   }
 
@@ -292,13 +314,51 @@ component Hero {
   }
 }
 
+component HomeSection {
+  base {
+    max-width: 1400px
+    margin: 0 auto
+    padding: space.8 space.5
+    border-top: 1px solid color.border
+  }
+
+  slot title {
+    font-family: "Syne", ui-sans-serif, system-ui, sans-serif
+    font-size: font.2xl
+    font-weight: 700
+    letter-spacing: -0.04em
+    line-height: 1.15
+    margin: 0 0 space.3
+    max-width: 16ch
+  }
+
+  slot body {
+    margin: 0
+    color: color.muted
+    font-size: font.md
+    line-height: 1.65
+    max-width: 36rem
+  }
+}
+
+component HomeStage {
+  base {
+    width: 100%
+    padding: 0 space.5 space.6
+    max-width: 1400px
+    margin: -16px auto 0
+    animation: fadeIn duration.slow easing.out
+    position: relative
+    z-index: 1
+  }
+}
+
 component InlineCode {
-  padding: 2px 6px
+  padding: 1px 5px
   border-radius: radius.sm
-  background: color.surfaceRaised
-  border: 1px solid color.border
-  font-family: "IBM Plex Mono", ui-monospace, monospace
-  font-size: 0.9em
+  background: color-mix(in srgb, color.accent 8%, color.surfaceRaised)
+  font-family: JetBrains Mono, ui-monospace, monospace
+  font-size: 0.88em
   color: color.accent
 }
 
@@ -307,21 +367,22 @@ component Callout {
     display: flex
     flex-direction: column
     gap: space.1
-    max-width: 42rem
-    margin: 0 0 space.4
+    max-width: 44rem
+    margin: 0 0 space.5
     padding: space.3 space.4
     border: 1px solid color.border
     border-left-width: 3px
     border-radius: radius.md
-    background: color.surfaceRaised
+    background: color.surface
     font-size: font.sm
     line-height: 1.6
 
     label {
-      font-weight: 600
-      font-size: font.xs
+      font-family: Syne, ui-sans-serif, system-ui, sans-serif
+      font-weight: 700
+      font-size: 10px
       text-transform: uppercase
-      letter-spacing: 0.04em
+      letter-spacing: 0.08em
     }
 
     body {
@@ -347,11 +408,12 @@ component Callout {
 
 component DocTable {
   base {
-    max-width: 42rem
-    margin: 0 0 space.4
+    max-width: 44rem
+    margin: 0 0 space.5
     overflow-x: auto
     border: 1px solid color.border
     border-radius: radius.md
+    background: color.surface
 
     table {
       width: 100%
@@ -384,13 +446,14 @@ component DocTable {
 
 component Prose {
   base {
-    max-width: 42rem
+    max-width: 44rem
     line-height: 1.7
   }
 
   slot p {
     margin: 0 0 space.4
     color: color.muted
+    font-size: 16px
   }
 
   slot ul {
@@ -404,19 +467,39 @@ component Prose {
   }
 
   slot h2 {
+    position: relative
     margin: space.7 0 space.3
-    font-size: font.xl
-    font-weight: 600
-    letter-spacing: -0.02em
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: clamp(1.3rem, 2vw, 1.55rem)
+    font-weight: 700
+    letter-spacing: -0.03em
     color: color.text
-    scroll-margin-top: 70px
+    scroll-margin-top: 80px
   }
 
   slot h3 {
+    position: relative
     margin: space.5 0 space.2
-    font-size: font.lg
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: font.md
     font-weight: 600
+    letter-spacing: -0.02em
     color: color.text
-    scroll-margin-top: 70px
+    scroll-margin-top: 80px
+  }
+
+  slot anchor {
+    position: absolute
+    left: -1.15em
+    top: 0.05em
+    width: 1em
+    color: color.accent
+    text-decoration: none
+    opacity: 0
+    font-weight: 600
+    font-size: 0.85em
+    transition: opacity duration.fast
+
+    &:focus-visible { opacity: 1 }
   }
 }

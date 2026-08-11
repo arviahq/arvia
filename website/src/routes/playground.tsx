@@ -11,7 +11,10 @@ export const Route = createFileRoute("/playground")({
 });
 
 function PlaygroundRoute() {
-  usePageMeta("Playground");
+  usePageMeta(
+    "Playground",
+    "Edit .arv live — preview the compiled CSS, JavaScript, TypeScript types, and framework wrappers.",
+  );
   const hash = useRouterState({ select: (state) => state.location.hash });
   const shared = useMemo(() => decodeShared(hash), [hash]);
 

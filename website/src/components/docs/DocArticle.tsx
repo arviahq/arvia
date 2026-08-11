@@ -1,16 +1,27 @@
 import type { ReactNode } from "react";
-import { Heading } from "../heading.arv";
-import { Text } from "../text.arv";
-import type { DocPageMeta } from "../../docs/registry";
+import { DocsArticle as DocsArticleStyles } from "../docs-chrome.arv";
+import { docSourceUrl, getDocSectionLabel, type DocPageMeta } from "../../docs/registry";
 
 export function DocArticle(props: { meta: DocPageMeta; children: ReactNode }) {
+  const article = DocsArticleStyles();
   return (
-    <article style={{ width: "100%" }}>
-      <header style={{ marginBottom: 32, maxWidth: "42rem" }}>
-        <h1 className={Heading({ level: "h1" }).root}>{props.meta.title}</h1>
-        <p className={Text({ tone: "muted", size: "lg" }).root}>{props.meta.description}</p>
+    <article className={article.root}>
+      <header className={article.header}>
+        <div className={article.eyebrowRow}>
+          <p className={article.eyebrow}>{getDocSectionLabel(props.meta.nav.section)}</p>
+          <a
+            className={article.edit}
+            href={docSourceUrl(props.meta.slug)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <fbt desc="Edit this docs page on GitHub">{"Edit on GitHub"}</fbt>
+          </a>
+        </div>
+        <h1 className={article.title}>{props.meta.title}</h1>
+        <p className={article.lead}>{props.meta.description}</p>
       </header>
-      {props.children}
+      <div className={article.body}>{props.children}</div>
     </article>
   );
 }

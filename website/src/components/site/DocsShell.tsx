@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { DocsLayout } from "../layout.arv";
+import { DocsFrame } from "../docs-chrome.arv";
 import { DocsMobileNav } from "./DocsMobileNav";
 import { DocsSidebar } from "./DocsSidebar";
 
 export function DocsShell(props: { children: ReactNode; toc?: ReactNode }) {
-  const layout = DocsLayout();
+  const layout = DocsFrame();
   return (
     <div className={layout.root}>
-      <div className={layout.sidebar}>
+      <aside className={layout.sidebar} aria-label="Documentation">
         <DocsSidebar />
-      </div>
+      </aside>
       <main className={layout.content}>
         <DocsMobileNav />
         {props.children}

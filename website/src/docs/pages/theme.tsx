@@ -6,9 +6,7 @@ import type { DocPageMeta } from "../registry";
 
 export const themeMeta: DocPageMeta = {
   slug: "theme",
-  title: (
-    <fbt desc="Docs page title — Theme (mega-block removed)">{"Mega theme block (removed)"}</fbt>
-  ),
+  title: <fbt desc="Docs page title — Mega theme block">{"Mega theme block"}</fbt>,
   description: (
     <fbt desc="Docs page description — Split into token/contract/theme in v2.">
       {
@@ -16,7 +14,7 @@ export const themeMeta: DocPageMeta = {
       }
     </fbt>
   ),
-  nav: { section: "migrate", order: 6 },
+  nav: { section: "migrate", order: 12, sidebar: false },
   searchText:
     "A single ambient theme { color { } space { } } block referenced with no import, anywhere in the project, does not exist in v2 — writing it is a hard parse error. Design values split into three explicit, imported pieces: token declares one named group of values at a time, imported wherever referenced; contract declares a typed shape with no values; theme NAME implements CONTRACT fills that shape in, one instance per named skin. theme { color { primary = #635bff; } space { 2 = 8px; } } becomes token color { primary = #635bff; } token space = 4px * [0..8]; each imported explicitly. Related: Tokens, Contracts and theme implements, Coming from Arvia 0.x.",
 };

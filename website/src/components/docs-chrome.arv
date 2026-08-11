@@ -1,0 +1,388 @@
+/** Docs-only chrome — shell, sidebar nav, article header, TOC, pager. */
+
+component DocsFrame {
+  base {
+    display: grid
+    width: 100%
+    max-width: 1400px
+    margin: 0 auto
+    min-height: calc(100vh - 57px)
+    background: radial-gradient(circle at top right, color-mix(in srgb, color.accent 11%, transparent), color.background 52%)
+
+    grid-template-columns: 1fr
+    @media (min-width: breakpoint.lg) {
+      grid-template-columns: minmax(220px, 260px) minmax(0, 1fr)
+    }
+    @media (min-width: breakpoint.xl) {
+      grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) 200px
+    }
+  }
+
+  slot sidebar {
+    display: none
+    background: color-mix(in srgb, color.surface 92%, transparent)
+    border-right: 1px solid color.border
+    position: sticky
+    top: 57px
+    height: calc(100vh - 57px)
+    overflow-y: auto
+    overscroll-behavior: contain
+    padding: space.5 space.3 space.8
+    @media (min-width: breakpoint.lg) {
+      display: block
+    }
+  }
+
+  slot content {
+    min-width: 0
+    width: 100%
+    padding: space.5 space.4 space.9
+    @media (min-width: breakpoint.md) {
+      padding: space.7 space.7 space.9
+    }
+    @media (min-width: breakpoint.xl) {
+      padding: space.7 space.8 space.9 space.7
+    }
+  }
+
+  slot toc {
+    display: none
+    position: sticky
+    top: 57px
+    height: calc(100vh - 57px)
+    overflow-y: auto
+    overscroll-behavior: contain
+    padding: space.7 space.4 space.7 0
+    @media (min-width: breakpoint.xl) {
+      display: block
+    }
+  }
+}
+
+component DocsSidebarBlock {
+  base {
+    margin-bottom: space.4
+  }
+
+  slot title {
+    outline: none
+    &:focus-visible {
+      outline: 2px solid color.accent
+      outline-offset: 2px
+    }
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: space.2
+    width: 100%
+    margin: 0 0 space.2
+    padding: 4px space.3
+    border: none
+    border-radius: radius.sm
+    background: transparent
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: 10px
+    font-weight: 700
+    text-transform: uppercase
+    letter-spacing: 0.1em
+    color: color.subtle
+    cursor: pointer
+    text-align: left
+
+    &:hover { color: color.muted }
+  }
+
+  slot titleStatic {
+    display: block
+    margin: 0 0 space.2
+    padding: 4px space.3
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: 10px
+    font-weight: 700
+    text-transform: uppercase
+    letter-spacing: 0.1em
+    color: color.subtle
+  }
+
+  slot chevron {
+    display: inline-flex
+    color: color.subtle
+    transition: transform duration.normal easing.out
+  }
+
+  slot links {
+    display: flex
+    flex-direction: column
+    gap: 1px
+  }
+
+  &[data-collapsed=true] {
+    chevron { transform: rotate(-90deg) }
+    links { display: none }
+  }
+}
+
+component DocsNavLink {
+  base composes FocusRing {
+    display: block
+    padding: 6px space.3
+    border-radius: radius.md
+    color: color.muted
+    text-decoration: none
+    font-size: 13px
+    line-height: 1.35
+    letter-spacing: -0.01em
+    transition: color duration.fast, background duration.fast
+
+    &:hover {
+      color: color.text
+      background: color-mix(in srgb, color.text 4%, transparent)
+    }
+  }
+
+  variant active: no {
+    no {}
+    yes {
+      color: color.accent
+      background: color-mix(in srgb, color.accent 12%, transparent)
+      font-weight: 600
+    }
+  }
+}
+
+component DocsArticle {
+  base {
+    width: 100%
+    max-width: 44rem
+    animation: fadeIn duration.slow easing.out
+  }
+
+  slot header {
+    margin-bottom: space.6
+    padding-bottom: space.5
+    border-bottom: 1px solid color-mix(in srgb, color.border 70%, transparent)
+  }
+
+  slot eyebrowRow {
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: space.3
+    margin: 0 0 space.2
+  }
+
+  slot eyebrow {
+    display: inline-block
+    margin: 0
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: 10px
+    font-weight: 700
+    letter-spacing: 0.1em
+    text-transform: uppercase
+    color: color.accent
+  }
+
+  slot edit {
+    font-size: 12px
+    color: color.subtle
+    text-decoration: none
+    white-space: nowrap
+    transition: color duration.fast
+
+    &:hover { color: color.accent }
+  }
+
+  slot title {
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: clamp(1.75rem, 2.8vw, 2.35rem)
+    font-weight: 700
+    letter-spacing: -0.045em
+    line-height: 1.12
+    margin: 0 0 space.3
+    color: color.text
+  }
+
+  slot lead {
+    margin: 0
+    max-width: 34rem
+    font-size: font.md
+    line-height: 1.6
+    color: color.muted
+  }
+
+  slot body {
+    // children flow
+  }
+}
+
+component DocsToc {
+  base {
+    font-size: font.sm
+    padding-left: space.4
+    border-left: 1px solid color.border
+  }
+
+  slot title {
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-size: 10px
+    font-weight: 700
+    text-transform: uppercase
+    letter-spacing: 0.1em
+    color: color.subtle
+    margin: 0 0 space.3
+  }
+
+  slot link {
+    display: block
+    color: color.muted
+    text-decoration: none
+    padding: 4px 0 4px space.3
+    margin-left: -1px
+    border-left: 2px solid transparent
+    line-height: 1.35
+    font-size: 12.5px
+    transition: color duration.normal, border-color duration.normal, background duration.fast
+
+    &:hover { color: color.text }
+    &[data-active=true] {
+      color: color.accent
+      border-left-color: color.accent
+      font-weight: 600
+      background: color-mix(in srgb, color.accent 6%, transparent)
+    }
+  }
+
+  slot sub {
+    padding-left: space.5
+    font-size: 12px
+  }
+}
+
+component DocsPager {
+  base {
+    display: grid
+    grid-template-columns: 1fr 1fr
+    gap: space.4
+    max-width: 44rem
+    margin-top: space.8
+    padding-top: space.5
+    border-top: 1px solid color.border
+  }
+
+  slot item {
+    display: flex
+    flex-direction: column
+    gap: 3px
+    padding: space.3
+    text-decoration: none
+    color: color.text
+    border-radius: radius.md
+    transition: color duration.fast, background duration.fast, transform duration.normal easing.out
+
+    &:hover {
+      color: color.accent
+      background: color-mix(in srgb, color.accent 6%, transparent)
+      transform: translateX(-3px)
+    }
+  }
+
+  slot itemNext {
+    text-align: right
+    align-items: flex-end
+
+    &:hover {
+      transform: translateX(3px)
+    }
+  }
+
+  slot label {
+    font-size: 10px
+    font-weight: 700
+    letter-spacing: 0.08em
+    text-transform: uppercase
+    color: color.subtle
+  }
+
+  slot title {
+    font-family: Syne, ui-sans-serif, system-ui, sans-serif
+    font-weight: 600
+    font-size: font.sm
+    letter-spacing: -0.02em
+    color: inherit
+  }
+}
+
+component DocsMobileMenu {
+  base {
+    margin-bottom: space.5
+    display: block
+    @media (min-width: breakpoint.lg) {
+      display: none
+    }
+  }
+
+  slot trigger {
+    outline: none
+    &:focus-visible {
+      outline: 2px solid color.accent
+      outline-offset: 2px
+    }
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: space.2
+    width: 100%
+    padding: space.3 space.4
+    border: 1px solid color.border
+    border-radius: radius.md
+    background: color.surface
+    color: color.text
+    font: inherit
+    font-weight: 600
+    font-size: font.sm
+    cursor: pointer
+  }
+
+  slot triggerMeta {
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 2px
+    min-width: 0
+  }
+
+  slot triggerLabel {
+    font-size: 10px
+    font-weight: 700
+    letter-spacing: 0.08em
+    text-transform: uppercase
+    color: color.subtle
+  }
+
+  slot triggerTitle {
+    font-weight: 600
+    color: color.text
+  }
+
+  slot chevron {
+    display: inline-flex
+    color: color.subtle
+    transition: transform duration.normal easing.out
+  }
+
+  slot panel {
+    display: none
+    margin-top: space.2
+    padding: space.3
+    border: 1px solid color.border
+    border-radius: radius.md
+    background: color.surface
+    max-height: min(70vh, 520px)
+    overflow-y: auto
+  }
+
+  &[data-state=open] {
+    chevron { transform: rotate(90deg) }
+    panel { display: block }
+  }
+}

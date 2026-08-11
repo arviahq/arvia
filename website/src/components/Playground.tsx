@@ -3,12 +3,12 @@ import { LineIndex, type CompileResult, type ThemeEnv } from "@arviahq/compiler"
 import { headingText } from "../lib/render-prose";
 import { CodeBlock } from "./code-block.arv";
 import { Playground as PlaygroundStyles } from "./playground.arv";
-import { tokens } from "../theme.arv";
 import { highlightCode } from "./highlight";
 import { useSiteTheme } from "../site-theme";
 import type { ArviaMarker } from "./MonacoArvia";
 import { SyntheticPreview } from "../playground/runtime/SyntheticPreview";
 import { BuildClient, type BuildResponse } from "../playground/runtime/worker-client";
+import { getThemeEnv } from "../playground/theme-env";
 
 // Monaco is heavy — load it only when the playground renders.
 const MonacoArvia = lazy(() => import("./MonacoArvia"));
@@ -45,7 +45,7 @@ export const DEFAULT_SOURCE = `component Button {
 }
 `;
 
-type OutputTab = "preview" | "css" | "types";
+type OutputTab = "preview" | "css" | "js" | "types";
 type EditorFile = "arv" | "tsx";
 
 export interface PlaygroundTemplate {
@@ -61,6 +61,7 @@ export interface PlaygroundTemplateGroup {
 
 interface LastGood {
   css: string;
+  js: string;
   dts: string;
   meta: CompileResult["meta"];
 }
@@ -96,9 +97,16 @@ export function Playground(
   const outputBlock = CodeBlock();
   const siteTheme = useSiteTheme();
   const height = props.height ?? 300;
+  // Homepage / docs embeds omit env — seed the site theme so `color.primary`
+  // resolves (to `var(--arvia-…)`). Compiling with that env also emits the
+  // `:root` custom properties into `css`, so we only inject `baseCss` when the
+  // caller supplies extra theme/globals (full IDE).
+  const themeEnv = props.env ?? getThemeEnv();
+  const themeCss = props.baseCss ?? "";
   const outputTabs = [
     { id: "preview" as const, label: <fbt desc="Playground output tab label">{"preview"}</fbt> },
     { id: "css" as const, label: <fbt desc="Playground output tab label">{"css"}</fbt> },
+    { id: "js" as const, label: <fbt desc="Playground output tab label">{"js"}</fbt> },
     { id: "types" as const, label: <fbt desc="Playground output tab label">{"types"}</fbt> },
   ];
   const clickMe = headingText(<fbt desc="Playground preview button label">{"Click me"}</fbt>);
@@ -150,15 +158,20 @@ export function Playground(
       arvSource: source,
       appSource: editedTsx,
       labels: { clickMe, sampleText },
-      env: props.env,
+      env: themeEnv,
     });
-  }, [source, editedTsx, props.env, clickMe, sampleText]);
+  }, [source, editedTsx, themeEnv, clickMe, sampleText]);
 
-  const lastGood = useRef<LastGood>({ css: "", dts: "", meta: { ...emptyMeta } });
+  const lastGood = useRef<LastGood>({ css: "", js: "", dts: "", meta: { ...emptyMeta } });
   if (build && build.css !== null) {
-    lastGood.current = { css: build.css, dts: build.dts ?? "", meta: build.meta };
+    lastGood.current = {
+      css: build.css,
+      js: build.designJs ?? "",
+      dts: build.dts ?? "",
+      meta: build.meta,
+    };
   }
-  const { css, dts, meta } = lastGood.current;
+  const { css, js, dts, meta } = lastGood.current;
   const errors = (build?.diagnostics ?? []).filter((d) => d.severity === "error");
 
   // App.tsx follows the compiled component until the user edits it by hand.
@@ -166,9 +179,11 @@ export function Playground(
 
   useEffect(() => {
     if (tab === "preview") return;
-    const code = tab === "css" ? css : dts;
+    setOutputHtml(null);
+    const code = tab === "css" ? css : tab === "js" ? js : dts;
+    const lang = tab === "css" ? "css" : tab === "js" ? "javascript" : "tsx";
     let cancelled = false;
-    highlightCode(code || "/* empty */", tab === "css" ? "css" : "tsx", siteTheme)
+    highlightCode(code || (tab === "css" ? "/* empty */" : "// empty"), lang, siteTheme)
       .then((html) => {
         if (!cancelled) setOutputHtml(html);
       })
@@ -176,7 +191,7 @@ export function Playground(
     return () => {
       cancelled = true;
     };
-  }, [tab, css, dts, siteTheme]);
+  }, [tab, css, js, dts, siteTheme]);
 
   // Compiler diagnostics become real editor squiggles.
   const markers = useMemo<ArviaMarker[]>(() => {
@@ -230,16 +245,7 @@ export function Playground(
             <select
               value={templateId}
               onChange={(e) => selectTemplate(e.target.value)}
-              style={{
-                marginLeft: "auto",
-                padding: "2px 8px",
-                borderRadius: 6,
-                border: `1px solid ${tokens.color.border}`,
-                background: tokens.color.surface,
-                color: tokens.color.text,
-                fontFamily: "inherit",
-                fontSize: 12,
-              }}
+              className={pg.select}
             >
               {props.initialSource ? (
                 <option value="">
@@ -259,7 +265,7 @@ export function Playground(
               ))}
             </select>
           ) : (
-            <span style={{ marginLeft: "auto", fontWeight: 500 }}>
+            <span className={pg.headerLabel}>
               <fbt desc="Playground editor header label">{"editable"}</fbt>
             </span>
           )}
@@ -317,7 +323,7 @@ export function Playground(
         </div>
         {tab === "preview" ? (
           <div className={pg.preview} style={{ height }}>
-            <style>{props.baseCss ? `${props.baseCss}\n${css}` : css}</style>
+            <style>{themeCss ? `${themeCss}\n${css}` : css}</style>
             <SyntheticPreview
               meta={meta}
               app={tsx}
@@ -333,7 +339,9 @@ export function Playground(
               {outputHtml ? (
                 <div dangerouslySetInnerHTML={{ __html: outputHtml }} />
               ) : (
-                <pre style={{ margin: 0, padding: 16 }}>{tab === "css" ? css : dts}</pre>
+                <pre style={{ margin: 0, padding: 16 }}>
+                  {tab === "css" ? css : tab === "js" ? js : dts}
+                </pre>
               )}
             </div>
           </div>

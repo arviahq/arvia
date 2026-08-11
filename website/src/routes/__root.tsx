@@ -14,7 +14,7 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   const { locale, setLocale } = useLocaleContext();
-  const [theme, setThemeState] = useState<SiteTheme>(() => getStoredTheme() ?? "dark");
+  const [theme, setThemeState] = useState<SiteTheme>(() => getStoredTheme() ?? "light");
   // The playground is an edge-to-edge IDE — no footer below it.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isPlayground = pathname === "/playground";
