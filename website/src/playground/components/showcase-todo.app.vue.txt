@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { TodoList, TodoItem, TodoInput, TodoAdd } from "./App.arv";
+
+type Item = { id: number; text: string; done: boolean };
+
+let nextId = 3;
+const items = ref<Item[]>([
+  { id: 1, text: "Ship product card demo", done: true },
+  { id: 2, text: "Wire cart qty controls", done: false },
+]);
+const draft = ref("");
+const list = TodoList();
+const input = TodoInput();
+const add = TodoAdd();
+
+const rows = computed(() =>
+  items.value.map((item) => ({
+    ...item,
+    styles: TodoItem({ done: item.done ? "yes" : "no" }),
+  })),
+);
+
+function toggle(id: number) {
+  items.value = items.value.map((item) =>
+    item.id === id ? { ...item, done: !item.done } : item,
+  );
+}
+
+function remove(id: number) {
+  items.value = items.value.filter((item) => item.id !== id);
+}
+
+function submit() {
+  const text = draft.value.trim();
+  if (!text) return;
+  items.value = [...items.value, { id: nextId++, text, done: false }];
+  draft.value = "";
+}
+</script>
+
+<template>
+  <div :class="list.root">
+    <div :class="list.header">Today</div>
+    <div :class="list.body">
+      <div v-for="item in rows" :key="item.id" :class="item.styles.root">
+        <button
+          type="button"
+          :class="item.styles.checkbox"
+          :aria-pressed="item.done"
+          :aria-label="item.done ? 'Mark incomplete' : 'Mark complete'"
+          @click="toggle(item.id)"
+        >
+          {{ item.done ? "✓" : "" }}
+        </button>
+        <div :class="item.styles.text">{{ item.text }}</div>
+        <button
+          type="button"
+          :class="item.styles.remove"
+          aria-label="Remove"
+          @click="remove(item.id)"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+    <form :class="list.footer" @submit.prevent="submit">
+      <input :class="input.root" v-model="draft" placeholder="Add a task…" />
+      <button type="submit" :class="add.root">Add</button>
+    </form>
+  </div>
+</template>

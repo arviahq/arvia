@@ -1,0 +1,14 @@
+import { MediaCard } from "./App.arv";
+
+const styles = MediaCard();
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <h3 className={styles.title}>CSS & at-rules</h3>
+      <p className={styles.body}>
+        Layers, @property, media, and container queries — authored next to the component.
+      </p>
+    </article>
+  );
+}

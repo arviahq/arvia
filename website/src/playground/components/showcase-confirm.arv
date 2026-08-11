@@ -1,0 +1,56 @@
+component ConfirmPanel {
+  base composes Surface {
+    width: 100%
+    max-width: 400px
+    overflow: hidden
+    animation: fadeIn duration.normal easing.out
+
+    header {
+      padding: space.4 space.5
+      font-weight: 600
+      font-size: font.lg
+      border-bottom: 1px solid color.border
+    }
+
+    body {
+      padding: space.5
+      font-size: font.sm
+      color: color.muted
+      line-height: 1.5
+    }
+
+    footer {
+      padding: space.3 space.5
+      border-top: 1px solid color.border
+      background: color.background
+      display: flex
+      justify-content: flex-end
+      gap: space.2
+    }
+  }
+}
+
+component ConfirmButton {
+  base composes FocusRing {
+    border: none
+    border-radius: radius.md
+    font-weight: 600
+    font-size: font.sm
+    padding: space.2 space.3
+    cursor: pointer
+    font-family: inherit
+  }
+
+  variant tone: ghost {
+    ghost {
+      background: transparent
+      color: color.text
+      &:hover { background: color.border }
+    }
+    danger {
+      background: color.danger
+      color: white
+      &:hover { background: color.dangerHover }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { TodoList, TodoItem, TodoInput, TodoAdd } from "./App.arv";
+
+type Item = { id: number; text: string; done: boolean };
+
+let nextId = 3;
+
+export default function App() {
+  const [items, setItems] = useState<Item[]>([
+    { id: 1, text: "Ship product card demo", done: true },
+    { id: 2, text: "Wire cart qty controls", done: false },
+  ]);
+  const [draft, setDraft] = useState("");
+  const list = TodoList();
+  const input = TodoInput();
+  const add = TodoAdd();
+
+  function toggle(id: number) {
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item)));
+  }
+
+  function remove(id: number) {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function submit() {
+    const text = draft.trim();
+    if (!text) return;
+    setItems((prev) => [...prev, { id: nextId++, text, done: false }]);
+    setDraft("");
+  }
+
+  return (
+    <div className={list.root}>
+      <div className={list.header}>Today</div>
+      <div className={list.body}>
+        {items.map((item) => {
+          const row = TodoItem({ done: item.done ? "yes" : "no" });
+          return (
+            <div key={item.id} className={row.root}>
+              <button
+                type="button"
+                className={row.checkbox}
+                onClick={() => toggle(item.id)}
+                aria-pressed={item.done}
+                aria-label={item.done ? "Mark incomplete" : "Mark complete"}
+              >
+                {item.done ? "✓" : ""}
+              </button>
+              <div className={row.text}>{item.text}</div>
+              <button
+                type="button"
+                className={row.remove}
+                onClick={() => remove(item.id)}
+                aria-label="Remove"
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <form
+        className={list.footer}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <input
+          className={input.root}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Add a task…"
+        />
+        <button type="submit" className={add.root}>
+          Add
+        </button>
+      </form>
+    </div>
+  );
+}

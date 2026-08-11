@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { ConfirmPanel, ConfirmButton } from "./App.arv";
+
+const panel = ConfirmPanel();
+const cancel = ConfirmButton({ tone: "ghost" });
+const destroy = ConfirmButton({ tone: "danger" });
+</script>
+
+<template>
+  <div :class="panel.root" role="dialog" aria-labelledby="confirm-title">
+    <div :class="panel.header" id="confirm-title">Delete project?</div>
+    <div :class="panel.body">
+      This cannot be undone. All tokens, themes, and generated CSS for this project will be
+      permanently removed.
+    </div>
+    <div :class="panel.footer">
+      <button type="button" :class="cancel.root">Cancel</button>
+      <button type="button" :class="destroy.root">Delete</button>
+    </div>
+  </div>
+</template>

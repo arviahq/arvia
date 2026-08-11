@@ -13,17 +13,33 @@ import { CodeBlock } from "./code-block.arv";
 import { Ide, Playground as PlaygroundStyles } from "./playground.arv";
 import { useSiteTheme } from "../site-theme";
 import type { ArviaMarker } from "./MonacoArvia";
-import { DEFAULT_SOURCE, type PlaygroundTemplateGroup } from "./Playground";
+import { TemplateMenu } from "./TemplateMenu";
+import { DEFAULT_SOURCE, DEFAULT_APP, type PlaygroundTemplateGroup } from "./Playground";
 import { FRAMEWORKS, type FrameworkId } from "../playground/runtime/frameworks";
 import { PreviewFrame } from "../playground/runtime/PreviewFrame";
 import { BuildClient, type BuildResponse } from "../playground/runtime/worker-client";
 import { encodeShared } from "../playground/share";
 import { defaultThemeSource } from "../playground/theme-env";
+import { appSourceForFramework } from "../playground/runtime/adapt-app";
 
 // Monaco is heavy — load it only when the playground renders.
 const MonacoArvia = lazy(() => import("./MonacoArvia"));
 
 type FileId = "arv" | "app" | "theme" | "css" | "js" | "dts";
+
+function appsFromTemplate(template: {
+  app?: string;
+  appVue?: string;
+}): Partial<Record<FrameworkId, string>> {
+  const out: Partial<Record<FrameworkId, string>> = {};
+  const react = appSourceForFramework("react", { react: template.app, vue: template.appVue });
+  const preact = appSourceForFramework("preact", { react: template.app, vue: template.appVue });
+  const vue = appSourceForFramework("vue", { react: template.app, vue: template.appVue });
+  if (react) out.react = react;
+  if (preact) out.preact = preact;
+  if (vue) out.vue = vue;
+  return out;
+}
 
 interface LastGood {
   css: string;
@@ -97,9 +113,16 @@ export function PlaygroundIDE(props: {
   const [file, setFile] = useState<FileId>("arv");
   const [themeSource, setThemeSource] = useState(props.initialTheme ?? defaultThemeSource);
   const [framework, setFramework] = useState<FrameworkId>(props.initialFramework ?? "react");
-  const [editedApp, setEditedApp] = useState<Partial<Record<FrameworkId, string>>>(() =>
-    props.initialApp ? { [props.initialFramework ?? "react"]: props.initialApp } : {},
-  );
+  const [editedApp, setEditedApp] = useState<Partial<Record<FrameworkId, string>>>(() => {
+    const fw = props.initialFramework ?? "react";
+    if (props.initialApp) return { [fw]: props.initialApp };
+    if (props.initialSource) return {};
+    if (firstTemplate?.app || firstTemplate?.appVue) return appsFromTemplate(firstTemplate);
+    if (!props.templates) {
+      return appsFromTemplate({ app: DEFAULT_APP });
+    }
+    return {};
+  });
   const [build, setBuild] = useState<BuildResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -158,8 +181,28 @@ export function PlaygroundIDE(props: {
     if (!template) return;
     setTemplateId(id);
     setSource(template.source);
-    setEditedApp({});
+    setEditedApp(appsFromTemplate(template));
+    setFramework("react");
     setFile("arv");
+  }
+
+  function selectFramework(id: FrameworkId) {
+    setFramework(id);
+    setEditedApp((prev) => {
+      if (prev[id] != null) return prev;
+      const template = (props.templates ?? [])
+        .flatMap((g) => g.items)
+        .find((t) => t.id === templateId);
+      if (template?.app || template?.appVue) {
+        const next = appsFromTemplate(template)[id];
+        return next != null ? { ...prev, [id]: next } : prev;
+      }
+      if (id === "preact" && prev.react) {
+        const next = appSourceForFramework("preact", { react: prev.react });
+        return next != null ? { ...prev, preact: next } : prev;
+      }
+      return prev;
+    });
   }
 
   function share() {
@@ -307,28 +350,18 @@ export function PlaygroundIDE(props: {
     >
       <div className={ide.toolbar}>
         {props.templates ? (
-          <select
+          <TemplateMenu
+            groups={props.templates}
             value={templateId}
-            onChange={(e) => selectTemplate(e.target.value)}
-            className={ide.select}
-          >
-            {props.initialSource ? (
-              <option value="">
+            onChange={selectTemplate}
+            sharedOptionLabel={
+              props.initialSource ? (
                 <fbt desc="Playground template select — snippet loaded from URL">
                   {"shared snippet"}
                 </fbt>
-              </option>
-            ) : null}
-            {props.templates.map((group) => (
-              <optgroup key={headingText(group.label)} label={headingText(group.label)}>
-                {group.items.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+              ) : undefined
+            }
+          />
         ) : null}
         <span className={pg.tabs}>
           {(Object.keys(FRAMEWORKS) as FrameworkId[]).map((id) => (
@@ -337,7 +370,7 @@ export function PlaygroundIDE(props: {
               type="button"
               className={pg.tab}
               data-active={framework === id}
-              onClick={() => setFramework(id)}
+              onClick={() => selectFramework(id)}
             >
               {FRAMEWORKS[id].label}
             </button>

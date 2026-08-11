@@ -301,7 +301,11 @@ function lowerStyleBody(
             });
           }
         }
-        style.states.push({ selectors: [item.suffix], decls });
+        style.states.push({
+          ...(item.prefix ? { prefix: item.prefix } : {}),
+          selectors: [item.suffix],
+          decls,
+        });
         break;
       }
       case "raw":

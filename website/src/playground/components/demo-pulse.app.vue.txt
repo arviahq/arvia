@@ -1,0 +1,13 @@
+<script setup>
+import { DemoPulse } from "./App.arv";
+
+const styles = DemoPulse({ tone: "live" });
+</script>
+
+<template>
+  <div :class="styles.root">
+    <span :class="styles.dot" aria-hidden="true" />
+    <span :class="styles.label">Live preview</span>
+    <span :class="styles.meta">3 viewers</span>
+  </div>
+</template>

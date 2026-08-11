@@ -4,13 +4,22 @@ import { DocP } from "../../components/docs/DocP";
 import { DocCallout } from "../../components/docs/DocCallout";
 import { DocCode } from "../../components/docs/DocCode";
 import { DocPlayground } from "../../components/docs/DocPlayground";
+import { DocLi } from "../../components/docs/DocLi";
+import { DocUl } from "../../components/docs/DocUl";
 import type { DocPageMeta } from "../registry";
+import productCardSource from "../../playground/components/showcase-product-card.arv?raw";
+import productCardApp from "../../playground/components/showcase-product-card.app.txt?raw";
+import cartSource from "../../playground/components/showcase-cart.arv?raw";
+import cartApp from "../../playground/components/showcase-cart.app.txt?raw";
+import todoSource from "../../playground/components/showcase-todo.arv?raw";
+import todoApp from "../../playground/components/showcase-todo.app.txt?raw";
+import { playgroundHref } from "../../playground/share";
 
-// A polished, interactive button for the live playground: it composes a style
-// (Interactive), styles icon + label slots, and slides the arrow on a
-// cross-slot hover — several patterns from this page in one component that
-// renders beautifully on its own.
-const PATTERN_DEMO_SOURCE = `token color {
+const cartPlaygroundLink = `[Shopping cart (interactive)](${playgroundHref(cartSource, cartApp)})`;
+const todoPlaygroundLink = `[Todo list (interactive)](${playgroundHref(todoSource, todoApp)})`;
+
+// Cross-slot hover button — self-contained tokens so the embed compiles alone.
+const PATTERN_BUTTON_SOURCE = `token color {
   accent = #635bff
   accentHover = #5249e6
   text = #1a1a2e
@@ -78,7 +87,7 @@ export const patternsMeta: DocPageMeta = {
   ),
   nav: { section: "deep-dives", order: 2 },
   searchText:
-    'Every pattern here uses only features from the language pages — what changes is how far they are pushed and how they combine. All examples are complete and compile as written (given the tokens they reference). A layered style library Treat small, single-purpose styles as your system\'s axioms — orthogonal and combinable with composes. Higher layers add meaning, components add looks: src/theme.arv style FocusRing {\n  outline: none;\n  &:focus-visible {\n    outline: 2px solid color.accent;\n    outline-offset: 2px;\n  }\n}\n\nstyle PressEffect {\n  &:active { transform: translateY(1px); }\n}\n\nstyle Interactive composes FocusRing, PressEffect {\n  cursor: pointer;\n  user-select: none;\n  &:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }\n}\n\nstyle Surface {\n  background: color.surface;\n  border: 1px solid color.border;\n  border-radius: radius.lg;\n} anywhere component IconButton {\n  base composes Interactive {\n    display: inline-grid;\n    place-items: center;\n    width: 32px;\n    height: 32px;\n    border-radius: radius.md;\n  }\n} When the design team changes what “focusable” means, one style edit updates every interactive element — and because composes inlines at compile time, the runtime cost of the abstraction is zero. Group hover menus Cross-slot states handle reveal-on-hover UI without a line of JavaScript. The actions slot fades in when the row is hovered or anything inside it has focus, declared by use inside base — no slots block needed: list-row.arv component ListRow {\n  base {\n    display: flex;\n    align-items: center;\n    gap: space.3;\n    padding: space.2 space.3;\n    border-radius: radius.md;\n\n    title { flex: 1; min-width: 0; }\n    actions { opacity: 0; transition: opacity duration.fast; }\n\n    &:hover {\n      background: color.surfaceRaised;\n      actions { opacity: 1; }\n    }\n\n    &:focus-within {\n      actions { opacity: 1; }\n    }\n  }\n} The `&:focus-within` block keeps the pattern accessible: keyboard users tabbing to a hidden action button reveal the actions too. Pair reveal-on-hover with focus-within every time. Data-attribute state machines For state that changes every frame or comes from a headless UI library, skip variants and bind styles to data attributes — the JS writes one attribute, the CSS does the rest. composes only inlines at a style header or a base header, not inside a nested slot block, so a slot that needs the same interactive treatment writes its own declarations: disclosure.arv component Disclosure {\n  base {\n    trigger {\n      display: flex;\n      align-items: center;\n      gap: space.2;\n      width: 100%;\n      cursor: pointer;\n      user-select: none;\n\n      &:focus-visible { outline: 2px solid color.text; outline-offset: 2px; }\n    }\n\n    chevron { transition: transform duration.fast easing.out; }\n    panel { display: none; padding: space.3; }\n\n    &[data-state="open"] {\n      chevron { transform: rotate(90deg); }\n      panel { display: block; }\n    }\n  }\n} Disclosure.tsx const s = Disclosure();\n\n<div className={s.root} data-state={open ? "open" : "closed"}>\n  <button className={s.trigger} aria-expanded={open} onClick={toggle}>\n    <span className={s.chevron}>▸</span> {label}\n  </button>\n  <div className={s.panel}>{children}</div>\n</div> The dividing line from variants: variants are for values decided at render time and worth type-checking; data attributes are for live state the DOM already tracks. Radix-style libraries set data-state for you — this pattern styles them directly. The fully adaptive card Everything at once — slots, a variant, nested container queries, and a composed style — in a component that stays correct in any column the layout offers: feature-card.arv component FeatureCard {\n  base composes Surface {\n    container-type: inline-size;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n\n    media { aspect-ratio: 16 / 9; background: color.surfaceRaised; }\n    body { display: flex; flex-direction: column; gap: space.2; padding: space.4; }\n    title { font-size: font.lg; font-weight: 600; }\n    meta { color: color.muted; font-size: font.sm; }\n\n    @container (min-width: container-size.wide) {\n      flex-direction: row;\n      media { aspect-ratio: auto; width: 240px; }\n    }\n  }\n\n  variant emphasis: normal {\n    normal {}\n    featured {\n      border-color: color.accent;\n      title { color: color.accent; }\n\n      @container (min-width: container-size.wide) {\n        media { width: 320px; }\n      }\n    }\n  }\n} Trace a card rendered in a 700px column: the `@container (min-width: container-size.wide)` query flips the layout to a row, and if the card is also featured, its own nested container query widens the media slot. Drag the same card into a 300px sidebar and all of it unwinds — no props, no resize observers. Page-level composition Styles and components cooperate at the page level: components own reusable pieces, styles own the page\'s one-off scaffolding, and class concatenation glues them: dashboard.arv style dashboardGrid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));\n  gap: space.4;\n}\n\nstyle spanTwo {\n  grid-column: span 2;\n} Dashboard.tsx import { dashboardGrid, spanTwo } from "./dashboard.arv";\nimport { FeatureCard } from "./feature-card.arv";\n\nconst hero = FeatureCard({ emphasis: "featured" });\nconst card = FeatureCard();\n\n<div className={dashboardGrid}>\n  <article className={`${hero.root} ${spanTwo}`}>…</article>\n  <article className={card.root}>…</article>\n</div> The grid auto-fills and the cards adapt per container — the two patterns multiply: one component definition covers every cell shape this page can produce.',
+    "Every pattern here uses only features from the language pages. Layered style library with composes. Group hover menus. Data-attribute state machines. Adaptive feature card with container queries. Product card showcase. Shopping cart and todo list in the playground. Page-level composition.",
 };
 
 export function PatternsPage() {
@@ -194,7 +203,29 @@ style Surface {
           }
         </fbt>
       </DocP>
-      <DocPlayground source={PATTERN_DEMO_SOURCE} height={280} />
+      <DocPlayground source={PATTERN_BUTTON_SOURCE} height={280} />
+      <DocH2>
+        <fbt desc="Docs content — heading: pattern product card">{"A product card"}</fbt>
+      </DocH2>
+      <DocP>
+        <fbt desc="Docs content — patterns: product card lead">
+          {
+            "Slots, container queries, and composed surfaces — the kind of UI you ship, not a lone button. This embed uses the site theme; open the full playground for cart and todo demos with real React state."
+          }
+        </fbt>
+      </DocP>
+      <DocPlayground source={productCardSource} app={productCardApp} height={360} />
+      <DocUl>
+        <DocLi>{cartPlaygroundLink}</DocLi>
+        <DocLi>{todoPlaygroundLink}</DocLi>
+        <DocLi>
+          <fbt desc="Docs list — patterns playground all">
+            {
+              "More in the playground [Examples](/playground) group — pricing, forms, headers, and dialogs."
+            }
+          </fbt>
+        </DocLi>
+      </DocUl>
       <DocH2>
         <fbt desc="Docs content — heading: pattern data state">
           {"Data-attribute state machines"}

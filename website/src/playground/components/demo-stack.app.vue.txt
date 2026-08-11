@@ -1,0 +1,19 @@
+<script setup>
+import { DemoStack, StackChip, StackChipMeta } from "./App.arv";
+
+const stack = DemoStack({ direction: "column", gap: "3" });
+const items = [
+  { title: "Deploy succeeded", meta: "2m" },
+  { title: "Preview ready", meta: "14m" },
+  { title: "Tokens published", meta: "1h" },
+];
+</script>
+
+<template>
+  <div :class="stack.root">
+    <div v-for="item in items" :key="item.title" :class="StackChip">
+      <span>{{ item.title }}</span>
+      <span :class="StackChipMeta">{{ item.meta }}</span>
+    </div>
+  </div>
+</template>

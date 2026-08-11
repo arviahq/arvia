@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { Alert } from "./App.arv";
+
+const styles = Alert({ tone: "warning" });
+</script>
+
+<template>
+  <div :class="styles.root" role="alert">
+    <span :class="styles.icon">⚠</span>
+    <div>
+      <div :class="styles.title">Payment method expiring</div>
+      <div :class="styles.message">
+        Update your card before Apr 12 to keep deployments running.
+      </div>
+    </div>
+  </div>
+</template>

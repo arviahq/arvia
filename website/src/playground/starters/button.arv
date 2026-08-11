@@ -1,0 +1,27 @@
+component Button {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: space.2
+    padding: space.2 space.4
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font: inherit
+    font-weight: 600
+    font-size: font.sm
+    cursor: pointer
+    transition: background duration.fast, transform 60ms ease
+
+    &:hover { background: color.primaryHover }
+    &:active { transform: translateY(1px) }
+
+    icon {
+      display: inline-flex
+      flex-shrink: 0
+      opacity: 0.95
+    }
+  }
+}

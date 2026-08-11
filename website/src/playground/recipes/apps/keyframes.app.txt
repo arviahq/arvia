@@ -1,0 +1,11 @@
+import { RecipePulseBox } from "./App.arv";
+
+const styles = RecipePulseBox();
+
+export default function App() {
+  return (
+    <div className={styles.root}>
+      <span className={styles.label}>Syncing tokens…</span>
+    </div>
+  );
+}

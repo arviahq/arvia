@@ -1,15 +1,9 @@
 // Component-scoped tokens shadow the theme inside this component only:
 // `space.pad` is local, `space.2` still comes from the theme.
-token color {
-  primary = #635bff
-}
-token space = 4px * [0..8]
-token font = [12px, 14px, 16px] as [sm, md, lg]
-
 component RecipeLocalTokenChip {
   tokens {
     space {
-      pad = 6px
+      pad = 10px
     }
     metrics {
       radius = 999px
@@ -18,10 +12,14 @@ component RecipeLocalTokenChip {
 
   base {
     display: inline-flex
-    padding: space.pad space.2
+    align-items: center
+    gap: space.2
+    padding: space.pad space.3
     border-radius: metrics.radius
-    background: color.primary
-    color: white
+    background: color-mix(in srgb, color.primary 14%, color.surface)
+    color: color.primary
     font-size: font.sm
+    font-weight: 700
+    border: 1px solid color-mix(in srgb, color.primary 22%, color.border)
   }
 }

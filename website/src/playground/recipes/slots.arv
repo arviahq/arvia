@@ -1,13 +1,5 @@
 component RecipeSlotsButton {
-  slot icon {
-    flex-shrink: 0
-  }
-
-  slot label {
-    font-weight: 500
-  }
-
-  base {
+  base composes FocusRing {
     display: inline-flex
     align-items: center
     gap: space.2
@@ -17,5 +9,20 @@ component RecipeSlotsButton {
     color: white
     border: none
     font: inherit
+    font-weight: 600
+    font-size: font.sm
+    cursor: pointer
+
+    &:hover { background: color.primaryHover }
+
+    icon {
+      flex-shrink: 0
+      display: inline-flex
+      opacity: 0.95
+    }
+
+    label {
+      font-weight: 600
+    }
   }
 }

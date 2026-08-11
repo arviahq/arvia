@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { PricingCard, PricingButton, PricingFeature } from "./App.arv";
+
+const plans = [
+  {
+    plan: "Starter",
+    price: "$0",
+    featured: false,
+    features: ["1 project", "Community support", "Basic tokens"],
+    cta: "Start free",
+    tone: "ghost" as const,
+  },
+  {
+    plan: "Pro",
+    price: "$29",
+    featured: true,
+    features: ["Unlimited projects", "Priority support", "Team themes"],
+    cta: "Upgrade",
+    tone: "primary" as const,
+  },
+];
+
+const cards = plans.map((p) => ({
+  ...p,
+  card: PricingCard({ featured: p.featured ? "yes" : "no" }),
+  btn: PricingButton({ tone: p.tone }),
+  featureRow: PricingFeature(),
+}));
+</script>
+
+<template>
+  <div :style="{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'stretch' }">
+    <div v-for="p in cards" :key="p.plan" :class="p.card.root">
+      <div :class="p.card.plan">{{ p.plan }}</div>
+      <div :class="p.card.price">
+        {{ p.price }}
+        <span :style="{ fontSize: '14px', fontWeight: 500, color: 'var(--arvia-color-muted)' }">
+          /mo
+        </span>
+      </div>
+      <div :class="p.card.features">
+        <div v-for="feature in p.features" :key="feature" :class="p.featureRow.root">
+          <span :class="p.featureRow.icon">✓</span>
+          <span>{{ feature }}</span>
+        </div>
+      </div>
+      <div :class="p.card.cta">
+        <button type="button" :class="p.btn.root">{{ p.cta }}</button>
+      </div>
+    </div>
+  </div>
+</template>

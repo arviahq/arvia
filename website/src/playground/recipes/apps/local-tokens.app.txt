@@ -1,0 +1,7 @@
+import { RecipeLocalTokenChip } from "./App.arv";
+
+const styles = RecipeLocalTokenChip();
+
+export default function App() {
+  return <span className={styles.root}>space.pad = 10px</span>;
+}

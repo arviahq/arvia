@@ -1,0 +1,124 @@
+component Cart {
+  base composes Surface {
+    width: 100%
+    max-width: 420px
+    overflow: hidden
+    animation: fadeIn duration.normal easing.out
+
+    header {
+      padding: space.4 space.5
+      border-bottom: 1px solid color.border
+      font-weight: 600
+      font-size: font.lg
+      display: flex
+      justify-content: space-between
+      align-items: center
+    }
+
+    body {
+      display: flex
+      flex-direction: column
+    }
+
+    empty {
+      padding: space.6 space.5
+      text-align: center
+      color: color.muted
+      font-size: font.sm
+    }
+
+    footer {
+      padding: space.4 space.5
+      border-top: 1px solid color.border
+      background: color.background
+      display: flex
+      justify-content: space-between
+      align-items: center
+      gap: space.3
+      font-weight: 600
+    }
+  }
+}
+
+component CartLine {
+  base {
+    display: grid
+    grid-template-columns: 1fr auto auto auto
+    gap: space.3
+    align-items: center
+    padding: space.3 space.5
+    border-bottom: 1px solid color.border
+    font-size: font.sm
+
+    title {
+      font-weight: 500
+      color: color.text
+      min-width: 0
+    }
+
+    price {
+      font-weight: 600
+      color: color.text
+      font-variant-numeric: tabular-nums
+    }
+
+    qty {
+      display: inline-flex
+      align-items: center
+      gap: space.1
+      border: 1px solid color.border
+      border-radius: radius.md
+      background: color.surface
+      padding: 2px
+    }
+
+    remove {
+      border: none
+      background: transparent
+      color: color.muted
+      cursor: pointer
+      font-size: font.md
+      line-height: 1
+      padding: space.1
+      border-radius: radius.sm
+
+      &:hover { color: color.danger }
+    }
+  }
+}
+
+component QtyButton {
+  base composes FocusRing {
+    border: none
+    background: transparent
+    width: 24px
+    height: 24px
+    border-radius: radius.sm
+    cursor: pointer
+    color: color.text
+    font-size: font.sm
+    line-height: 1
+
+    &:hover { background: color.border }
+  }
+}
+
+component CheckoutButton {
+  base composes FocusRing {
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font-weight: 600
+    font-size: font.sm
+    padding: space.2 space.4
+    cursor: pointer
+    font-family: inherit
+
+    &:hover { background: color.primaryHover }
+    &:disabled {
+      opacity: 0.5
+      cursor: not-allowed
+    }
+  }
+}

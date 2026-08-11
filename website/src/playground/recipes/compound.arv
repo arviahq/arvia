@@ -1,15 +1,18 @@
 component RecipeCompoundButton {
-  base {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
     border: none
     border-radius: radius.md
     font: inherit
+    font-weight: 600
     cursor: pointer
     color: white
   }
 
   variant size: sm {
-    sm { font-size: font.sm; padding: space.1 space.3 }
-    lg { font-size: font.lg; padding: space.3 space.5 }
+    sm { font-size: font.xs; padding: space.1 space.3 }
+    lg { font-size: font.md; padding: space.3 space.5 }
   }
 
   variant tone: primary {
@@ -17,9 +20,10 @@ component RecipeCompoundButton {
     danger { background: color.danger }
   }
 
+  // Compound: small + danger gets a louder treatment.
   when size == sm && tone == danger {
-    font-weight: 700
+    font-weight: 800
     text-transform: uppercase
-    letter-spacing: 0.04em
+    letter-spacing: 0.06em
   }
 }

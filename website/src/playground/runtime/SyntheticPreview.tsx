@@ -146,12 +146,18 @@ export function SyntheticPreview({
   };
 
   const defaultTag = previewTagFor(css);
-  const defaultChildren = (label: string): AppUsage["children"] =>
+  const labels = { clickMe, sampleText };
+  const defaultChildren = (): AppUsage["children"] =>
     component.slots
       .filter((s) => s !== "root")
-      .map((slot) => ({ slot, tag: childTagFor(slot), text: slotSampleText(slot, label) }));
-  const defaultRootText = (label: string) =>
-    component.slots.some((s) => s !== "root" && s !== "icon") ? "" : label;
+      .map((slot) => ({ slot, tag: childTagFor(slot), text: slotSampleText(slot, labels) }));
+  const defaultRootText = () => {
+    const childSlots = component.slots.filter((s) => s !== "root");
+    if (childSlots.length === 0) {
+      return defaultTag === "button" ? clickMe : sampleText;
+    }
+    return defaultTag === "button" && childSlots.every((s) => s === "icon") ? clickMe : "";
+  };
 
   const usage = parseUsage(app, component.name);
   if (usage) {
@@ -160,13 +166,7 @@ export function SyntheticPreview({
 
   const firstVariant = component.variants[0];
   if (!firstVariant || firstVariant.values.length === 0) {
-    return renderInstance(
-      component.name,
-      {},
-      defaultTag,
-      defaultRootText(clickMe),
-      defaultChildren(clickMe),
-    );
+    return renderInstance(component.name, {}, defaultTag, defaultRootText(), defaultChildren());
   }
   return (
     <>
@@ -175,8 +175,8 @@ export function SyntheticPreview({
           value,
           { [firstVariant.name]: value },
           defaultTag,
-          defaultRootText(clickMe),
-          defaultChildren(clickMe),
+          defaultRootText(),
+          defaultChildren(),
         ),
       )}
     </>

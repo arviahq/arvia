@@ -382,6 +382,7 @@ function applyBodyToSlots(
       case "nest": {
         const rootDecls = lowerDecls(b.body, env, local);
         const state = {
+          ...(b.prefix ? { prefix: b.prefix } : {}),
           selectors: [b.suffix],
           decls: rootDecls,
           slotDecls: {} as Record<string, { property: string; value: string }[]>,
@@ -451,6 +452,7 @@ function lowerStyleItems(
         break;
       case "nest":
         style.states.push({
+          ...(item.prefix ? { prefix: item.prefix } : {}),
           selectors: [item.suffix],
           decls: lowerDecls(item.body, env, local),
         });

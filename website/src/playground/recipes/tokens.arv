@@ -1,16 +1,32 @@
-token color {
-  primary = #635bff
-}
-token space = 4px * [0..8]
-token radius = [4px, 8px, 999px] as [sm, md, full]
-token font = [12px, 14px, 16px] as [sm, md, lg]
+component RecipeTokenCard {
+  base composes Surface {
+    display: flex
+    flex-direction: column
+    gap: space.3
+    width: 100%
+    max-width: 280px
+    padding: space.5
+    animation: fadeIn duration.normal easing.out
 
-component RecipeTokenBox {
-  base {
-    padding: space.4
-    border-radius: radius.md
-    background: color.primary
-    color: white
-    font-size: font.sm
+    swatch {
+      height: 72px
+      border-radius: radius.md
+      background: color.primary
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, color.text 8%, transparent)
+    }
+
+    title {
+      margin: 0
+      font-size: font.md
+      font-weight: 700
+      color: color.text
+    }
+
+    meta {
+      margin: 0
+      font-size: font.sm
+      color: color.muted
+      font-family: "IBM Plex Mono", ui-monospace, monospace
+    }
   }
 }

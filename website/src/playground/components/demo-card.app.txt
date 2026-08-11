@@ -1,0 +1,13 @@
+import { DemoCard } from "./App.arv";
+
+const styles = DemoCard({ layout: "stacked" });
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <div className={styles.header}>Account</div>
+      <div className={styles.body}>Manage billing, seats, and notification preferences for your workspace.</div>
+      <div className={styles.footer}>Updated just now</div>
+    </article>
+  );
+}

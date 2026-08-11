@@ -1,0 +1,58 @@
+import { PricingCard, PricingButton, PricingFeature } from "./App.arv";
+
+const plans = [
+  {
+    plan: "Starter",
+    price: "$0",
+    featured: false as const,
+    features: ["1 project", "Community support", "Basic tokens"],
+    cta: "Start free",
+    tone: "ghost" as const,
+  },
+  {
+    plan: "Pro",
+    price: "$29",
+    featured: true as const,
+    features: ["Unlimited projects", "Priority support", "Team themes"],
+    cta: "Upgrade",
+    tone: "primary" as const,
+  },
+];
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "stretch" }}>
+      {plans.map((p) => {
+        const card = PricingCard({ featured: p.featured ? "yes" : "no" });
+        const btn = PricingButton({ tone: p.tone });
+        return (
+          <div key={p.plan} className={card.root}>
+            <div className={card.plan}>{p.plan}</div>
+            <div className={card.price}>
+              {p.price}
+              <span style={{ fontSize: 14, fontWeight: 500, color: "var(--arvia-color-muted)" }}>
+                /mo
+              </span>
+            </div>
+            <div className={card.features}>
+              {p.features.map((feature) => {
+                const row = PricingFeature();
+                return (
+                  <div key={feature} className={row.root}>
+                    <span className={row.icon}>✓</span>
+                    <span>{feature}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className={card.cta}>
+              <button type="button" className={btn.root}>
+                {p.cta}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

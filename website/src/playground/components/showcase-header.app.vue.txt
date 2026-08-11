@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { SiteHeader, NavLink, HeaderButton } from "./App.arv";
+
+const header = SiteHeader();
+const link = NavLink({ tone: "muted" });
+const linkPrimary = NavLink({ tone: "primary" });
+const ghost = HeaderButton({ tone: "ghost" });
+const primary = HeaderButton({ tone: "primary" });
+</script>
+
+<template>
+  <header :class="header.root">
+    <div :class="header.brand">Arvia</div>
+    <nav :class="header.nav">
+      <a :class="link.root" href="#">Docs</a>
+      <a :class="linkPrimary.root" href="#">Playground</a>
+      <a :class="link.root" href="#">Blog</a>
+    </nav>
+    <div :class="header.actions">
+      <button type="button" :class="ghost.root">Sign in</button>
+      <button type="button" :class="primary.root">Get started</button>
+    </div>
+  </header>
+</template>

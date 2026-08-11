@@ -552,6 +552,7 @@ class Parser {
   private parseStyleBodyItem(): StyleBodyItem {
     const t = this.peek();
     if (t.kind === "amp") return this.parseNest(false);
+    if (isSelectorPrefixStart(t)) return this.parsePrefixedNest(false);
     if (t.kind === "dollar") return this.parseContext();
     if (t.kind === "at") return this.parseAtRule();
     if (t.kind === "ident") {
@@ -575,8 +576,22 @@ class Parser {
     };
   }
 
-  private parseNest(allowSlots: boolean): NestBlock {
+  /** `[data-open=true] & { … }` / `.parent &:hover { … }` */
+  private parsePrefixedNest(allowSlots: boolean): NestBlock {
+    const prefixTok = this.lx.rawNestPrefix();
+    return this.parseNest(allowSlots, {
+      prefix: normalizeNestPrefix(prefixTok.text),
+      prefixSpan: prefixTok.span,
+    });
+  }
+
+  private parseNest(
+    allowSlots: boolean,
+    prefixed?: { prefix: string; prefixSpan: Span },
+  ): NestBlock {
     const amp = this.expect("amp");
+    const prefix = prefixed?.prefix ?? "";
+    const prefixSpan = prefixed?.prefixSpan ?? amp.span;
     let suffix = "";
     let suffixSpan = amp.span;
     if (this.peek().kind !== "lbrace") {
@@ -613,11 +628,13 @@ class Parser {
     const end = this.expect("rbrace");
     return {
       kind: "nest",
+      prefix,
+      prefixSpan,
       suffix,
       suffixSpan,
       body,
       slots,
-      span: this.spanMerge(amp.span, end.span),
+      span: this.spanMerge(prefixed?.prefixSpan ?? amp.span, end.span),
     };
   }
 
@@ -699,6 +716,7 @@ class Parser {
   private parseComponentItem(): ComponentItem {
     const t = this.peek();
     if (t.kind === "amp") return this.parseNest(true);
+    if (isSelectorPrefixStart(t)) return this.parsePrefixedNest(true);
     if (t.kind === "dollar") return this.parseContext();
     if (t.kind === "at") return this.parseAtRule();
     if (t.kind !== "ident") this.fail(`unexpected in component`, t.span);
@@ -763,6 +781,7 @@ class Parser {
   private parseComponentBodyItem(): ComponentBodyItem {
     const t = this.peek();
     if (t.kind === "amp") return this.parseNest(true);
+    if (isSelectorPrefixStart(t)) return this.parsePrefixedNest(true);
     if (t.kind === "dollar") return this.parseContext();
     if (t.kind === "at") return this.parseAtRule();
     if (t.kind === "ident") {
@@ -1104,4 +1123,25 @@ class Parser {
 function normalizeContextMiddle(text: string): string {
   if (/^\s*$/.test(text)) return text.length > 0 ? " " : "";
   return text.replace(/^\s+/, "");
+}
+
+/**
+ * Nest prefix before `&`: strip leading trivia, keep trailing space so
+ * `[data-open=true] &` stays a descendant combinator.
+ */
+function normalizeNestPrefix(text: string): string {
+  return text.replace(/^\s+/, "");
+}
+
+/** Tokens that can start a Sass-style `[sel] &` / `.parent &` nest. */
+function isSelectorPrefixStart(t: Token): boolean {
+  return (
+    t.kind === "lbracket" ||
+    t.kind === "dot" ||
+    t.kind === "colon" ||
+    t.kind === "star" ||
+    t.kind === "plus" ||
+    t.kind === "gt" ||
+    t.kind === "lparen"
+  );
 }

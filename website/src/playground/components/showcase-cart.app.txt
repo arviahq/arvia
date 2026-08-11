@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { Cart, CartLine, QtyButton, CheckoutButton } from "./App.arv";
+
+type Line = { id: string; title: string; unit: number; qty: number };
+
+const INITIAL: Line[] = [
+  { id: "1", title: "Design System Kit", unit: 49, qty: 1 },
+  { id: "2", title: "Icon Pack", unit: 19, qty: 2 },
+];
+
+export default function App() {
+  const [lines, setLines] = useState(INITIAL);
+  const cart = Cart();
+  const qtyBtn = QtyButton();
+  const checkout = CheckoutButton();
+  const total = lines.reduce((sum, line) => sum + line.unit * line.qty, 0);
+
+  function setQty(id: string, qty: number) {
+    setLines((prev) =>
+      prev.map((line) => (line.id === id ? { ...line, qty } : line)).filter((line) => line.qty > 0),
+    );
+  }
+
+  return (
+    <div className={cart.root}>
+      <div className={cart.header}>
+        <span>Cart</span>
+        <span style={{ fontWeight: 500, fontSize: 14, color: "var(--arvia-color-muted)" }}>
+          {lines.length} items
+        </span>
+      </div>
+      <div className={cart.body}>
+        {lines.length === 0 ? (
+          <div className={cart.empty}>Your cart is empty</div>
+        ) : (
+          lines.map((line) => {
+            const row = CartLine();
+            return (
+              <div key={line.id} className={row.root}>
+                <div className={row.title}>{line.title}</div>
+                <div className={row.qty}>
+                  <button
+                    type="button"
+                    className={qtyBtn.root}
+                    onClick={() => setQty(line.id, line.qty - 1)}
+                    aria-label="Decrease"
+                  >
+                    −
+                  </button>
+                  <span style={{ minWidth: 16, textAlign: "center" }}>{line.qty}</span>
+                  <button
+                    type="button"
+                    className={qtyBtn.root}
+                    onClick={() => setQty(line.id, line.qty + 1)}
+                    aria-label="Increase"
+                  >
+                    +
+                  </button>
+                </div>
+                <div className={row.price}>${line.unit * line.qty}</div>
+                <button
+                  type="button"
+                  className={row.remove}
+                  onClick={() => setQty(line.id, 0)}
+                  aria-label="Remove"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+      <div className={cart.footer}>
+        <span>Total ${total}</span>
+        <button type="button" className={checkout.root} disabled={lines.length === 0}>
+          Checkout
+        </button>
+      </div>
+    </div>
+  );
+}

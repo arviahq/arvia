@@ -1,0 +1,38 @@
+component Pill {
+  base composes FocusRing {
+    display: inline-flex
+    align-items: center
+    padding: space.1 space.3
+    border-radius: radius.full
+    font-size: font.sm
+    font-weight: 600
+    border: 1px solid transparent
+    cursor: pointer
+    transition: background duration.fast, border-color duration.fast, color duration.fast
+  }
+
+  variant tone: primary {
+    primary {
+      background: color.primary
+      color: white
+      &:hover { background: color.primaryHover }
+    }
+    ghost {
+      background: transparent
+      color: color.text
+      border-color: color.border
+      &:hover { background: color.surfaceRaised }
+    }
+    soft {
+      background: color-mix(in srgb, color.primary 12%, color.surface)
+      color: color.primary
+      &:hover { background: color-mix(in srgb, color.primary 18%, color.surface) }
+    }
+  }
+
+  variant size: sm {
+    sm { font-size: font.xs; padding: 2px space.2 }
+    md { font-size: font.sm; padding: space.1 space.3 }
+    lg { font-size: font.md; padding: space.2 space.4 }
+  }
+}

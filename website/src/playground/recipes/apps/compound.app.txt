@@ -1,0 +1,17 @@
+import { RecipeCompoundButton } from "./App.arv";
+
+const quiet = RecipeCompoundButton({ tone: "primary", size: "lg" });
+const loud = RecipeCompoundButton({ tone: "danger", size: "sm" });
+
+export default function App() {
+  return (
+    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <button type="button" className={quiet.root}>
+        Continue
+      </button>
+      <button type="button" className={loud.root}>
+        Remove
+      </button>
+    </div>
+  );
+}

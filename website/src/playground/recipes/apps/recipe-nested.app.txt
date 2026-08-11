@@ -1,0 +1,11 @@
+import { RecipeFocusButton } from "./App.arv";
+
+const styles = RecipeFocusButton();
+
+export default function App() {
+  return (
+    <button type="button" className={styles.root}>
+      Tab to focus
+    </button>
+  );
+}

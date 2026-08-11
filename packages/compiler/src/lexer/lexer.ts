@@ -370,6 +370,36 @@ export class Lexer {
   }
 
   /**
+   * Selector text before a prefixed nest's `&` (`[data-open=true] &`). Preserves
+   * trailing whitespace so the descendant combinator is kept.
+   */
+  rawNestPrefix(): Token {
+    const span = this.here();
+    const start = this.pos;
+    while (this.pos < this.src.length) {
+      const c = this.src[this.pos]!;
+      if (c === "&") break;
+      if (c === "{" || c === "}" || c === ";") {
+        this.fail(
+          "ARV004",
+          `expected '&' in nested selector, found ${JSON.stringify(c)}`,
+          this.here(),
+        );
+      }
+      this.bump();
+    }
+    if (this.pos >= this.src.length) {
+      this.fail("ARV004", "unexpected end of file while reading nested selector", span);
+    }
+    const text = this.src.slice(start, this.pos);
+    if (/^\s*$/.test(text)) {
+      this.fail("ARV004", "expected a selector before '&'", span);
+    }
+    span.end = this.pos;
+    return { kind: "raw", text, span };
+  }
+
+  /**
    * Nesting suffix after `&`. Unlike rawSelector, does NOT skip leading trivia
    * so a space after `&` is preserved (`& .child` vs `&.child`).
    */

@@ -78,8 +78,11 @@ export function decodeShared(hash: string): SharedSnippet | null {
   return v1 === null ? null : { source: v1, framework: "react", app: null };
 }
 
-export function playgroundHref(source: string): string {
-  return `/playground#code=${encodeShareCode(source)}`;
+export function playgroundHref(source: string, app?: string | null): string {
+  if (app == null || app === "") {
+    return `/playground#code=${encodeShareCode(source)}`;
+  }
+  return `/playground${encodeShared({ source, framework: "react", app })}`;
 }
 
 /** Matches the doc-example heuristic: only complete .arv files open in the

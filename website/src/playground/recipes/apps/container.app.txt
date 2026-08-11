@@ -1,0 +1,14 @@
+import { RecipeContainerCard } from "./App.arv";
+
+const styles = RecipeContainerCard();
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <h3 className={styles.title}>Container query</h3>
+      <p className={styles.body}>
+        Layout follows the card’s own width — drag the editor split to watch it flip to a row.
+      </p>
+    </article>
+  );
+}

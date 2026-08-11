@@ -1,0 +1,122 @@
+component TodoList {
+  base composes Surface {
+    width: 100%
+    max-width: 400px
+    overflow: hidden
+    animation: fadeIn duration.normal easing.out
+
+    header {
+      padding: space.4 space.5
+      border-bottom: 1px solid color.border
+      font-weight: 600
+      font-size: font.lg
+    }
+
+    body {
+      display: flex
+      flex-direction: column
+    }
+
+    footer {
+      padding: space.3 space.5
+      border-top: 1px solid color.border
+      background: color.background
+      display: flex
+      gap: space.2
+    }
+  }
+}
+
+component TodoItem {
+  base {
+    display: grid
+    grid-template-columns: auto 1fr auto
+    gap: space.3
+    align-items: center
+    padding: space.3 space.5
+    border-bottom: 1px solid color.border
+    font-size: font.sm
+
+    checkbox {
+      width: 18px
+      height: 18px
+      border: 1.5px solid color.border
+      border-radius: radius.sm
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      cursor: pointer
+      background: color.surface
+      color: white
+      font-size: 12px
+      line-height: 1
+      padding: 0
+    }
+
+    text {
+      color: color.text
+      min-width: 0
+    }
+
+    remove {
+      border: none
+      background: transparent
+      color: color.subtle
+      cursor: pointer
+      font-size: font.md
+      line-height: 1
+      padding: space.1
+      border-radius: radius.sm
+
+      &:hover { color: color.danger }
+    }
+  }
+
+  variant done: no {
+    no {}
+    yes {
+      checkbox {
+        background: color.primary
+        border-color: color.primary
+      }
+      text {
+        color: color.muted
+        text-decoration: line-through
+      }
+    }
+  }
+}
+
+component TodoInput {
+  base {
+    flex: 1
+    border: 1px solid color.border
+    border-radius: radius.md
+    padding: space.2 space.3
+    font: inherit
+    font-size: font.sm
+    background: color.surface
+    color: color.text
+
+    &:focus {
+      outline: 2px solid color.accent
+      outline-offset: 1px
+    }
+  }
+}
+
+component TodoAdd {
+  base composes FocusRing {
+    border: none
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    font-weight: 600
+    font-size: font.sm
+    padding: space.2 space.3
+    cursor: pointer
+    font-family: inherit
+
+    &:hover { background: color.primaryHover }
+  }
+}

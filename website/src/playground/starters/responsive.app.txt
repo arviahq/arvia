@@ -1,0 +1,16 @@
+import { ResponsiveCard } from "./App.arv";
+
+const styles = ResponsiveCard();
+
+export default function App() {
+  return (
+    <article className={styles.root}>
+      <div>
+        <h3 className={styles.title}>Resize the pane</h3>
+        <p className={styles.body}>
+          This card stacks on narrow widths and turns into a row at the md breakpoint.
+        </p>
+      </div>
+    </article>
+  );
+}

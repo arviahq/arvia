@@ -1,0 +1,35 @@
+component ResponsiveCard {
+  base composes Surface {
+    display: flex
+    flex-direction: column
+    gap: space.3
+    width: 100%
+    max-width: 420px
+    padding: space.4
+    animation: fadeIn duration.normal easing.out
+
+    title {
+      margin: 0
+      font-size: font.md
+      font-weight: 700
+      color: color.text
+    }
+
+    body {
+      margin: 0
+      font-size: font.sm
+      color: color.muted
+      line-height: 1.5
+    }
+
+    @media (min-width: breakpoint.md) {
+      flex-direction: row
+      align-items: center
+      justify-content: space-between
+      padding: space.5
+
+      title { font-size: font.lg }
+      body { max-width: 28ch }
+    }
+  }
+}

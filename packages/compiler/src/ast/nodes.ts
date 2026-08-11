@@ -140,6 +140,13 @@ export interface Declaration {
 
 export interface NestBlock {
   kind: "nest";
+  /**
+   * Selector text before `&` (Sass-style parent nest). Includes a trailing
+   * space when written as `[data-open=true] &` (descendant), or none for
+   * compound `[data-open=true]&`. Empty when the nest starts with `&`.
+   */
+  prefix: string;
+  prefixSpan: Span;
   suffix: string;
   suffixSpan: Span;
   body: StyleBodyItem[];
