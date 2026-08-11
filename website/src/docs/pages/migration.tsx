@@ -41,12 +41,16 @@ export function MigrationPage() {
         </DocLi>
         <DocLi>
           <fbt desc="Docs li — migration hub css modules">
-            {"[Coming from CSS Modules](/docs/from-css-modules) — file-local classes to slots and variants."}
+            {
+              "[Coming from CSS Modules](/docs/from-css-modules) — file-local classes to slots and variants."
+            }
           </fbt>
         </DocLi>
         <DocLi>
           <fbt desc="Docs li — migration hub ve">
-            {"[Coming from vanilla-extract](/docs/from-vanilla-extract) — typed CSS-in-TS to `.arv`."}
+            {
+              "[Coming from vanilla-extract](/docs/from-vanilla-extract) — typed CSS-in-TS to `.arv`."
+            }
           </fbt>
         </DocLi>
       </DocUl>
@@ -86,7 +90,9 @@ export function MigrationPage() {
 
       <DocCallout tone="tip">
         <fbt desc="Docs tip — migration hub faq">
-          {"Stuck on a specific error? Check [FAQ & troubleshooting](/docs/faq) and the [diagnostics reference](/docs/diagnostics)."}
+          {
+            "Stuck on a specific error? Check [FAQ & troubleshooting](/docs/faq) and the [diagnostics reference](/docs/diagnostics)."
+          }
         </fbt>
       </DocCallout>
     </DocArticle>

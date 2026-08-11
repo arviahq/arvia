@@ -15,7 +15,7 @@ export const statesMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 13 },
   searchText:
-    'Style interaction states with & followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a style or component slot. & is always the element the style is on. A combinator or descendant selector after & is ARV250. Group hover uses a context ref from the child: ${card}:hover & { }. Related: Styles, Components, Variants and when.',
+    "Style interaction states with & followed directly by a pseudo-class, pseudo-element, or attribute selector, nested inside a style or component slot. & is always the element the style is on. A combinator or descendant selector after & is ARV250. Group hover uses a context ref from the child: ${card}:hover & { }. Related: Styles, Components, Variants and when.",
 };
 
 export function StatesPage() {

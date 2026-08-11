@@ -44,11 +44,7 @@ export function DocsSidebar() {
         const titleId = `docs-nav-${group.key}`;
 
         return (
-          <div
-            key={group.key}
-            className={s.root}
-            data-collapsed={expanded ? undefined : "true"}
-          >
+          <div key={group.key} className={s.root} data-collapsed={expanded ? undefined : "true"}>
             {pinned ? (
               <p className={s.titleStatic} id={titleId}>
                 {group.section}

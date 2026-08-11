@@ -35,7 +35,10 @@ export function HomePillars() {
               "A style only ever styles the element it’s on. Cross-element state uses context refs and composition — not descendant selectors."
             }
           </fbt>{" "}
-          <Link {...appLink("/docs/thinking-in-arvia")} className={StyledLink({ tone: "accent" }).root}>
+          <Link
+            {...appLink("/docs/thinking-in-arvia")}
+            className={StyledLink({ tone: "accent" }).root}
+          >
             <fbt desc="Home pillar link — thinking">{"Read the model"}</fbt>
           </Link>
         </>
