@@ -27,6 +27,18 @@ export type {
 export { emptyEnv } from "./ir/ir.js";
 export { buildIR } from "./ir/build.js";
 export {
+  diffArvia,
+  diffSnapshots,
+  buildFileSnapshot,
+  formatDiff,
+  formatDiffMarkdown,
+  type DiffArviaOptions,
+  type DiffArviaResult,
+  type DiffChange,
+  type DiffKind,
+  type FileSnapshot,
+} from "./diff/index.js";
+export {
   combineCssParts,
   emitCss,
   emitCssWithMap,

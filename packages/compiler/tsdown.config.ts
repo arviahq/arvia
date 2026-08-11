@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/index.ts"],
+  entry: ["src/index.ts", "src/cli/diff.ts"],
   // CJS build exists for tsserver plugins (@arviahq/typescript-plugin), which Node requires as CommonJS.
   format: ["esm", "cjs"],
   dts: true,
