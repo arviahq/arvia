@@ -60,5 +60,9 @@ component Button {
       background: #e5484d
       color: #fff
     }
+    ghost {
+      background: transparent
+      color: color.text
+    }
   }
 }
