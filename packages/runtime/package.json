@@ -1,6 +1,6 @@
 {
   "name": "@arviahq/runtime",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Tiny, zero-dependency runtime helpers for Arvia: recipe class resolution and manifest-driven CSS collection for SSR.",
   "homepage": "https://github.com/arviahq/arvia#readme",
   "bugs": {
