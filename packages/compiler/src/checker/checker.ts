@@ -567,7 +567,7 @@ function checkComponent(
           error(
             "ARV220",
             `unknown compose target '${c}'`,
-            item.composesSpans[i] ?? item.nameSpan,
+            item.composesSpans[i] ?? item.span,
             "Import the style from the file that declares it",
           );
         }
