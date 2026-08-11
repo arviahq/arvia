@@ -14,18 +14,18 @@ export default defineConfig({
 
 ## Options
 
-| Option  | Type                                             | Default                    | Description                                                       |
-| ------- | ------------------------------------------------ | -------------------------- | ----------------------------------------------------------------- |
-| `theme` | `string`                                         | `src/theme.arv` if present | Shared theme file whose tokens every `.arv` file can use.         |
-| `dts`   | `boolean \| 'sibling' \| 'central' \| DtsConfig` | `'central'`                | How to emit `.d.ts` declarations (see below).                     |
+| Option  | Type                                             | Default                    | Description                                               |
+| ------- | ------------------------------------------------ | -------------------------- | --------------------------------------------------------- |
+| `theme` | `string`                                         | `src/theme.arv` if present | Shared theme file whose tokens every `.arv` file can use. |
+| `dts`   | `boolean \| 'sibling' \| 'central' \| DtsConfig` | `'central'`                | How to emit `.d.ts` declarations (see below).             |
 
 ### Virtual modules
 
-| Id | Purpose |
-| -- | ------- |
-| `virtual:arvia/tokens` | Re-exports the theme file's `tokens` + named group exports. |
-| `virtual:arvia/tokens/<group>` | Default-exports one token group. |
-| `virtual:arvia/css-manifest` | Structured CSS manifest (see CSS output docs). |
+| Id                             | Purpose                                                     |
+| ------------------------------ | ----------------------------------------------------------- |
+| `virtual:arvia/tokens`         | Re-exports the theme file's `tokens` + named group exports. |
+| `virtual:arvia/tokens/<group>` | Default-exports one token group.                            |
+| `virtual:arvia/css-manifest`   | Structured CSS manifest (see CSS output docs).              |
 
 With `css.importStrategy: 'manual' | 'manifest'` (including `libraryMode`),
 generated `.arv` JS modules are marked `moduleSideEffects: false` so unused

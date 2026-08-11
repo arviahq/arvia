@@ -15,7 +15,7 @@ export const tokensMeta: DocPageMeta = {
   ),
   nav: { section: "language", order: 1 },
   searchText:
-    "A token block declares one named group of values. token color { primary = #635bff; text = #18181b; } Import it into another file by its group name — import { color } from \"./tokens.arv\" — and reference any value with group.name. Scales: token space = 4px * [0..8]; token radius = [4px, 8px, 999px] as [sm, md, full]; oklch-scale. doc strings feed hover and the token catalog. Light & dark: modes on a group plus @dark overrides; only that group becomes var(--arvia-…); other groups in the same file stay inlined literals. From application code: tokens aggregate plus named group exports (color, space); Vite virtual:arvia/tokens and virtual:arvia/tokens/<group>. Related: Contracts & theme implements, Token docs, Vars, Runtime API.",
+    'A token block declares one named group of values. token color { primary = #635bff; text = #18181b; } Import it into another file by its group name — import { color } from "./tokens.arv" — and reference any value with group.name. Scales: token space = 4px * [0..8]; token radius = [4px, 8px, 999px] as [sm, md, full]; oklch-scale. doc strings feed hover and the token catalog. Light & dark: modes on a group plus @dark overrides; only that group becomes var(--arvia-…); other groups in the same file stay inlined literals. From application code: tokens aggregate plus named group exports (color, space); Vite virtual:arvia/tokens and virtual:arvia/tokens/<group>. Related: Contracts & theme implements, Token docs, Vars, Runtime API.',
 };
 
 export function TokensPage() {
@@ -170,7 +170,7 @@ canvasCtx.fillStyle = tokens.color.brand
       <DocP>
         <fbt desc="Docs content — tokens: virtual module">
           {
-            "With the Vite plugin you can import the configured theme without depending on its path: `import { tokens, color } from \"virtual:arvia/tokens\"`, or one group with `import color from \"virtual:arvia/tokens/color\"`."
+            'With the Vite plugin you can import the configured theme without depending on its path: `import { tokens, color } from "virtual:arvia/tokens"`, or one group with `import color from "virtual:arvia/tokens/color"`.'
           }
         </fbt>
       </DocP>

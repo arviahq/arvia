@@ -40,7 +40,9 @@ describe("theme tokens export", () => {
     const { js } = compile(MODED, { filename: "theme.arv" });
     expect(js).toContain("export const color = ");
     expect(js).toContain("export const space = ");
-    expect(js).toMatch(/export const tokens = \/\*#__PURE__\*\/Object\.freeze\(\{ color, space \}\)/);
+    expect(js).toMatch(
+      /export const tokens = \/\*#__PURE__\*\/Object\.freeze\(\{ color, space \}\)/,
+    );
   });
 
   it("single-mode themes export resolved literal values", async () => {

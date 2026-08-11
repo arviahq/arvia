@@ -126,7 +126,7 @@ token color {
   inline per-entry `@mode = value` suffix shown above exists in the grammar.
 - Mode names from every group are also unioned into a file-wide `env.modes` /
   `themeModes` list used when choosing the light-dark vs attribute emission
-  strategy (see [Mode compilation](#mode-compilation)). Whether a *given*
+  strategy (see [Mode compilation](#mode-compilation)). Whether a _given_
   group's CSS references and `.d.ts` entries become `var()` vs literals is
   decided by **`env.groupModes[group]`** — only that group declaring `modes`
   — see [.d.ts shapes](../../website/src/docs/pages/ts-projection.tsx).

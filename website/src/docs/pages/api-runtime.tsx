@@ -86,7 +86,7 @@ color.primary;        // same binding, tree-shake-friendly`}
       <DocP>
         <fbt desc="Docs content — api-runtime: tokens virtual">
           {
-            "With the Vite plugin, you can also import without hard-coding the theme path: `import { tokens, color } from \"virtual:arvia/tokens\"`, or a single group as `import color from \"virtual:arvia/tokens/color\"`."
+            'With the Vite plugin, you can also import without hard-coding the theme path: `import { tokens, color } from "virtual:arvia/tokens"`, or a single group as `import color from "virtual:arvia/tokens/color"`.'
           }
         </fbt>
       </DocP>

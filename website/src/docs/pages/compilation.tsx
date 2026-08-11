@@ -138,9 +138,7 @@ export function CompilationPage() {
           [
             <fbt desc="Docs table cell — static when">{"No variants / `when`"}</fbt>,
             <fbt desc="Docs table cell — static emit">
-              {
-                "Return a frozen slot map inline — no tables, no `@arviahq/runtime` import."
-              }
+              {"Return a frozen slot map inline — no tables, no `@arviahq/runtime` import."}
             </fbt>,
           ],
           [

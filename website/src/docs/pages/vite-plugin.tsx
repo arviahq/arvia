@@ -94,7 +94,9 @@ export default defineConfig({
           [
             "virtual:arvia/tokens/<group>",
             <fbt desc="Vite plugin cell — tokens group">
-              {"Default-exports one token group (e.g. `import color from \"virtual:arvia/tokens/color\"`)."}
+              {
+                'Default-exports one token group (e.g. `import color from "virtual:arvia/tokens/color"`).'
+              }
             </fbt>,
           ],
           [
@@ -110,7 +112,7 @@ export default defineConfig({
       <DocCallout tone="tip">
         <fbt desc="Docs note — vite-plugin: side effects">
           {
-            "With `css.importStrategy: \"manual\"` or `\"manifest\"` (including `libraryMode`), generated component modules are marked `moduleSideEffects: false` so unused `.arv` imports can tree-shake. App default remains side-effect CSS import."
+            'With `css.importStrategy: "manual"` or `"manifest"` (including `libraryMode`), generated component modules are marked `moduleSideEffects: false` so unused `.arv` imports can tree-shake. App default remains side-effect CSS import.'
           }
         </fbt>
       </DocCallout>
