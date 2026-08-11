@@ -255,8 +255,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
     return out;
   };
 
-  const dtsPathFor = (id: string): string | null =>
-    dtsEnabled ? arbitraryDtsPathFor(id) : null;
+  const dtsPathFor = (id: string): string | null => (dtsEnabled ? arbitraryDtsPathFor(id) : null);
 
   const emitDts = (arvId: string, content: string, immediate: boolean) => {
     const target = dtsPathFor(arvId);

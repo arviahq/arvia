@@ -15,7 +15,7 @@ export const typecheckMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 1 },
   searchText:
-    'By default the Vite plugin writes sibling *.d.arv.ts next to each .arv file (button.arv → button.d.arv.ts). Add allowArbitraryExtensions true to your tsconfig so plain tsc resolves the imports — works with bundler and nodenext. The plugin writes the files whenever Vite runs; for CI or a fresh clone run arvia gen src first, or arvia gen src --check to assert they are in sync. Alternative: set dts: false and use @arviahq/typescript-plugin with arvia-tsc. Related: Vite plugin, CLI.',
+    "By default the Vite plugin writes sibling *.d.arv.ts next to each .arv file (button.arv → button.d.arv.ts). Add allowArbitraryExtensions true to your tsconfig so plain tsc resolves the imports — works with bundler and nodenext. The plugin writes the files whenever Vite runs; for CI or a fresh clone run arvia gen src first, or arvia gen src --check to assert they are in sync. Alternative: set dts: false and use @arviahq/typescript-plugin with arvia-tsc. Related: Vite plugin, CLI.",
 };
 
 export function TypecheckPage() {

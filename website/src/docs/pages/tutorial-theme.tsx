@@ -61,7 +61,7 @@ token font {
       <DocP>
         <fbt desc="Docs content — tut-theme: references">
           {
-            "Other `.arv` files import the groups they use — `import { color, space } from \"./theme.arv\"` — then write `color.primary` or `space.4`. There is no ambient theme scope."
+            'Other `.arv` files import the groups they use — `import { color, space } from "./theme.arv"` — then write `color.primary` or `space.4`. There is no ambient theme scope.'
           }
         </fbt>
       </DocP>

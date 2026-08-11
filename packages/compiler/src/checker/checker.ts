@@ -231,7 +231,6 @@ export function check(ast: ArviaFile, options: CheckOptions): CheckResult {
   return { diagnostics, env, visibleEnv: visible };
 }
 
-
 function warnCss(
   property: string,
   value: string,

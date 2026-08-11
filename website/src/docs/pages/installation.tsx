@@ -76,7 +76,7 @@ export default defineConfig({
       <DocP>
         <fbt desc="Docs content — install: theme">
           {
-            "Put tokens in `src/theme.arv` (the conventional path used by `virtual:arvia/tokens`). Other `.arv` files must import the groups they use: `import { color } from \"./theme.arv\"`."
+            'Put tokens in `src/theme.arv` (the conventional path used by `virtual:arvia/tokens`). Other `.arv` files must import the groups they use: `import { color } from "./theme.arv"`.'
           }
         </fbt>
       </DocP>
@@ -93,10 +93,7 @@ export default defineConfig({
           }
         </fbt>
       </DocP>
-      <DocCode
-        label={"src/main.tsx"}
-        code={`import {} from "./theme.arv";`}
-      />
+      <DocCode label={"src/main.tsx"} code={`import {} from "./theme.arv";`} />
       <DocCode
         label={"src/button.arv"}
         code={`import { color } from "./theme.arv"

@@ -132,14 +132,21 @@ function parseJsxTree(
   while (i < source.length) {
     const next = source.indexOf("<", i);
     if (next === -1) {
-      const text = source.slice(i).replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim();
+      const text = source
+        .slice(i)
+        .replace(/\{[^}]*\}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
       if (text) nodes.push({ tag: "#text", className: undefined, text, children: [] });
       break;
     }
     if (next > i) {
       const raw = source.slice(i, next);
       if (!/^\s*\{/.test(raw)) {
-        const text = raw.replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim();
+        const text = raw
+          .replace(/\{[^}]*\}/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
         if (text) nodes.push({ tag: "#text", className: undefined, text, children: [] });
       }
     }
@@ -171,7 +178,10 @@ function parseJsxTree(
     const children = parseJsxTree(inner, app, meta, css, primary, primaryOverrides, primaryBinding);
     const text =
       children.length === 0
-        ? inner.replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim()
+        ? inner
+            .replace(/\{[^}]*\}/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
         : "";
     nodes.push({ tag, className, text, children });
     i = closeEnd;
@@ -261,7 +271,8 @@ export function SyntheticPreview({
     if (node.tag === "#text") return node.text;
 
     const Tag = (/^[a-z][a-z0-9]*$/.test(node.tag) ? node.tag : "div") as ElementType;
-    const isRoot = node.className?.includes(`_${component.hash}`) &&
+    const isRoot =
+      node.className?.includes(`_${component.hash}`) &&
       node.className.split(/\s+/).some((c) => c.endsWith(`_root_${component.hash}`));
 
     return (

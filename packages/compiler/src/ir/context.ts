@@ -171,7 +171,8 @@ export function buildVisibleEnv(ast: ArviaFile, env: ThemeEnv, filename: string)
       const remote = n.name;
       if (exported?.tokens.includes(remote) && env.tokens[remote]) {
         visible.tokens[local] = structuredClone(env.tokens[remote]!);
-        if (env.tokenDocs[remote]) visible.tokenDocs[local] = structuredClone(env.tokenDocs[remote]!);
+        if (env.tokenDocs[remote])
+          visible.tokenDocs[local] = structuredClone(env.tokenDocs[remote]!);
         if (env.tokenTypes[remote])
           visible.tokenTypes[local] = structuredClone(env.tokenTypes[remote]!);
         if (env.groupModes[remote]) {

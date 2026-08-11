@@ -58,7 +58,7 @@ style button {
       <DocCallout tone="info">
         <fbt desc="Docs note — imports: no ambient">
           {
-            "Arvia has no ambient environment. Every name — a token group, a style, a `keyframes` — is visible only where you import it, exactly like TypeScript. Referencing a name you haven't imported is a compile error with a did-you-mean suggestion. Theme tokens are the same: write `import { color, space } from \"./theme.arv\"` in each file that uses them, and still side-effect import the theme once from your app entry so its CSS variables ship."
+            'Arvia has no ambient environment. Every name — a token group, a style, a `keyframes` — is visible only where you import it, exactly like TypeScript. Referencing a name you haven\'t imported is a compile error with a did-you-mean suggestion. Theme tokens are the same: write `import { color, space } from "./theme.arv"` in each file that uses them, and still side-effect import the theme once from your app entry so its CSS variables ship.'
           }
         </fbt>
       </DocCallout>

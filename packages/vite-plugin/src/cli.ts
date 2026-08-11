@@ -88,7 +88,7 @@ function migrateProject(cwd: string): number {
       console.log("tsconfig.json already looks migrated");
     }
   } else {
-    console.log("no tsconfig.json — add \"allowArbitraryExtensions\": true manually");
+    console.log('no tsconfig.json — add "allowArbitraryExtensions": true manually');
   }
 
   console.log(`

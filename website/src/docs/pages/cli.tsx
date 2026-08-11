@@ -57,10 +57,7 @@ arvia gen src --watch   # regenerate on .arv changes`}
               {"Compare to disk; exit non-zero if anything would change."}
             </fbt>,
           ],
-          [
-            "--watch",
-            <fbt desc="CLI cell — watch">{"Re-run when `.arv` files change."}</fbt>,
-          ],
+          ["--watch", <fbt desc="CLI cell — watch">{"Re-run when `.arv` files change."}</fbt>],
           [
             "--theme <path>",
             <fbt desc="CLI cell — theme">{"Shared theme file path for tooling."}</fbt>,

@@ -127,13 +127,13 @@ Full setup: [arvia.dev/docs/quick-start](https://arvia.dev/docs/quick-start).
 
 ## Language snapshot
 
-| Construct | What it does |
-| --- | --- |
-| `token` | Named value groups (`color.primary`, `space.4`); optional `modes` + `@dark` |
-| `style` | One exported class; `composes` inlines another style |
-| `component` | Slots + `variant axis: default { … }` + `when` compounds |
-| `contract` / `theme … implements` | Typed, coexisting skins |
-| `keyframes` / `global` / `raw` | Motion, document CSS, and escape hatches |
+| Construct                         | What it does                                                                |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `token`                           | Named value groups (`color.primary`, `space.4`); optional `modes` + `@dark` |
+| `style`                           | One exported class; `composes` inlines another style                        |
+| `component`                       | Slots + `variant axis: default { … }` + `when` compounds                    |
+| `contract` / `theme … implements` | Typed, coexisting skins                                                     |
+| `keyframes` / `global` / `raw`    | Motion, document CSS, and escape hatches                                    |
 
 Coming from 0.x? See [Coming from Arvia 0.x](https://arvia.dev/docs/from-arvia-0) — `recipe` / `use`, `defaults { }`, and ambient `theme { }` are gone.
 
@@ -154,19 +154,19 @@ Open [localhost:5173](http://localhost:5173) — or use the live site at [arvia.
 
 ## Packages
 
-| Package | Install? | Purpose |
-| --- | --- | --- |
-| `@arviahq/vite-plugin-react` | **yes** | React + Vite entrypoint |
-| `@arviahq/vite-plugin-preact` | **yes** | Preact + Vite entrypoint |
-| `@arviahq/vite-plugin-vue` | **yes** | Vue + Vite entrypoint (+ Vue-aware `arvia-tsc`) |
-| `@arviahq/vite-plugin` | agnostic | Core Vite plugin + `arvia` CLI |
-| `@arviahq/typescript-plugin` | | tsserver plugin + `arvia-tsc` |
-| `@arviahq/compiler` | | Core compiler |
-| `@arviahq/runtime` | | Shared recipe helpers for large components |
-| `@arviahq/language-server` | | LSP for `.arv` |
-| `@arviahq/storybook` | | Storybook story generator |
-| `@arviahq/docs` | | Token catalog generator |
-| [VS Code extension](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia) | marketplace | Highlighting, diagnostics, completion |
+| Package                                                                                | Install?    | Purpose                                         |
+| -------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------- |
+| `@arviahq/vite-plugin-react`                                                           | **yes**     | React + Vite entrypoint                         |
+| `@arviahq/vite-plugin-preact`                                                          | **yes**     | Preact + Vite entrypoint                        |
+| `@arviahq/vite-plugin-vue`                                                             | **yes**     | Vue + Vite entrypoint (+ Vue-aware `arvia-tsc`) |
+| `@arviahq/vite-plugin`                                                                 | agnostic    | Core Vite plugin + `arvia` CLI                  |
+| `@arviahq/typescript-plugin`                                                           |             | tsserver plugin + `arvia-tsc`                   |
+| `@arviahq/compiler`                                                                    |             | Core compiler                                   |
+| `@arviahq/runtime`                                                                     |             | Shared recipe helpers for large components      |
+| `@arviahq/language-server`                                                             |             | LSP for `.arv`                                  |
+| `@arviahq/storybook`                                                                   |             | Storybook story generator                       |
+| `@arviahq/docs`                                                                        |             | Token catalog generator                         |
+| [VS Code extension](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia) | marketplace | Highlighting, diagnostics, completion           |
 
 ## Development
 

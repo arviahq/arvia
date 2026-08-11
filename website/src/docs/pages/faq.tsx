@@ -51,7 +51,7 @@ export function FaqPage() {
       <DocP>
         <fbt desc="Docs content — faq: theme not found">
           {
-            "Token refs fail with ARV240 when the group isn't imported. Add `import { color } from \"./theme.arv\"` (or whichever groups you use) in that file. Side-effect `import {} from \"./theme.arv\"` in the app entry only ships CSS — it does not make names visible in other `.arv` files."
+            'Token refs fail with ARV240 when the group isn\'t imported. Add `import { color } from "./theme.arv"` (or whichever groups you use) in that file. Side-effect `import {} from "./theme.arv"` in the app entry only ships CSS — it does not make names visible in other `.arv` files.'
           }
         </fbt>
       </DocP>

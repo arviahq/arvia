@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import {
-  arbitraryDtsPathFor,
-  compileWithImports,
-  finalizeDtsContent,
-} from "@arviahq/compiler";
+import { arbitraryDtsPathFor, compileWithImports, finalizeDtsContent } from "@arviahq/compiler";
 import { scheduleDtsWrite } from "@arviahq/compiler/dts-writer";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import { fileForUri } from "./documents.js";

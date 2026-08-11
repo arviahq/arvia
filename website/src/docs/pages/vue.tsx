@@ -15,7 +15,7 @@ export const vueMeta: DocPageMeta = {
   ),
   nav: { section: "frameworks", order: 2 },
   searchText:
-    'Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. Use a component in an SFC. Type checking: add allowArbitraryExtensions true and use plain vue-tsc — sibling *.d.arv.ts resolve .arv imports. Optional dts false + arvia-tsc for virtual types only.',
+    "Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. Use a component in an SFC. Type checking: add allowArbitraryExtensions true and use plain vue-tsc — sibling *.d.arv.ts resolve .arv imports. Optional dts false + arvia-tsc for virtual types only.",
 };
 
 export function VuePage() {

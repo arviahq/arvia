@@ -30,6 +30,6 @@ Open any `.arv` file to see the grammar in action.
 
 ## Settings
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `arvia.emitDeclarations` | `true` | Write sibling `*.d.arv.ts` when a `.arv` file compiles cleanly |
+| Setting                  | Default | Meaning                                                        |
+| ------------------------ | ------- | -------------------------------------------------------------- |
+| `arvia.emitDeclarations` | `true`  | Write sibling `*.d.arv.ts` when a `.arv` file compiles cleanly |

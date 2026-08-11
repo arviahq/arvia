@@ -14,10 +14,10 @@ export default defineConfig({
 
 ## Options
 
-| Option  | Type     | Default                    | Description                                                                |
-| ------- | -------- | -------------------------- | -------------------------------------------------------------------------- |
-| `theme` | `string` | `src/theme.arv` if present | Theme file for `virtual:arvia/tokens` and HMR (not an ambient token scope). |
-| `dts`   | `boolean`| `true`                     | Emit sibling `*.d.arv.ts` next to each `.arv` (see below).                 |
+| Option  | Type      | Default                    | Description                                                                 |
+| ------- | --------- | -------------------------- | --------------------------------------------------------------------------- |
+| `theme` | `string`  | `src/theme.arv` if present | Theme file for `virtual:arvia/tokens` and HMR (not an ambient token scope). |
+| `dts`   | `boolean` | `true`                     | Emit sibling `*.d.arv.ts` next to each `.arv` (see below).                  |
 
 ### Virtual modules
 
