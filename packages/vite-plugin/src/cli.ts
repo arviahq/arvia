@@ -198,7 +198,6 @@ Full automated rewriter lands in a follow-up release.
   }
 
   let failed = false;
-  let failed = false;
   const written = new Set<string>();
   const cssParts: FileCss[] = [];
 
