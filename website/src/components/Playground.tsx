@@ -9,8 +9,8 @@ import type { ArviaMarker } from "./MonacoArvia";
 import { SyntheticPreview } from "../playground/runtime/SyntheticPreview";
 import { BuildClient, type BuildResponse } from "../playground/runtime/worker-client";
 import { getThemeEnv } from "../playground/theme-env";
-import defaultSource from "../playground/components/showcase-product-card.arv?raw";
-import defaultApp from "../playground/components/showcase-product-card.app.txt?raw";
+import defaultSource from "../playground/components/showcase-confirm.arv?raw";
+import defaultApp from "../playground/components/showcase-confirm.app.txt?raw";
 import { TemplateMenu } from "./TemplateMenu";
 
 // Monaco is heavy — load it only when the playground renders.

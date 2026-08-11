@@ -1,44 +1,226 @@
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 import type { CompileResult } from "@arviahq/compiler";
 import { childTagFor, previewTagFor, slotSampleText } from "./app-snippets";
 
-interface AppUsage {
-  props: Record<string, string>;
+type MetaComponent = CompileResult["meta"]["components"][number];
+
+interface AppNode {
   tag: string;
-  rootText: string;
-  children: { slot: string; tag: string; text: string }[];
+  /** Resolved className string, if any. */
+  className: string | undefined;
+  text: string;
+  children: AppNode[];
 }
 
-/** Best-effort read of the app source usage: variant props, element tag, slot children. */
-function parseUsage(app: string, componentName: string): AppUsage | null {
-  const call = app.match(new RegExp(`\\b${componentName}\\s*\\(([^)]*)\\)`));
-  if (!call) return null;
+interface AppUsage {
+  root: AppNode;
+}
 
+function classForComponent(
+  component: MetaComponent,
+  slot: string,
+  overrides: Record<string, string>,
+  css: string,
+): string {
+  const classes = [`${component.name}_${slot}_${component.hash}`];
+  const activePairs: string[] = [];
+  for (const variant of component.variants) {
+    const override = overrides[variant.name];
+    const value =
+      override && variant.values.includes(override) ? override : component.defaults[variant.name];
+    if (value) {
+      activePairs.push(`${variant.name}_${value}`);
+      classes.push(`${component.name}_${variant.name}_${value}_${slot}_${component.hash}`);
+    }
+  }
+
+  const comboRe = new RegExp(`\\.${component.name}_(.+?)_${slot}_${component.hash}\\b`, "g");
+  for (const m of css.matchAll(comboRe)) {
+    const middle = m[1] ?? "";
+    let rest = middle;
+    let pairs = 0;
+    while (rest) {
+      const pair = activePairs.find((p) => rest === p || rest.startsWith(`${p}_`));
+      if (!pair) {
+        pairs = 0;
+        break;
+      }
+      rest = rest === pair ? "" : rest.slice(pair.length + 1);
+      pairs += 1;
+    }
+    if (pairs >= 2) classes.push(`${component.name}_${middle}_${slot}_${component.hash}`);
+  }
+
+  return [...new Set(classes)].join(" ");
+}
+
+function parsePropsObject(args: string): Record<string, string> {
   const props: Record<string, string> = {};
-  for (const m of (call[1] ?? "").matchAll(/([A-Za-z_$][\w$]*)\s*:\s*["']([^"']*)["']/g)) {
+  for (const m of args.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*["']([^"']*)["']/g)) {
     props[m[1] ?? ""] = m[2] ?? "";
   }
+  return props;
+}
 
-  // Greedy body match: the root may contain children of the same tag (div in div),
-  // so capture through to the LAST matching close tag.
-  const root =
-    app.match(/<([a-zA-Z][\w]*)\s[^>]*className=\{styles\.root\}[^>]*>([\s\S]*)<\/\1>/) ??
-    app.match(/<([a-zA-Z][\w]*)\b[^>]*>([\s\S]*)<\/\1>/);
-  const tag = root?.[1] ?? "div";
-  const inner = root?.[2] ?? "";
+/** Resolve `styles.media` / `buy.root` to a concrete class string. */
+function resolveClassExpr(
+  expr: string,
+  app: string,
+  meta: CompileResult["meta"],
+  css: string,
+  primary: MetaComponent,
+  primaryOverrides: Record<string, string>,
+  primaryBinding: string,
+): string | undefined {
+  const [id, slot = "root"] = expr.split(".");
+  if (!id) return undefined;
 
-  const children: AppUsage["children"] = [];
-  for (const m of inner.matchAll(/<(\w+)\s[^>]*className=\{styles\.(\w+)\}[^>]*>([^<]*)<\/\1>/g)) {
-    children.push({ tag: m[1] ?? "span", slot: m[2] ?? "", text: (m[3] ?? "").trim() });
+  if (id === primaryBinding || id === "styles") {
+    return primary.slots.includes(slot)
+      ? classForComponent(primary, slot, primaryOverrides, css)
+      : undefined;
   }
 
-  const rootText = inner
-    .replace(/<(\w+)[^>]*>[\s\S]*?<\/\1>/g, " ")
-    .replace(/<[^>]*\/>/g, " ")
-    .replace(/\{[^}]*\}/g, " ")
-    .trim();
+  const assign = app.match(
+    new RegExp(`(?:const|let)\\s+${id}\\s*=\\s*([A-Za-z_][\\w]*)\\s*\\(([^)]*)\\)`),
+  );
+  if (!assign) return undefined;
+  const comp = meta.components.find((c) => c.name === assign[1]);
+  if (!comp || !comp.slots.includes(slot)) return undefined;
+  return classForComponent(comp, slot, parsePropsObject(assign[2] ?? ""), css);
+}
 
-  return { props, tag, rootText, children };
+function findClose(source: string, tag: string, from: number): number {
+  let depth = 1;
+  let i = from;
+  const open = new RegExp(`<${tag}\\b[^>]*>`, "g");
+  const close = new RegExp(`</${tag}\\s*>`, "g");
+  while (depth > 0 && i < source.length) {
+    open.lastIndex = i;
+    close.lastIndex = i;
+    const o = open.exec(source);
+    const c = close.exec(source);
+    if (!c) return source.length;
+    if (o && o.index < c.index) {
+      // Self-closing opens don't nest further; treat as leaf.
+      if (/\/\s*>$/.test(o[0])) {
+        i = o.index + o[0].length;
+        continue;
+      }
+      depth += 1;
+      i = o.index + o[0].length;
+    } else {
+      depth -= 1;
+      i = c.index + c[0].length;
+      if (depth === 0) return i;
+    }
+  }
+  return source.length;
+}
+
+function parseJsxTree(
+  source: string,
+  app: string,
+  meta: CompileResult["meta"],
+  css: string,
+  primary: MetaComponent,
+  primaryOverrides: Record<string, string>,
+  primaryBinding: string,
+): AppNode[] {
+  const nodes: AppNode[] = [];
+  let i = 0;
+  while (i < source.length) {
+    const next = source.indexOf("<", i);
+    if (next === -1) {
+      const text = source.slice(i).replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim();
+      if (text) nodes.push({ tag: "#text", className: undefined, text, children: [] });
+      break;
+    }
+    if (next > i) {
+      const raw = source.slice(i, next);
+      if (!/^\s*\{/.test(raw)) {
+        const text = raw.replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim();
+        if (text) nodes.push({ tag: "#text", className: undefined, text, children: [] });
+      }
+    }
+    if (source.startsWith("</", next)) break;
+
+    const open = source.slice(next).match(/^<([A-Za-z][\w]*)([^>]*?)(\/)?>/);
+    if (!open) {
+      i = next + 1;
+      continue;
+    }
+    const tag = open[1] ?? "div";
+    const attrs = open[2] ?? "";
+    const selfClosing = Boolean(open[3]) || /\/\s*$/.test(attrs);
+    const classExpr = attrs.match(/className=\{([A-Za-z_][\w.]*)\}/)?.[1];
+    const className = classExpr
+      ? resolveClassExpr(classExpr, app, meta, css, primary, primaryOverrides, primaryBinding)
+      : undefined;
+    const afterOpen = next + open[0].length;
+
+    if (selfClosing) {
+      nodes.push({ tag, className, text: "", children: [] });
+      i = afterOpen;
+      continue;
+    }
+
+    const closeEnd = findClose(source, tag, afterOpen);
+    const closeOpen = source.lastIndexOf(`</${tag}`, closeEnd);
+    const inner = source.slice(afterOpen, closeOpen === -1 ? closeEnd : closeOpen);
+    const children = parseJsxTree(inner, app, meta, css, primary, primaryOverrides, primaryBinding);
+    const text =
+      children.length === 0
+        ? inner.replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim()
+        : "";
+    nodes.push({ tag, className, text, children });
+    i = closeEnd;
+  }
+  return nodes;
+}
+
+function parseUsage(
+  app: string,
+  meta: CompileResult["meta"],
+  css: string,
+  primary: MetaComponent,
+): AppUsage | null {
+  const assign = app.match(
+    new RegExp(`(?:const|let)\\s+([A-Za-z_][\\w]*)\\s*=\\s*${primary.name}\\s*\\(([^)]*)\\)`),
+  );
+  if (!assign) return null;
+  const binding = assign[1] ?? "styles";
+  const primaryOverrides = parsePropsObject(assign[2] ?? "");
+
+  const rootMatch = app.match(
+    new RegExp(`<([a-zA-Z][\\w]*)\\s[^>]*className=\\{${binding}\\.root\\}[^>]*(?:\\/>|>)`),
+  );
+  if (!rootMatch || rootMatch.index == null) return null;
+
+  const tag = rootMatch[1] ?? "div";
+  const start = rootMatch.index;
+  if (/\/>$/.test(rootMatch[0])) {
+    return {
+      root: {
+        tag,
+        className: classForComponent(primary, "root", primaryOverrides, css),
+        text: "",
+        children: [],
+      },
+    };
+  }
+  const afterOpen = start + rootMatch[0].length;
+  const closeEnd = findClose(app, tag, afterOpen);
+  const closeOpen = app.lastIndexOf(`</${tag}`, closeEnd);
+  const inner = app.slice(afterOpen, closeOpen === -1 ? closeEnd : closeOpen);
+  return {
+    root: {
+      tag,
+      className: classForComponent(primary, "root", primaryOverrides, css),
+      text: "",
+      children: parseJsxTree(inner, app, meta, css, primary, primaryOverrides, binding),
+    },
+  };
 }
 
 /** Renders what the app source describes — an approximation in the host React
@@ -73,112 +255,79 @@ export function SyntheticPreview({
     return <span style={{ opacity: 0.6, fontSize: 13 }}>{emptyHint}</span>;
   }
 
-  const classFor = (slot: string, overrides: Record<string, string>): string => {
-    const classes = [`${component.name}_${slot}_${component.hash}`];
-    const activePairs: string[] = [];
-    for (const variant of component.variants) {
-      const override = overrides[variant.name];
-      const value =
-        override && variant.values.includes(override) ? override : component.defaults[variant.name];
-      if (value) {
-        activePairs.push(`${variant.name}_${value}`);
-        classes.push(`${component.name}_${variant.name}_${value}_${slot}_${component.hash}`);
-      }
-    }
-
-    // Compound variants emit one class per combination (Name_size_sm_tone_danger_root_hash).
-    // Scan the CSS for combo classes whose segments are all currently-active pairs.
-    const comboRe = new RegExp(`\\.${component.name}_(.+?)_${slot}_${component.hash}\\b`, "g");
-    for (const m of css.matchAll(comboRe)) {
-      const middle = m[1] ?? "";
-      let rest = middle;
-      let pairs = 0;
-      while (rest) {
-        const pair = activePairs.find((p) => rest === p || rest.startsWith(`${p}_`));
-        if (!pair) {
-          pairs = 0;
-          break;
-        }
-        rest = rest === pair ? "" : rest.slice(pair.length + 1);
-        pairs += 1;
-      }
-      if (pairs >= 2) classes.push(`${component.name}_${middle}_${slot}_${component.hash}`);
-    }
-
-    return [...new Set(classes)].join(" ");
-  };
-
-  // contain: inline-size (container queries) zeroes the root's intrinsic width,
-  // so those components need an explicit stage to render at a visible size.
   const needsWidthStage = /container-type/.test(css);
 
-  const renderInstance = (
-    key: string,
-    overrides: Record<string, string>,
-    tag: string,
-    rootText: string,
-    children: AppUsage["children"],
-  ) => {
-    const Root = (/^[a-z][a-z0-9]*$/.test(tag) ? tag : "div") as ElementType;
+  const renderNode = (node: AppNode, key: string): ReactNode => {
+    if (node.tag === "#text") return node.text;
+
+    const Tag = (/^[a-z][a-z0-9]*$/.test(node.tag) ? node.tag : "div") as ElementType;
+    const isRoot = node.className?.includes(`_${component.hash}`) &&
+      node.className.split(/\s+/).some((c) => c.endsWith(`_root_${component.hash}`));
+
     return (
-      <Root
+      <Tag
         key={key}
-        type={tag === "button" ? "button" : undefined}
-        className={classFor("root", overrides)}
-        style={needsWidthStage ? { width: "min(420px, 100%)" } : undefined}
+        type={node.tag === "button" ? "button" : undefined}
+        className={node.className}
+        style={isRoot && needsWidthStage ? { width: "min(360px, 100%)" } : undefined}
       >
-        {rootText || null}
-        {children.map((child, i) => {
-          const Child = (/^[a-z][a-z0-9]*$/.test(child.tag) ? child.tag : "span") as ElementType;
-          return (
-            <Child
-              key={`${child.slot}-${i}`}
-              className={
-                component.slots.includes(child.slot) ? classFor(child.slot, overrides) : undefined
-              }
-            >
-              {child.text}
-            </Child>
-          );
-        })}
-      </Root>
+        {node.text || null}
+        {node.children.map((child, i) => renderNode(child, `${key}-${i}`))}
+      </Tag>
     );
   };
 
+  const usage = parseUsage(app, meta, css, component);
+  if (usage) return renderNode(usage.root, "usage");
+
   const defaultTag = previewTagFor(css);
   const labels = { clickMe, sampleText };
-  const defaultChildren = (): AppUsage["children"] =>
-    component.slots
-      .filter((s) => s !== "root")
-      .map((slot) => ({ slot, tag: childTagFor(slot), text: slotSampleText(slot, labels) }));
-  const defaultRootText = () => {
-    const childSlots = component.slots.filter((s) => s !== "root");
-    if (childSlots.length === 0) {
-      return defaultTag === "button" ? clickMe : sampleText;
-    }
-    return defaultTag === "button" && childSlots.every((s) => s === "icon") ? clickMe : "";
+  const children = component.slots
+    .filter((s) => s !== "root")
+    .map((slot) => ({
+      tag: childTagFor(slot),
+      className: classForComponent(component, slot, {}, css),
+      text: slotSampleText(slot, labels),
+      children: [] as AppNode[],
+    }));
+  const text =
+    children.length === 0
+      ? defaultTag === "button"
+        ? clickMe
+        : sampleText
+      : defaultTag === "button" && children.every((c) => c.tag === "span")
+        ? clickMe
+        : "";
+  const fallback: AppNode = {
+    tag: defaultTag,
+    className: classForComponent(component, "root", {}, css),
+    text,
+    children,
   };
-
-  const usage = parseUsage(app, component.name);
-  if (usage) {
-    return renderInstance("usage", usage.props, usage.tag, usage.rootText, usage.children);
-  }
 
   const firstVariant = component.variants[0];
   if (!firstVariant || firstVariant.values.length === 0) {
-    return renderInstance(component.name, {}, defaultTag, defaultRootText(), defaultChildren());
+    return renderNode(fallback, component.name);
   }
   return (
     <>
-      {firstVariant.values.map((value) =>
-        renderInstance(
-          value,
-          { [firstVariant.name]: value },
-          defaultTag,
-          defaultRootText(),
-          defaultChildren(),
-        ),
-      )}
+      {firstVariant.values.map((value) => {
+        const overrides = { [firstVariant.name]: value };
+        const node: AppNode = {
+          tag: defaultTag,
+          className: classForComponent(component, "root", overrides, css),
+          text,
+          children: component.slots
+            .filter((s) => s !== "root")
+            .map((slot) => ({
+              tag: childTagFor(slot),
+              className: classForComponent(component, slot, overrides, css),
+              text: slotSampleText(slot, labels),
+              children: [],
+            })),
+        };
+        return renderNode(node, value);
+      })}
     </>
   );
 }

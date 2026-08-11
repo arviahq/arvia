@@ -3,8 +3,8 @@ import { useEffect } from "react";
 export const SITE_URL = "https://arvia.dev";
 export const DEFAULT_TITLE = "Arvia — Design System Compiler";
 export const DEFAULT_DESCRIPTION =
-  "Arvia — a design-system language that compiles to plain CSS and typed APIs. Tokens, variants, slots, and components with zero runtime.";
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og.jpg`;
+  "The CSS you already love — supercharged with variants, slots, tokens, and theming. Compiles to plain CSS and typed APIs with zero runtime.";
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og.png`;
 
 function ensureMeta(attr: "name" | "property", key: string, content: string): void {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);

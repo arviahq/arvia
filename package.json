@@ -20,10 +20,12 @@
     "version": "changeset version",
     "release": "pnpm build && changeset publish",
     "pack:all": "pnpm -r --filter '@arviahq/*' exec npm pack",
-    "smoke:install": "node scripts/smoke-pack-install.mjs"
+    "smoke:install": "node scripts/smoke-pack-install.mjs",
+    "og": "node scripts/generate-og.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.8",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^25.9.3",
     "oxfmt": "^0.54.0",
     "oxlint": "^1.69.0",

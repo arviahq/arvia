@@ -16,12 +16,12 @@ export function SiteHero() {
       <section className={shell.content + " " + hero.root}>
         <p className={hero.brand}>Arvia</p>
         <h1 className={hero.title}>
-          <fbt desc="Hero headline">{"Design systems deserve their own language."}</fbt>
+          <fbt desc="Hero headline">{"The CSS you already love — supercharged."}</fbt>
         </h1>
         <p className={hero.subtitle}>
           <fbt desc="Hero subtitle">
             {
-              "Write tokens, variants, and slots in .arv — compile to plain CSS and typed APIs with zero runtime."
+              "Variants, slots, tokens, and theming — compiled to plain CSS and typed APIs with zero runtime."
             }
           </fbt>
         </p>

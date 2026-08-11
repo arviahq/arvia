@@ -1,4 +1,4 @@
-import { Activity, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { docBySlug, getDocSectionLabel } from "../../docs/registry";
 import { DocsMobileMenu } from "../docs-chrome.arv";
@@ -43,12 +43,12 @@ export function DocsMobileNav() {
           </svg>
         </span>
       </button>
-      <Activity mode={open ? "visible" : "hidden"}>
+      {open ? (
         <div className={nav.panel}>
           {!isAlgoliaDocSearchEnabled() ? <DocsSearchTrigger variant="sidebar" /> : null}
           <DocsSidebar />
         </div>
-      </Activity>
+      ) : null}
     </div>
   );
 }

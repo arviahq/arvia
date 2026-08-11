@@ -1,59 +1,70 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Arvia — the design system compiler" width="100%" />
+  <img src="assets/og.png" alt="Arvia — The CSS you already love, supercharged" width="100%" />
 </p>
+
+<p align="center">
+  <strong>The CSS you already love — supercharged.</strong><br />
+  Variants, slots, tokens, and theming. Compiles to plain CSS and typed APIs with zero runtime.
+</p>
+
+<p align="center">
+  <a href="https://arvia.dev">Docs</a> ·
+  <a href="https://arvia.dev/playground">Playground</a> ·
+  <a href="https://arvia.dev/docs/quick-start">Quick start</a>
+</p>
+
+---
 
 # Arvia
 
-**A framework-agnostic design system compiler.**
+Write styles in `.arv` files — ordinary modules you import like any other — and Arvia turns them into **hashed CSS** plus a **small typed export**. Nothing styling-related runs in the browser.
 
-Write `.arv` files — themes, tokens, styles, components — and compile them to optimized CSS and typed TypeScript APIs. Zero styling runtime cost (shared string-join helpers only when a component is highly combinatorial).
+```arv
+import { color, space } from "./theme.arv"
 
-```tsx
-import { Button } from "./button.arv";
-
-const styles = Button({ size: "lg", tone: "danger" });
-<button className={styles.root}>Delete</button>;
-```
-
-```scss
 component Button {
-  variants {
-    size {
-      sm {
-      }
-      lg {
-      }
-    }
-    tone {
-      primary {
-        background: color.primary;
-      }
-      danger {
-        background: color.danger;
-      }
-    }
+  base {
+    display: inline-flex
+    padding: space.2 space.4
+    border-radius: radius.md
+    background: color.primary
+    color: white
+    border: none
+    cursor: pointer
   }
-  defaults {
-    size: sm;
-    tone: primary;
+
+  variant tone: primary {
+    primary { background: color.primary }
+    danger { background: color.danger }
+  }
+
+  variant size: sm {
+    sm { font-size: font.sm; padding: space.1 space.3 }
+    lg { font-size: font.lg; padding: space.3 space.5 }
   }
 }
 ```
 
-## Documentation
+```tsx
+import { Button } from "./button.arv";
 
-The full language reference, tooling guides, and interactive playground live in the docs site:
+const styles = Button({ tone: "danger", size: "lg" });
 
-```bash
-pnpm install
-pnpm website
+export function DeleteButton() {
+  return <button className={styles.root}>Delete</button>;
+}
 ```
 
-Then open [localhost:5173](http://localhost:5173) — start at **Docs → Introduction** or try the **Playground**.
+## Why Arvia
+
+- **Language, not a JS API** — tokens, variants, slots, `when` compounds, and CSS nesting read like CSS with structure.
+- **Compile-time only** — every class name and rule exists before your app starts.
+- **Framework-agnostic** — plain `class` / `className` / `:class` consumers; React, Preact, Vue, or anything else.
+- **Typed by default** — variant props and slot maps typecheck in the editor.
 
 ## Install
 
-Arvia is framework-agnostic: the compiler emits plain CSS and dependency-free JavaScript, so anything that renders a `class` attribute can consume it. Framework-specific Vite entrypoints bundle the plugin, CLI, and TypeScript setup:
+Pick the Vite entrypoint for your framework (plugin + CLI + TypeScript wiring):
 
 ### React
 
@@ -106,41 +117,56 @@ export default defineConfig({
 });
 ```
 
-The `arvia-tsc` shipped by this package is Vue-aware — it loads the Vue language plugin alongside Arvia's, so `.arv` imports inside `.vue` single-file components typecheck. Use it in place of `vue-tsc`.
+Use `arvia-tsc` (shipped with the Vue plugin) instead of `vue-tsc` so `.arv` imports inside SFCs typecheck.
 
 ### Other frameworks
 
-`@arviahq/vite-plugin` is the framework-agnostic core the entrypoints above re-export — pair it with any Vite setup (Svelte, Solid, Lit, server-rendered templates).
+`@arviahq/vite-plugin` is the framework-agnostic core. Pair it with Svelte, Solid, Lit, or server-rendered templates.
 
-See **Docs → Quick start** in the site for the full setup.
+Full setup: [arvia.dev/docs/quick-start](https://arvia.dev/docs/quick-start).
+
+## Language snapshot
+
+| Construct | What it does |
+| --- | --- |
+| `token` | Named value groups (`color.primary`, `space.4`); optional `modes` + `@dark` |
+| `style` | One exported class; `composes` inlines another style |
+| `component` | Slots + `variant axis: default { … }` + `when` compounds |
+| `contract` / `theme … implements` | Typed, coexisting skins |
+| `keyframes` / `global` / `raw` | Motion, document CSS, and escape hatches |
+
+Coming from 0.x? See [Coming from Arvia 0.x](https://arvia.dev/docs/from-arvia-0) — `recipe` / `use`, `defaults { }`, and ambient `theme { }` are gone.
+
+## Documentation & playground
+
+```bash
+pnpm install
+pnpm website
+```
+
+Open [localhost:5173](http://localhost:5173) — or use the live site at [arvia.dev](https://arvia.dev) (docs + interactive playground).
 
 ## Editor support
 
-- **VS Code** — syntax highlighting, diagnostics, completion, hover, and formatting. Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia):
-
-  ```bash
-  code --install-extension arviahq.arvia
-  ```
-
-  Works in Cursor and other VS Code forks too.
-
-- **Zed** — install the Arvia extension from [`packages/zed-extension`](./packages/zed-extension).
-- **Neovim & others** — tree-sitter grammar in [`packages/tree-sitter-arvia`](./packages/tree-sitter-arvia), plus `@arviahq/language-server` for any LSP client.
+- **VS Code / Cursor** — [marketplace](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia) (`code --install-extension arviahq.arvia`)
+- **Zed** — [`packages/zed-extension`](./packages/zed-extension)
+- **Neovim & others** — [`packages/tree-sitter-arvia`](./packages/tree-sitter-arvia) + `@arviahq/language-server`
 
 ## Packages
 
-| Package                                                                                      | Install?    | Purpose                                                    |
-| -------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------- |
-| `@arviahq/vite-plugin-react`                                                                 | **yes**     | React + Vite entrypoint (plugin, CLI, TypeScript)          |
-| `@arviahq/vite-plugin-preact`                                                                | **yes**     | Preact + Vite entrypoint (plugin, CLI, TypeScript)         |
-| `@arviahq/vite-plugin-vue`                                                                   | **yes**     | Vue + Vite entrypoint (plugin, CLI, Vue-aware `arvia-tsc`) |
-| `@arviahq/vite-plugin`                                                                       | agnostic    | Framework-agnostic Vite plugin + `arvia` CLI               |
-| `@arviahq/typescript-plugin`                                                                 |             | tsserver plugin + `arvia-tsc` for typed `.arv` props       |
-| `@arviahq/compiler`                                                                          |             | Core compiler                                              |
-| `@arviahq/language-server`                                                                   |             | LSP for `.arv` files                                       |
-| `@arviahq/storybook`                                                                         |             | Storybook story generator                                  |
-| `@arviahq/docs`                                                                              |             | Token catalog generator                                    |
-| [Arvia VS Code extension](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia) | marketplace | Syntax highlighting, diagnostics, completion, hover        |
+| Package | Install? | Purpose |
+| --- | --- | --- |
+| `@arviahq/vite-plugin-react` | **yes** | React + Vite entrypoint |
+| `@arviahq/vite-plugin-preact` | **yes** | Preact + Vite entrypoint |
+| `@arviahq/vite-plugin-vue` | **yes** | Vue + Vite entrypoint (+ Vue-aware `arvia-tsc`) |
+| `@arviahq/vite-plugin` | agnostic | Core Vite plugin + `arvia` CLI |
+| `@arviahq/typescript-plugin` | | tsserver plugin + `arvia-tsc` |
+| `@arviahq/compiler` | | Core compiler |
+| `@arviahq/runtime` | | Shared recipe helpers for large components |
+| `@arviahq/language-server` | | LSP for `.arv` |
+| `@arviahq/storybook` | | Storybook story generator |
+| `@arviahq/docs` | | Token catalog generator |
+| [VS Code extension](https://marketplace.visualstudio.com/items?itemName=arviahq.arvia) | marketplace | Highlighting, diagnostics, completion |
 
 ## Development
 
@@ -150,11 +176,11 @@ pnpm build
 pnpm test
 ```
 
-Contributors: [`examples/demo`](./examples/demo) for a local playground, [`PUBLISHING.md`](./PUBLISHING.md) for releases.
+Local playground: [`examples/demo`](./examples/demo). Releases: [`PUBLISHING.md`](./PUBLISHING.md).
 
 ## Acknowledgements
 
-Arvia owes a great deal to [vanilla-extract](https://github.com/vanilla-extract-css/vanilla-extract) — build-time CSS, typed themes, and the recipes/variants mental model were a huge inspiration for the language.
+Arvia owes a great deal to [vanilla-extract](https://github.com/vanilla-extract-css/vanilla-extract) — build-time CSS, typed themes, and the recipes/variants mental model inspired the language.
 
 ## License
 

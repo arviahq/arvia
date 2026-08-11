@@ -57,7 +57,7 @@ export function SiteFooter() {
             <p className={footer.tagline}>
               <fbt desc="Footer tagline">
                 {
-                  "The design system compiler for the web. Write .arv files, ship plain CSS and typed\n                APIs."
+                  "The CSS you already love — supercharged with variants, slots, tokens, and theming."
                 }
               </fbt>
             </p>

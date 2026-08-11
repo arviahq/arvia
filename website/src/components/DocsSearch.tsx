@@ -1,5 +1,4 @@
 import {
-  Activity,
   createContext,
   useCallback,
   useContext,
@@ -32,12 +31,8 @@ type DocsSearchContextValue = {
 
 const DocsSearchContext = createContext<DocsSearchContextValue | null>(null);
 
-function useDocsSearchContext(): DocsSearchContextValue {
-  const value = useContext(DocsSearchContext);
-  if (!value) {
-    throw new Error("DocsSearch components must be used within DocsSearchProvider");
-  }
-  return value;
+function useDocsSearchContext(): DocsSearchContextValue | null {
+  return useContext(DocsSearchContext);
 }
 
 function SearchIcon() {
@@ -66,15 +61,18 @@ function shortcutLabel(): string {
 }
 
 export function DocsSearchTrigger(props: { variant: "nav" | "sidebar" }) {
-  const { openSearch } = useDocsSearchContext();
+  const ctx = useDocsSearchContext();
   const styles = DocsSearchStyles({ placement: props.variant });
   const btn = Button({ tone: "ghost", size: "sm" });
+
+  // Soft-fail if a parent tree remounts without the provider (HMR / offscreen).
+  if (!ctx) return null;
 
   return (
     <button
       type="button"
       className={`${btn.root} ${styles.trigger}`}
-      onClick={openSearch}
+      onClick={ctx.openSearch}
       aria-label={headingText(<fbt desc="Open docs search dialog">{"Search documentation"}</fbt>)}
     >
       <SearchIcon />
@@ -86,8 +84,8 @@ export function DocsSearchTrigger(props: { variant: "nav" | "sidebar" }) {
   );
 }
 
-function DocsSearchDialog() {
-  const { open, closeSearch } = useDocsSearchContext();
+function DocsSearchDialog(props: { closeSearch: () => void }) {
+  const { closeSearch } = props;
   const navigate = useNavigate();
   const styles = DocsSearchStyles();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -105,13 +103,8 @@ function DocsSearchDialog() {
   );
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setActiveIndex(0);
-      return;
-    }
     inputRef.current?.focus();
-  }, [open]);
+  }, []);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -235,11 +228,7 @@ export function DocsSearchProvider(props: { children: ReactNode }) {
   return (
     <DocsSearchContext.Provider value={value}>
       {props.children}
-      {!useAlgolia ? (
-        <Activity mode={open ? "visible" : "hidden"}>
-          <DocsSearchDialog />
-        </Activity>
-      ) : null}
+      {!useAlgolia && open ? <DocsSearchDialog closeSearch={closeSearch} /> : null}
     </DocsSearchContext.Provider>
   );
 }

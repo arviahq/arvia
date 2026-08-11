@@ -9,8 +9,12 @@ import { localeToHtmlLang, setStoredLocale, type SiteLocale } from "./preference
 import { setTheme } from "./arvia-theme";
 import { getStoredTheme } from "./preferences";
 import { routeTree } from "./routeTree.gen";
+import { RouteError } from "./components/RouteError";
 
-const router = createRouter({ routeTree });
+const router = createRouter({
+  routeTree,
+  defaultErrorComponent: RouteError,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

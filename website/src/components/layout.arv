@@ -288,7 +288,7 @@ component Hero {
     letter-spacing: -0.03em
     line-height: 1.2
     margin: 0 0 space.4
-    max-width: 18ch
+    max-width: 22ch
     color: color.text
   }
 
@@ -350,6 +350,77 @@ component HomeStage {
     animation: fadeIn duration.slow easing.out
     position: relative
     z-index: 1
+  }
+}
+
+component RouteErrorScreen {
+  base {
+    width: 100%
+    min-height: min(70vh, 640px)
+    display: flex
+    align-items: center
+    justify-content: center
+    padding: space.8 space.5
+    background: radial-gradient(ellipse at top left, color-mix(in srgb, color.accent 12%, transparent), color.background 55%)
+    animation: fadeIn duration.normal easing.out
+  }
+
+  slot panel {
+    width: 100%
+    max-width: 34rem
+  }
+
+  slot brand {
+    display: inline-flex
+    align-items: center
+    gap: space.2
+    font-family: "Syne", ui-sans-serif, system-ui, sans-serif
+    font-weight: 800
+    font-size: font.lg
+    letter-spacing: -0.04em
+    color: color.text
+    text-decoration: none
+    margin-bottom: space.6
+  }
+
+  slot title {
+    font-family: "Syne", ui-sans-serif, system-ui, sans-serif
+    font-size: clamp(1.75rem, 4vw, 2.5rem)
+    font-weight: 700
+    letter-spacing: -0.04em
+    line-height: 1.15
+    margin: 0 0 space.3
+    color: color.text
+  }
+
+  slot body {
+    margin: 0 0 space.6
+    color: color.muted
+    font-size: font.md
+    line-height: 1.65
+    max-width: 36ch
+  }
+
+  slot actions {
+    display: flex
+    flex-wrap: wrap
+    gap: space.3
+    margin-bottom: space.6
+  }
+
+  slot detail {
+    margin: 0
+    padding: space.3 space.4
+    border: 1px solid color.border
+    border-radius: radius.md
+    background: color.surface
+    color: color.muted
+    font-family: JetBrains Mono, ui-monospace, monospace
+    font-size: font.xs
+    line-height: 1.5
+    overflow-x: auto
+    white-space: pre-wrap
+    word-break: break-word
   }
 }
 

@@ -4,12 +4,14 @@ import { useLocaleContext } from "fbtee";
 import { SiteFooter } from "../components/site/SiteFooter";
 import { SiteNav } from "../components/site/SiteNav";
 import { DocsSearchProvider } from "../components/DocsSearch";
+import { RouteError } from "../components/RouteError";
 import { SiteThemeProvider } from "../site-theme";
 import { getStoredTheme, setStoredTheme, type SiteLocale, type SiteTheme } from "../preferences";
 import { setTheme } from "../arvia-theme";
 
 export const Route = createRootRoute({
   component: RootLayout,
+  errorComponent: RouteError,
 });
 
 function RootLayout() {
