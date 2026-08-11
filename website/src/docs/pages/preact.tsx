@@ -15,7 +15,7 @@ export const preactMeta: DocPageMeta = {
   ),
   nav: { section: "frameworks", order: 1 },
   searchText:
-    'Install npm install -D @arviahq/vite-plugin-preact @preact/preset-vite preact Configure Vite. Put arvia() before the Preact preset so .arv imports compile first. vite.config.ts import { defineConfig } from "vite"; import preact from "@preact/preset-vite"; import { arvia } from "@arviahq/vite-plugin-preact"; export default defineConfig({ plugins: [arvia(), preact()] }); Use a component. Importing a .arv file gives you a function; call it to get class names. import { Button } from "./button.arv"; const s = Button(); <button class={s.root}>Save</button>. Type checking. By default the plugin writes declarations to .arvia/types; add rootDirs so tsc resolves .arv imports. See Type checking for details and the dts: false alternative.',
+    'Install npm install -D @arviahq/vite-plugin-preact @preact/preset-vite preact Configure Vite. Put arvia() before the Preact preset so .arv imports compile first. vite.config.ts import { defineConfig } from "vite"; import preact from "@preact/preset-vite"; import { arvia } from "@arviahq/vite-plugin-preact"; export default defineConfig({ plugins: [arvia(), preact()] }); Use a component. Importing a .arv file gives you a function; call it to get class names. import { Button } from "./button.arv"; const s = Button(); <button class={s.root}>Save</button>. Type checking. Add allowArbitraryExtensions true so tsc resolves sibling *.d.arv.ts. See Type checking for details and the dts: false alternative.',
 };
 
 export function PreactPage() {
@@ -92,7 +92,7 @@ export function App() {
       <DocP>
         <fbt desc="Docs content — preact: typecheck">
           {
-            "By default the plugin writes type declarations into `.arvia/types`. Add a `rootDirs` overlay so plain `tsc` resolves `.arv` imports:"
+            "By default the plugin writes sibling `*.d.arv.ts` declarations. Add one compiler option so plain `tsc` resolves `.arv` imports:"
           }
         </fbt>
       </DocP>
@@ -100,8 +100,7 @@ export function App() {
         label={"tsconfig.json"}
         code={`{
   "compilerOptions": {
-    "moduleResolution": "bundler",
-    "rootDirs": ["src", ".arvia/types"]
+    "allowArbitraryExtensions": true
   }
 }`}
       />

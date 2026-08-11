@@ -3,6 +3,7 @@
     "**/dist/**",
     "**/__snapshots__/**",
     "**/*.arv.d.ts",
+    "**/*.d.arv.ts",
     "**/CHANGELOG.md",
     "**/routeTree.gen.ts",
     "packages/tree-sitter-arvia/bindings/**",

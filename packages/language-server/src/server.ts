@@ -2,16 +2,20 @@
 import { pathToFileURL } from "node:url";
 import {
   createConnection,
+  FileChangeType,
   TextDocumentSyncKind,
   TextDocuments,
 } from "vscode-languageserver/node.js";
 import type { InitializeParams, InitializeResult } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
+import { arbitraryDtsPathFor } from "@arviahq/compiler";
+import { removeDts } from "@arviahq/compiler/dts-writer";
 import { getCodeActions } from "./code-actions.js";
 import { getColorPresentations, getDocumentColors } from "./colors.js";
 import { getCompletions } from "./completion.js";
 import { getDefinition } from "./definition.js";
 import { toLspDiagnostics } from "./diagnostics.js";
+import { scheduleSiblingDtsEmit } from "./emit-dts.js";
 import { lintDiagnostics } from "./lints.js";
 import { DocumentStore, fileForUri } from "./documents.js";
 import { getFoldingRanges } from "./folding.js";
@@ -31,6 +35,8 @@ const DIAGNOSTICS_DEBOUNCE_MS = 200;
 const connection = createConnection();
 const documents = new TextDocuments(TextDocument);
 const workspaces = new Map<string, WorkspaceState>();
+/** When true (default), write sibling `*.d.arv.ts` after a clean compile. */
+let emitDeclarations = true;
 
 function pathToFileUri(file: string): string {
   return pathToFileURL(file).toString();
@@ -55,12 +61,24 @@ function contentFor(file: string): string | null {
   return open ? open.getText() : readFileOr(file);
 }
 
+async function refreshEmitSetting(): Promise<void> {
+  try {
+    const conf = await connection.workspace.getConfiguration("arvia");
+    if (typeof conf?.emitDeclarations === "boolean") {
+      emitDeclarations = conf.emitDeclarations;
+    }
+  } catch {
+    // Client may not support workspace/configuration — keep current value.
+  }
+}
+
 function publishDiagnostics(doc: TextDocument): void {
   const analysis = store.analysisFor(doc);
   connection.sendDiagnostics({
     uri: doc.uri,
     diagnostics: [...toLspDiagnostics(analysis), ...lintDiagnostics(analysis)],
   });
+  scheduleSiblingDtsEmit(doc, workspaceFor(doc.uri), emitDeclarations);
 }
 
 function scheduleDiagnostics(doc: TextDocument, immediate = false): void {
@@ -80,7 +98,11 @@ function scheduleDiagnostics(doc: TextDocument, immediate = false): void {
   );
 }
 
-connection.onInitialize((_params: InitializeParams): InitializeResult => {
+connection.onInitialize((params: InitializeParams): InitializeResult => {
+  const init = params.initializationOptions as { emitDeclarations?: boolean } | undefined;
+  if (typeof init?.emitDeclarations === "boolean") {
+    emitDeclarations = init.emitDeclarations;
+  }
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
@@ -102,8 +124,19 @@ connection.onInitialize((_params: InitializeParams): InitializeResult => {
         full: true,
         range: true,
       },
+      workspace: {
+        workspaceFolders: { supported: true },
+      },
     },
   };
+});
+
+connection.onInitialized(() => {
+  void refreshEmitSetting();
+});
+
+connection.onDidChangeConfiguration(() => {
+  void refreshEmitSetting();
 });
 
 documents.onDidOpen((event) => {
@@ -131,6 +164,9 @@ documents.onDidClose((event) => {
 connection.onDidChangeWatchedFiles((params) => {
   for (const change of params.changes) {
     const file = fileForUri(change.uri);
+    if (change.type === FileChangeType.Deleted && file.endsWith(".arv") && emitDeclarations) {
+      removeDts(arbitraryDtsPathFor(file));
+    }
     for (const ws of workspaces.values()) ws.invalidate(file);
   }
   store.invalidateAll();

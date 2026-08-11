@@ -15,9 +15,13 @@ export async function activate(context: ExtensionContext): Promise<void> {
     debug: { module: serverModule, transport: TransportKind.stdio },
   };
 
+  const emitDeclarations = workspace.getConfiguration("arvia").get<boolean>("emitDeclarations", true);
+
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "arvia" }],
+    initializationOptions: { emitDeclarations },
     synchronize: {
+      configurationSection: "arvia",
       fileEvents: workspace.createFileSystemWatcher("**/*.arv"),
     },
   };

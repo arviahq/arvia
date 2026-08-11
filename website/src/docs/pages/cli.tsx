@@ -16,7 +16,7 @@ export const cliMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 2 },
   searchText:
-    "The arvia CLI ships with every framework package. Its one command, gen, has three modes. arvia gen [dir] writes type declarations (default: central, into .arvia/types) — run it before tsc in CI: arvia gen src. Flags: --dts-mode central|sibling (default central), --dts-dir <dir> (default .arvia/types), --src-root <dir> (default src), --clean. arvia gen --docs writes a token catalog (default docs/tokens; --format md|json). arvia gen --storybook writes CSF stories (default stories). Both load their generator package on demand (@arviahq/docs, @arviahq/storybook). Related: Type checking, Token docs, Storybook.",
+    "The arvia CLI ships with every framework package. arvia gen writes sibling *.d.arv.ts — run it before tsc in CI. Flags: --check, --watch. arvia migrate removes .arvia/types and updates tsconfig for the sibling cutover. arvia gen --docs / --storybook for catalogs and CSF. Related: Type checking, Token docs, Storybook.",
 };
 
 export function CliPage() {
@@ -35,14 +35,15 @@ export function CliPage() {
       <DocP>
         <fbt desc="Docs content — cli: declarations">
           {
-            "`arvia gen src` compiles every `.arv` file and writes its declarations — by default into `.arvia/types` (central mode). Run it before `tsc` in CI so types exist without starting Vite:"
+            "`arvia gen src` compiles every `.arv` file and writes sibling `*.d.arv.ts` declarations. Run it before `tsc` in CI so types exist without starting Vite:"
           }
         </fbt>
       </DocP>
       <DocCode
         label={"terminal"}
-        code={`arvia gen src        # writes .arvia/types/**
-arvia gen src --clean    # wipe the central dir first`}
+        code={`arvia gen src           # writes **/*.d.arv.ts
+arvia gen src --check   # exit 1 if any declaration is missing or stale
+arvia gen src --watch   # regenerate on .arv changes`}
       />
       <DocTable
         headers={[
@@ -51,22 +52,35 @@ arvia gen src --clean    # wipe the central dir first`}
         ]}
         rows={[
           [
-            "--dts-mode central|sibling",
-            <fbt desc="CLI cell — dts-mode">{"Where declarations go. Default `central`."}</fbt>,
+            "--check",
+            <fbt desc="CLI cell — check">
+              {"Compare to disk; exit non-zero if anything would change."}
+            </fbt>,
           ],
           [
-            "--dts-dir <dir>",
-            <fbt desc="CLI cell — dts-dir">{"Central directory. Default `.arvia/types`."}</fbt>,
+            "--watch",
+            <fbt desc="CLI cell — watch">{"Re-run when `.arv` files change."}</fbt>,
           ],
           [
-            "--src-root <dir>",
-            <fbt desc="CLI cell — src-root">{"Mirrored source root. Default `src`."}</fbt>,
-          ],
-          [
-            "--clean",
-            <fbt desc="CLI cell — clean">{"Wipe the central dir before generating."}</fbt>,
+            "--theme <path>",
+            <fbt desc="CLI cell — theme">{"Shared theme file path for tooling."}</fbt>,
           ],
         ]}
+      />
+      <DocH2>
+        <fbt desc="Docs content — heading: migrate">{"Migrate"}</fbt>
+      </DocH2>
+      <DocP>
+        <fbt desc="Docs content — cli: migrate">
+          {
+            "Coming from central `.arvia/types` / `rootDirs`? `arvia migrate` removes the old tree, strips `rootDirs`, adds `allowArbitraryExtensions`, then tell you to run `arvia gen`:"
+          }
+        </fbt>
+      </DocP>
+      <DocCode
+        label={"terminal"}
+        code={`arvia migrate
+arvia gen src`}
       />
       <DocH2>
         <fbt desc="Docs content — heading: catalogs and stories">{"Catalogs & stories"}</fbt>

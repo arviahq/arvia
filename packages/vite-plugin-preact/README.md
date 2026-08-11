@@ -26,15 +26,13 @@ export default defineConfig({
 
 ## Type checking
 
-By default the plugin emits `.d.ts` declarations into `.arvia/types` (a
-self-ignoring, generated folder), so you typecheck `.arv` imports with **plain
-`tsc`**. Add a `rootDirs` overlay to your tsconfig:
+By default the plugin writes sibling `*.d.arv.ts` declarations next to each
+`.arv` file, so you typecheck imports with **plain `tsc`**. Add one option:
 
 ```jsonc
 {
   "compilerOptions": {
-    "moduleResolution": "bundler", // Vite's default
-    "rootDirs": ["src", ".arvia/types"],
+    "allowArbitraryExtensions": true,
   },
 }
 ```

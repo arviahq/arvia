@@ -18,8 +18,18 @@ Open any `.arv` file to see the grammar in action.
 
 ## Features
 
-- Highlighting for `theme`, `global`, `recipe`, `component`, `slots`, `variants`,
-  `defaults`, `compound` and `use`
+- Highlighting for `theme`, `global`, `style`, `component`, slots, variants,
+  `when`, and `composes`
 - Token references (`color.primary`), hex colors, numbers/units and strings
 - `&:state` selector highlighting
 - Line (`//`) and block (`/* */`) comment toggling, auto-closing pairs, folding
+- Language server diagnostics, completion, hover, and go-to-definition
+- Sibling `*.d.arv.ts` emit on clean compile (`arvia.emitDeclarations`, default on)
+- Explorer file nesting: `button.arv` nests `button.d.arv.ts` (via
+  `explorer.fileNesting` defaults)
+
+## Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `arvia.emitDeclarations` | `true` | Write sibling `*.d.arv.ts` when a `.arv` file compiles cleanly |

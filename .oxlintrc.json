@@ -28,6 +28,7 @@
     "**/node_modules/**",
     "**/__snapshots__/**",
     "**/*.arv.d.ts",
+    "**/*.d.arv.ts",
     "packages/tree-sitter-arvia/bindings/**",
     "packages/tree-sitter-arvia/src/**"
   ]

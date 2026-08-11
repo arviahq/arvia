@@ -3,9 +3,10 @@ import path from "node:path";
 import { glob } from "tinyglobby";
 import { normalizePath, type Logger, type Plugin, type ViteDevServer } from "vite";
 import {
-  compile,
   compileWithImports,
   renderDiagnostic,
+  arbitraryDtsPathFor,
+  finalizeDtsContent,
   type CompileResult,
   type CssOutputMode,
   type CssParts,
@@ -14,34 +15,13 @@ import {
   type FileCss,
   type ThemeEnv,
 } from "@arviahq/compiler";
-import { planCssOutput, writeCssOutput } from "./css-writer.js";
-import { mirrorPathFor } from "./dts-paths.js";
 import {
-  ensureCentralGitignore,
   removeDts,
   scheduleDtsWrite,
-  sweepDtsDir,
+  sweepSiblingDts,
   writeDtsNow,
-} from "./dts-writer.js";
-
-/** Where generated `.d.ts` files go. See {@link ArviaOptions.dts}. */
-export type DtsMode = "sibling" | "central";
-
-export interface DtsConfig {
-  /**
-   * `'sibling'` writes `foo.arv.d.ts` next to each source file (resolved by
-   * plain `tsc` with no config). `'central'` (default) mirrors them into a
-   * single directory the consumer can `.gitignore`. Default: `'central'`.
-   */
-  mode?: DtsMode;
-  /** Central directory, relative to the Vite root. Default: `.arvia/types`. */
-  dir?: string;
-  /**
-   * Source root the central tree mirrors, relative to the Vite root. Must match
-   * the first entry of `rootDirs` in the consumer's tsconfig. Default: `src`.
-   */
-  sourceRoot?: string;
-}
+} from "@arviahq/compiler/dts-writer";
+import { planCssOutput, writeCssOutput } from "./css-writer.js";
 
 /** CSS output configuration. See {@link CssConfig.output}. */
 export interface CssConfig {
@@ -112,47 +92,27 @@ export interface ArviaOptions {
   /** CSS output configuration. Defaults to `{ output: 'component' }`. */
   css?: CssConfig;
   /**
-   * Emit `.d.ts` files so plain `tsc` (no `arvia-tsc`, no tsserver plugin) can
-   * typecheck `.arv` imports.
-   *
-   * - `'central'` (default, also when omitted) — mirror declarations into
-   *   `.arvia/types` (a self-ignoring, generated directory). Requires
-   *   `"rootDirs": ["src", ".arvia/types"]` in the consumer's tsconfig.
-   * - `true` / `'sibling'` — write `foo.arv.d.ts` next to each source file.
-   * - `false` — no files; types come from `@arviahq/typescript-plugin` instead.
-   * - object — `'central'` with custom `dir` / `sourceRoot`.
+   * Emit sibling `*.d.arv.ts` next to each `.arv` so plain `tsc` can typecheck
+   * imports when `allowArbitraryExtensions` is on. Default: `true`. Set
+   * `false` to skip files and use `@arviahq/typescript-plugin` / `arvia-tsc`
+   * instead.
    */
-  dts?: boolean | DtsMode | DtsConfig;
+  dts?: boolean;
 }
 
-interface ResolvedDts {
-  mode: DtsMode;
-  /** Absolute central directory (central mode only). */
-  centralDir: string;
-  /** Absolute source root (central mode only). */
-  sourceRoot: string;
+/** `false` opts out; anything else (including omitted) emits sibling declarations. */
+function resolveDtsEnabled(dts: ArviaOptions["dts"]): boolean {
+  if (dts === false) return false;
+  if (dts === undefined || dts === true) return true;
+  throw new Error(
+    `[arvia] dts: expected boolean (default true → sibling *.d.arv.ts). ` +
+      `Central mode and dts: "sibling" / { mode, dir, … } were removed — ` +
+      `use dts: true (or omit) with "allowArbitraryExtensions": true in tsconfig, ` +
+      `or dts: false for the TypeScript plugin.`,
+  );
 }
 
-/** Normalizes the `dts` option into a resolved config, or `null` when off. */
-function resolveDts(dts: ArviaOptions["dts"], root: string): ResolvedDts | null {
-  // `false` is the only opt-out; everything else (including `undefined`) emits.
-  if (dts === false) return null;
-  if (dts === true || dts === "sibling") {
-    return { mode: "sibling", centralDir: "", sourceRoot: "" };
-  }
-  // `undefined` / `'central'` / object → central, the default.
-  const config: DtsConfig = dts === undefined || dts === "central" ? {} : dts;
-  if ((config.mode ?? "central") === "sibling") {
-    return { mode: "sibling", centralDir: "", sourceRoot: "" };
-  }
-  return {
-    mode: "central",
-    centralDir: normalizePath(path.resolve(root, config.dir ?? ".arvia/types")),
-    sourceRoot: normalizePath(path.resolve(root, config.sourceRoot ?? "src")),
-  };
-}
-
-const ARV_RE = /.arv$/;
+const ARV_RE = /\.arv$/;
 const ARV_CSS_RE = /\.arv\.css$/;
 
 /** Importable manifest of the structured CSS output, for SSR / preloading /
@@ -196,10 +156,9 @@ export function arvia(options: ArviaOptions = {}): Plugin {
   let tokensModule: string | null = null;
   /** Per-group token modules (`virtual:arvia/tokens/<group>`). */
   const tokensGroupModules = new Map<string, string>();
-  let dts: ResolvedDts | null = null;
+  let dtsEnabled = true;
   let logger: Logger | undefined;
-  let hintedRootDirs = false;
-  let wroteGitignore = false;
+  let hintedArbitraryExtensions = false;
   let themePath: string | null = null;
   let explicitThemePath: string | null = null;
   let conventionalThemePath = "";
@@ -249,24 +208,6 @@ export function arvia(options: ArviaOptions = {}): Plugin {
     fileComponents.delete(id);
   };
 
-  const loadThemeEnv = (): ThemeEnv | undefined => {
-    if (!themePath) return undefined;
-    if (themeEnv) return themeEnv;
-    if (!fs.existsSync(themePath)) return undefined;
-    const source = fs.readFileSync(themePath, "utf8");
-    const result = compile(source, {
-      filename: themePath,
-      root,
-      sharedEnvFile: true,
-      minify: isBuild,
-      cssOutput,
-    });
-    const error = firstError(result.diagnostics);
-    if (error) throw new Error(renderDiagnostic(error));
-    themeEnv = result.env;
-    return themeEnv;
-  };
-
   const compileFile = (id: string, code: string): CompileResult => {
     const isTheme = id === themePath;
     const result = compileWithImports(code, {
@@ -314,48 +255,34 @@ export function arvia(options: ArviaOptions = {}): Plugin {
     return out;
   };
 
-  /** Declaration path for a `.arv` id, or `null` when dts emission is off. */
-  const dtsPathFor = (id: string): string | null => {
-    if (!dts) return null;
-    if (dts.mode === "sibling") return `${id}.d.ts`;
-    const mirror = mirrorPathFor({
-      arvAbsPath: id,
-      sourceRoot: dts.sourceRoot,
-      centralDir: dts.centralDir,
-    });
-    // Files outside the source root have no sensible mirror (typically a
-    // workspace/published lib whose `.arv` is consumed across a package
-    // boundary): fall back to a sibling so their types still resolve. We stay
-    // quiet — the dependency owns those declarations, not this build.
-    if (mirror === null) return `${id}.d.ts`;
-    return mirror;
+  const dtsPathFor = (id: string): string | null =>
+    dtsEnabled ? arbitraryDtsPathFor(id) : null;
+
+  const emitDts = (arvId: string, content: string, immediate: boolean) => {
+    const target = dtsPathFor(arvId);
+    if (!target) return;
+    const finalized = finalizeDtsContent(arvId, content);
+    if (immediate) writeDtsNow(target, finalized);
+    else scheduleDtsWrite(target, finalized);
   };
 
-  /** Writes a declaration, dropping the central `.gitignore` on first use. */
-  const emitDts = (target: string, content: string, immediate: boolean) => {
-    if (dts?.mode === "central" && !wroteGitignore) {
-      wroteGitignore = true;
-      ensureCentralGitignore(dts.centralDir);
-    }
-    if (immediate) writeDtsNow(target, content);
-    else scheduleDtsWrite(target, content);
-  };
-
-  /** One-time nudge: central mode is inert until the consumer adds `rootDirs`. */
-  const hintRootDirs = () => {
-    if (hintedRootDirs || dts?.mode !== "central") return;
-    hintedRootDirs = true;
+  /** One-time nudge: sibling `*.d.arv.ts` needs `allowArbitraryExtensions`. */
+  const hintArbitraryExtensions = () => {
+    if (hintedArbitraryExtensions || !dtsEnabled) return;
+    hintedArbitraryExtensions = true;
     try {
       const tsconfig = fs.readFileSync(path.join(root, "tsconfig.json"), "utf8");
-      // Already set up, or relying on the tsserver plugin for types: stay quiet.
-      if (tsconfig.includes("rootDirs") || tsconfig.includes("@arviahq/typescript-plugin")) return;
+      if (
+        tsconfig.includes("allowArbitraryExtensions") ||
+        tsconfig.includes("@arviahq/typescript-plugin")
+      ) {
+        return;
+      }
     } catch {
       // No tsconfig (or unreadable): hint anyway.
     }
-    const dir = path.relative(root, dts.centralDir);
-    const src = path.relative(root, dts.sourceRoot);
     logger?.warn(
-      `[arvia] writing .d.ts to ${dir}/ — add "rootDirs": ["${src}", "${dir}"] to your ` +
+      `[arvia] writing sibling *.d.arv.ts — add "allowArbitraryExtensions": true to your ` +
         `tsconfig so tsc resolves .arv imports (or set dts: false to use the TS plugin).`,
     );
   };
@@ -373,12 +300,12 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       cssLayers = options.css?.layers ?? false;
       importStrategy =
         options.css?.importStrategy ?? (options.css?.libraryMode ? "manual" : "side-effect");
-      dts = resolveDts(options.dts, root);
+      dtsEnabled = resolveDtsEnabled(options.dts);
       explicitThemePath = options.theme ? normalizePath(path.resolve(root, options.theme)) : null;
       conventionalThemePath = normalizePath(path.resolve(root, "src/theme.arv"));
       themePath =
         explicitThemePath ?? (fs.existsSync(conventionalThemePath) ? conventionalThemePath : null);
-      hintRootDirs();
+      hintArbitraryExtensions();
     },
 
     buildStart() {
@@ -388,7 +315,6 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       componentOwners.clear();
       fileComponents.clear();
       warnedCollisions.clear();
-      wroteGitignore = false;
       manifestModule = null;
       tokensModule = null;
       tokensGroupModules.clear();
@@ -397,23 +323,26 @@ export function arvia(options: ArviaOptions = {}): Plugin {
     async buildEnd() {
       if (!isBuild) return;
       const needCss = cssOutput === "component";
-      const needDtsSweep = dts?.mode === "central";
+      const needDtsSweep = dtsEnabled;
       if (!needCss && !needDtsSweep) return;
 
-      // The whole-project view: every `.arv` file, not just the ones imported
-      // by the bundle, so a published component library emits a complete CSS
-      // tree and the dts sweep sees the full source set.
       const files = (
         await glob("**/*.arv", { cwd: root, absolute: true, ignore: ["**/node_modules/**"] })
       ).map(normalizePath);
 
       if (needDtsSweep) {
         const keep = new Set<string>();
+        const roots = new Set<string>();
         for (const file of files) {
           const target = dtsPathFor(file);
-          if (target) keep.add(path.resolve(target));
+          if (target) {
+            keep.add(path.resolve(target));
+            roots.add(path.dirname(file));
+          }
         }
-        sweepDtsDir(dts!.centralDir, keep);
+        // Sweep from project root so nested orphans are found even if their
+        // parent dir no longer has an .arv this build.
+        sweepSiblingDts([root, ...roots], keep);
       }
 
       if (needCss) {
@@ -433,38 +362,29 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         server.ws.send({ type: "full-reload" });
       };
 
-      // Drops the memoized manifest and invalidates the virtual module so a
-      // re-import recomputes it (components added/removed during the session).
       const invalidateManifest = () => {
         manifestModule = null;
         const mod = server.moduleGraph.getModuleById(RESOLVED_MANIFEST_ID);
         if (mod) server.moduleGraph.invalidateModule(mod);
       };
 
-      // `handleHotUpdate` only sees edits to files already in the module
-      // graph; brand-new and deleted .arv files arrive through the watcher.
       server.watcher.on("add", (rawFile) => {
         const file = normalizePath(rawFile);
         if (!ARV_RE.test(file)) return;
 
-        // A theme file created mid-session (explicitly configured or the
-        // conventional src/theme.arv): activate it and recompile the world.
         if (file === themePath || (!themePath && file === conventionalThemePath)) {
           themePath = file;
           resetAll();
           return;
         }
 
-        // In dts mode, generate types as soon as the file exists so editors
-        // resolve the import before anything loads the module.
-        if (dts) {
+        if (dtsEnabled) {
           try {
             const result = compileFile(file, fs.readFileSync(file, "utf8"));
             if (!firstError(result.diagnostics)) {
               cssCache.set(file, { css: result.css!, map: result.cssMap, parts: result.cssParts });
               jsCache.set(file, result.js!);
-              const target = dtsPathFor(file);
-              if (target) emitDts(target, result.dts!, false);
+              emitDts(file, result.dts!, false);
             }
           } catch {
             // Unreadable or theme broken — transform surfaces it on import.
@@ -481,16 +401,12 @@ export function arvia(options: ArviaOptions = {}): Plugin {
         untrackComponents(file);
         invalidateManifest();
 
-        // Drop the generated declaration so stale types don't shadow anything
-        // (and don't outlive their source).
-        if (dts) {
+        if (dtsEnabled) {
           const target = dtsPathFor(file);
-          if (target) removeDts(target, dts.mode === "central" ? dts.centralDir : undefined);
+          if (target) removeDts(target);
         }
 
         if (file === themePath) {
-          // An explicitly-configured theme stays configured (it may come
-          // back); a deleted conventional theme deactivates.
           if (!explicitThemePath) themePath = null;
           resetAll();
         }
@@ -503,11 +419,7 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       const groupMatch = VIRTUAL_TOKENS_GROUP_RE.exec(source);
       if (groupMatch) return `${RESOLVED_TOKENS_GROUP_PREFIX}${groupMatch[1]}`;
       if (!ARV_CSS_RE.test(source)) return;
-      // Mark the phantom CSS id as resolved so Vite's CSS pipeline owns it
-      // (dev injection, build extraction/minification) without touching disk.
       if (path.isAbsolute(source)) {
-        // Direct browser requests arrive as root-relative URLs; map them onto
-        // the project root when no file exists at the literal path.
         if (!fs.existsSync(source.slice(0, -".css".length))) {
           const rooted = path.join(root, source);
           if (fs.existsSync(rooted.slice(0, -".css".length))) return normalizePath(rooted);
@@ -534,7 +446,6 @@ export function arvia(options: ArviaOptions = {}): Plugin {
             const result = compileFile(themePath, fs.readFileSync(themePath, "utf8"));
             const error = firstError(result.diagnostics);
             if (error) this.error(renderDiagnostic(error));
-            // Theme JS already carries named group exports + `tokens`.
             tokensModule = result.js ?? "export const tokens = {};\n";
           }
         }
@@ -547,8 +458,6 @@ export function arvia(options: ArviaOptions = {}): Plugin {
           if (!themePath || !fs.existsSync(themePath)) {
             mod = `export const ${JSON.stringify(group)} = {};\nexport default {};\n`;
           } else {
-            // Prefer a thin re-export so Rollup keeps only the named group from
-            // the theme catalog (sideEffects: false + named exports).
             const ident = /^[A-Za-z_][\w]*$/.test(group);
             if (ident) {
               mod =
@@ -566,7 +475,6 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       const arviaPath = id.slice(0, -".css".length);
       const cached = cssCache.get(arviaPath);
       if (cached !== undefined) return { code: cached.css, map: cached.map };
-      // Cache miss (server restart ordering, programmatic builds): compile from disk.
       const code = fs.readFileSync(arviaPath, "utf8");
       const result = compileFile(arviaPath, code);
       const error = firstError(result.diagnostics);
@@ -594,24 +502,15 @@ export function arvia(options: ArviaOptions = {}): Plugin {
       jsCache.set(id, result.js!);
       trackComponents(
         id,
-        // Styles share the export namespace, so they collide in imports too.
         [...result.meta.components.map((c) => c.name), ...result.meta.styles.map((s) => s.name)],
         (message) => this.warn(message),
       );
-      const dtsPath = dtsPathFor(id);
-      if (dtsPath) emitDts(dtsPath, result.dts!, isBuild);
+      if (result.dts) emitDts(id, result.dts, isBuild);
 
-      // 'side-effect' routes the generated CSS through Vite's pipeline by
-      // appending an import. 'manual'/'manifest' (library mode) emit no
-      // auto-import — the consumer brings the CSS in itself.
       const js =
         importStrategy === "side-effect"
           ? `import ${JSON.stringify(`${id}.css`)};\n${result.js!}`
           : result.js!;
-      // The generated module is a handful of readable lines; mapping it back
-      // to the .arv source would obscure more than it reveals.
-      // Manual/manifest modes emit pure JS (no CSS import) — tell the bundler
-      // unused sibling exports can be dropped.
       return {
         code: js,
         map: null,
@@ -621,11 +520,8 @@ export function arvia(options: ArviaOptions = {}): Plugin {
 
     handleHotUpdate(ctx) {
       if (!ARV_RE.test(ctx.file)) return;
-      // The edit may change a component's class names or its parts — recompute
-      // the manifest on next import.
       manifestModule = null;
 
-      // Token/recipe edits can change every file's output: reset and reload.
       if (ctx.file === themePath) {
         themeEnv = undefined;
         cssCache.clear();
@@ -649,11 +545,8 @@ export function arvia(options: ArviaOptions = {}): Plugin {
 
       if (result && !firstError(result.diagnostics)) {
         cssCache.set(ctx.file, { css: result.css!, map: result.cssMap, parts: result.cssParts });
-        const dtsPath = dtsPathFor(ctx.file);
-        if (dtsPath) emitDts(dtsPath, result.dts!, false);
+        if (result.dts) emitDts(ctx.file, result.dts, false);
 
-        // Style-only edit: class names are path-hashed, so the JS is
-        // byte-identical — swap the CSS in place and leave the JS alone.
         if (result.js === jsCache.get(ctx.file) && cssModule) {
           return [cssModule];
         }

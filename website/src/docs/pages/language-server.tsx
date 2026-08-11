@@ -134,7 +134,7 @@ export function LanguageServerPage() {
       <DocP>
         <fbt desc="Docs content — lsp: typescript plugin relationship">
           {
-            "The language server covers `.arv` files. Typed props inside your `.tsx` come from the declarations the Vite plugin writes to `.arvia/types` (the default), resolved by `tsc` — or, if you prefer nothing on disk, from `@arviahq/typescript-plugin` with `dts: false`. Either way the union types at your call sites update as soon as you save. See [Type checking](/docs/typecheck)."
+            "The language server covers `.arv` files. Typed props inside your `.tsx` come from the sibling `*.d.arv.ts` declarations the Vite plugin writes (the default), resolved by `tsc` with `allowArbitraryExtensions` — or, if you prefer nothing on disk, from `@arviahq/typescript-plugin` with `dts: false`. Either way the union types at your call sites update as soon as you save. See [Type checking](/docs/typecheck)."
           }
         </fbt>
       </DocP>

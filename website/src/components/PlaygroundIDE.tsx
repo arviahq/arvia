@@ -73,7 +73,7 @@ function generatedEditor(
 ): { path: string; language: "css" | "javascript" | "typescript"; value: string } | null {
   if (file === "css") return { path: "App.css", language: "css", value: artifacts.css };
   if (file === "js") return { path: "App.js", language: "javascript", value: artifacts.js };
-  if (file === "dts") return { path: "App.arv.d.ts", language: "typescript", value: artifacts.dts };
+  if (file === "dts") return { path: "App.d.arv.ts", language: "typescript", value: artifacts.dts };
   return null;
 }
 
@@ -307,7 +307,7 @@ export function PlaygroundIDE(props: {
   const generatedFiles = [
     { id: "css" as const, name: "App.css", badge: "css" },
     { id: "js" as const, name: "App.js", badge: "js" },
-    { id: "dts" as const, name: "App.arv.d.ts", badge: "types" },
+    { id: "dts" as const, name: "App.d.arv.ts", badge: "types" },
   ];
   const generated = generatedEditor(file, { css, js, dts });
   const readOnly = generated != null;

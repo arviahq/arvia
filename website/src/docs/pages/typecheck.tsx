@@ -15,7 +15,7 @@ export const typecheckMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 1 },
   searchText:
-    'By default the Vite plugin writes .d.ts files into a generated .arvia/types directory, so you typecheck .arv imports with plain tsc — no extra checker. Add a rootDirs overlay to your tsconfig so tsc resolves the imports: { "compilerOptions": { "moduleResolution": "bundler", "rootDirs": ["src", ".arvia/types"] } }. The plugin writes the files whenever Vite runs; for a standalone tsc (CI or a fresh clone) generate them first with arvia gen src — a pretypecheck script runs it before typecheck. .arvia is generated; the plugin drops a self-ignoring .gitignore. Resolution requires moduleResolution bundler (Vite default) or node10 — not node16/nodenext. Alternative: set dts: false and use @arviahq/typescript-plugin, which serves virtual types inside tsserver; typecheck with arvia-tsc. Vue projects use the Vue-aware arvia-tsc because plain tsc can not check .vue files. Related: Vite plugin, CLI.',
+    'By default the Vite plugin writes sibling *.d.arv.ts next to each .arv file (button.arv → button.d.arv.ts). Add allowArbitraryExtensions true to your tsconfig so plain tsc resolves the imports — works with bundler and nodenext. The plugin writes the files whenever Vite runs; for CI or a fresh clone run arvia gen src first, or arvia gen src --check to assert they are in sync. Alternative: set dts: false and use @arviahq/typescript-plugin with arvia-tsc. Related: Vite plugin, CLI.',
 };
 
 export function TypecheckPage() {
@@ -32,9 +32,9 @@ export function TypecheckPage() {
         <fbt desc="Docs content — heading: plain tsc">{"Plain tsc (default)"}</fbt>
       </DocH2>
       <DocP>
-        <fbt desc="Docs content — typecheck: central">
+        <fbt desc="Docs content — typecheck: sibling">
           {
-            "By default the Vite plugin writes `.d.ts` files into a generated `.arvia/types` directory. Add a `rootDirs` overlay so `tsc` resolves `.arv` imports against them:"
+            "By default the Vite plugin writes a sibling declaration next to each source file (`button.arv` → `button.d.arv.ts`). Add one compiler option:"
           }
         </fbt>
       </DocP>
@@ -42,8 +42,7 @@ export function TypecheckPage() {
         label={"tsconfig.json"}
         code={`{
   "compilerOptions": {
-    "moduleResolution": "bundler",
-    "rootDirs": ["src", ".arvia/types"]
+    "allowArbitraryExtensions": true
   }
 }`}
       />
@@ -64,9 +63,9 @@ export function TypecheckPage() {
 }`}
       />
       <DocCallout tone="info">
-        <fbt desc="Docs note — typecheck: gitignore and resolution">
+        <fbt desc="Docs note — typecheck: commit or check">
           {
-            '`.arvia/` is generated — the plugin drops a self-ignoring `.gitignore` inside it. Resolution relies on `moduleResolution: "bundler"` (Vite\'s default) or `node10` — not `node16`/`nodenext`.'
+            'Commit the `*.d.arv.ts` files for zero-step clones, or keep generating them in CI / via the language server (VS Code setting `arvia.emitDeclarations`). Use `arvia gen src --check` to fail the build when declarations drift. Works with `moduleResolution: "bundler"` and `"nodenext"`. Migrate from central `.arvia/types` with `arvia migrate`.'
           }
         </fbt>
       </DocCallout>
@@ -95,7 +94,7 @@ export function TypecheckPage() {
       <DocCallout tone="tip">
         <fbt desc="Docs note — typecheck: vue">
           {
-            "Vue projects use this mode: plain `tsc` can't typecheck `.vue` single-file components, so use the Vue-aware `arvia-tsc` in place of `vue-tsc`."
+            "With `allowArbitraryExtensions`, plain `vue-tsc` can resolve `.arv` imports. The Vue-aware `arvia-tsc` remains available when you opt out with `dts: false`."
           }
         </fbt>
       </DocCallout>

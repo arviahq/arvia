@@ -7,13 +7,15 @@ import { arvia } from "../src/index.js";
 
 const appRoot = fileURLToPath(new URL("./fixtures/app", import.meta.url));
 const dtsFiles = [
-  path.join(appRoot, "src/theme.arv.d.ts"),
-  path.join(appRoot, "src/button.arv.d.ts"),
+  path.join(appRoot, "src/theme.d.arv.ts"),
+  path.join(appRoot, "src/button.d.arv.ts"),
 ];
-const centralDir = path.join(appRoot, ".arvia/types");
 
 const cleanDts = () => {
   for (const file of dtsFiles) rmSync(file, { force: true });
+  // Also clear any leftover legacy / central / css trees from older runs.
+  rmSync(path.join(appRoot, "src/theme.arv.d.ts"), { force: true });
+  rmSync(path.join(appRoot, "src/button.arv.d.ts"), { force: true });
   rmSync(path.join(appRoot, ".arvia"), { recursive: true, force: true });
 };
 
@@ -77,26 +79,31 @@ describe("@arviahq/vite-plugin", () => {
     }
   });
 
-  it("defaults to central mode: mirrors into .arvia/types with a self-ignoring .gitignore, no siblings", async () => {
+  it("defaults to sibling *.d.arv.ts next to each source file", async () => {
     cleanDts();
     await buildApp();
-    expect(existsSync(dtsFiles[0]!)).toBe(false);
-    expect(existsSync(dtsFiles[1]!)).toBe(false);
-    expect(existsSync(path.join(centralDir, "button.arv.d.ts"))).toBe(true);
-    expect(readFileSync(path.join(centralDir, ".gitignore"), "utf8")).toBe("*\n!.gitignore\n");
+    expect(existsSync(dtsFiles[0]!)).toBe(true);
+    expect(existsSync(dtsFiles[1]!)).toBe(true);
+    expect(readFileSync(dtsFiles[1]!, "utf8")).toMatch(/Matches \.\/button\.arv/);
+    expect(existsSync(path.join(appRoot, ".arvia/types"))).toBe(false);
   });
 
-  it("writes no files at all with dts: false (types come from @arviahq/typescript-plugin)", async () => {
+  it("writes no declaration files with dts: false (types come from @arviahq/typescript-plugin)", async () => {
     cleanDts();
     await buildApp({ dts: false });
     expect(existsSync(dtsFiles[0]!)).toBe(false);
     expect(existsSync(dtsFiles[1]!)).toBe(false);
-    expect(existsSync(centralDir)).toBe(false);
   });
 
-  it("writes sibling .d.ts files with dts: true, byte-stable across builds", async () => {
+  it("rejects the removed central / object dts config shapes", async () => {
     cleanDts();
-    await buildApp({ dts: true });
+    await expect(buildApp({ dts: "central" as never })).rejects.toThrow(/dts:/);
+    await expect(buildApp({ dts: { mode: "central" } as never })).rejects.toThrow(/dts:/);
+  });
+
+  it("writes sibling *.d.arv.ts that are byte-stable across builds", async () => {
+    cleanDts();
+    await buildApp();
 
     expect(existsSync(dtsFiles[0]!)).toBe(true);
     expect(existsSync(dtsFiles[1]!)).toBe(true);
@@ -107,39 +114,19 @@ describe("@arviahq/vite-plugin", () => {
       "export declare function Button(props?: ButtonProps): ButtonSlots;",
     );
 
-    await buildApp({ dts: true });
+    await buildApp();
     expect(readFileSync(dtsFiles[1]!, "utf8")).toBe(buttonDts);
   });
 
-  it("mirrors .d.ts into the central dir with dts: 'central', byte-stable across builds", async () => {
+  it("sweeps a stale sibling *.d.arv.ts whose .arv source no longer exists", async () => {
     cleanDts();
-    await buildApp({ dts: "central" });
-
-    const buttonMirror = path.join(centralDir, "button.arv.d.ts");
-    const themeMirror = path.join(centralDir, "theme.arv.d.ts");
-    expect(existsSync(buttonMirror)).toBe(true);
-    expect(existsSync(themeMirror)).toBe(true);
-    // No sibling files written in central mode.
-    expect(existsSync(dtsFiles[1]!)).toBe(false);
-
-    const mirror = readFileSync(buttonMirror, "utf8");
-    expect(mirror).toContain("export declare function Button(props?: ButtonProps): ButtonSlots;");
-
-    await buildApp({ dts: "central" });
-    expect(readFileSync(buttonMirror, "utf8")).toBe(mirror);
-  });
-
-  it("sweeps a stale central mirror whose .arv source no longer exists", async () => {
-    cleanDts();
-    const ghost = path.join(centralDir, "ghost.arv.d.ts");
-    mkdirSync(centralDir, { recursive: true });
+    const ghost = path.join(appRoot, "src/ghost.d.arv.ts");
     writeFileSync(ghost, "export {};\n");
 
-    await buildApp({ dts: "central" });
+    await buildApp();
 
-    // The build's buildEnd sweep removes the orphan but keeps real mirrors.
     expect(existsSync(ghost)).toBe(false);
-    expect(existsSync(path.join(centralDir, "button.arv.d.ts"))).toBe(true);
+    expect(existsSync(dtsFiles[1]!)).toBe(true);
   });
 
   it("warns when two files define the same component name", async () => {

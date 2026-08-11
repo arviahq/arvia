@@ -2,50 +2,112 @@
 import fs from "node:fs";
 import path from "node:path";
 import { glob } from "tinyglobby";
-import { compile, compileWithImports, renderDiagnostic, type FileCss } from "@arviahq/compiler";
+import {
+  compileWithImports,
+  renderDiagnostic,
+  arbitraryDtsPathFor,
+  finalizeDtsContent,
+  type FileCss,
+} from "@arviahq/compiler";
+import { dtsMatchesDisk, sweepSiblingDts, writeDtsNow } from "@arviahq/compiler/dts-writer";
 import { writeCssOutput } from "./css-writer.js";
-import { mirrorPathFor } from "./dts-paths.js";
-import { ensureCentralGitignore, sweepDtsDir, writeDtsNow } from "./dts-writer.js";
 
-const USAGE = `Usage: arvia gen [dir] [--theme <path>] [--dts-mode sibling|central] [--dts-dir <dir>] [--src-root <dir>] [--clean] [--css] [--css-dir <dir>] [--layers] [--storybook|--docs] [--out <dir>] [--include <dirs>] [--format md|json]
+const USAGE = `Usage:
+  arvia gen [dir] [options]
+  arvia migrate [dir]
 
-Compiles every .arv file under [dir] (default: .) and writes .d.ts declaration
-files, so TypeScript can typecheck without running Vite. Pass --theme to name
-the shared theme file for virtual:arvia/tokens-style tooling; token resolution
+arvia gen — compile every .arv under [dir] (default: .) and write sibling
+*.d.arv.ts declarations (button.arv → button.d.arv.ts) so TypeScript can
+typecheck with "allowArbitraryExtensions": true — no Vite required.
+
+  --check   Exit non-zero if any declaration is missing or would change (CI).
+  --watch   Re-run when .arv files change.
+
+Pass --theme to name the shared theme file for tooling; token resolution still
 requires explicit \`import { color } from "./theme.arv"\` in each file.
-
-By default declarations are mirrored into --dts-dir (default .arvia/types,
-relative to cwd) under paths relative to --src-root (default src); add
-"rootDirs": ["src", ".arvia/types"] to your tsconfig. Use --dts-mode sibling to
-write foo.arv.d.ts next to each source file instead. --clean wipes the central
-dir first for a hermetic regen.
 
 With --css, also writes the structured CSS output (global.css + components/*.css
 + manifest.json) into --css-dir (default .arvia/css); --layers wraps it in
-cascade layers. This is the publishable design-system output.
+cascade layers.
 
 With --storybook, generates Storybook CSF stories into --out (default: stories/generated/).
-With --docs, generates design token documentation (default: docs/tokens/).`;
+With --docs, generates design token documentation (default: docs/tokens/).
+
+arvia migrate — remove .arvia/types and legacy *.arv.d.ts, add
+allowArbitraryExtensions to tsconfig, then print next steps (run arvia gen).`;
+
+function migrateProject(cwd: string): number {
+  console.log(`arvia migrate — sibling *.d.arv.ts cutover (${cwd})\n`);
+
+  const typesDir = path.join(cwd, ".arvia", "types");
+  if (fs.existsSync(typesDir)) {
+    fs.rmSync(typesDir, { recursive: true, force: true });
+    console.log("removed .arvia/types/");
+  } else {
+    console.log("no .arvia/types/ to remove");
+  }
+
+  const legacySiblings: string[] = [];
+  const walk = (dir: string) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === "node_modules" || entry.name === "dist" || entry.name === ".git") continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && entry.name.endsWith(".arv.d.ts")) legacySiblings.push(full);
+    }
+  };
+  walk(cwd);
+  for (const full of legacySiblings) {
+    fs.rmSync(full, { force: true });
+    console.log(`removed ${path.relative(cwd, full)}`);
+  }
+
+  const tsconfigPath = path.join(cwd, "tsconfig.json");
+  if (fs.existsSync(tsconfigPath)) {
+    const raw = fs.readFileSync(tsconfigPath, "utf8");
+    let next = raw;
+    // Drop rootDirs lines that mention .arvia/types (common Phase-1 central setup).
+    next = next.replace(/,?\s*"rootDirs"\s*:\s*\[[^\]]*\]/g, "");
+    if (!/"allowArbitraryExtensions"\s*:\s*true/.test(next)) {
+      next = next.replace(
+        /("compilerOptions"\s*:\s*\{)/,
+        `$1\n    "allowArbitraryExtensions": true,`,
+      );
+    }
+    // Clean trailing commas before } that JSON5-ish editors tolerate but parse may not.
+    if (next !== raw) {
+      fs.writeFileSync(tsconfigPath, next);
+      console.log("updated tsconfig.json (allowArbitraryExtensions; removed rootDirs if present)");
+    } else {
+      console.log("tsconfig.json already looks migrated");
+    }
+  } else {
+    console.log("no tsconfig.json — add \"allowArbitraryExtensions\": true manually");
+  }
+
+  console.log(`
+Also check:
+  - Delete leftover *.arv.d.ts siblings if any remain
+  - Replace arvia-tsc (Vue) scripts with vue-tsc
+  - Run: arvia gen ${path.relative(process.cwd(), cwd) || "."}
+
+Language construct renames (older Loom/v1 → current) are documented at arvia.dev/docs/from-arvia-0.
+`);
+  return 0;
+}
 
 async function main(): Promise<number> {
   const args = process.argv.slice(2);
   const command = args.shift();
   if (command === "migrate") {
-    console.log(`arvia migrate — rewrite helpers for mechanical v1→v2 transforms.
-
-Mechanical mappings (apply by hand or editor codemod for now):
-  recipe X { }          → style X { }
-  use X;                → composes X on style/base header
-  defaults { size: sm } → variant size: sm { ... }
-  compound { a: x; b: y; ... } → when a == x && b == y { ... }
-  theme { color { } }   → token color { }
-  global { body { } }   → global "body" { }
-  @keyframes name       → keyframes name
-
-Slots blocks become inline slot styling or \`slot name { }\`.
-Full automated rewriter lands in a follow-up release.
-`);
-    return 0;
+    const cwd = path.resolve(args[0] ?? ".");
+    return migrateProject(cwd);
   }
 
   if (command !== "gen") {
@@ -60,10 +122,8 @@ Full automated rewriter lands in a follow-up release.
   let outDir = "stories";
   let includeDirs: string[] | undefined;
   let docsFormat: "md" | "json" = "md";
-  let dtsMode: "sibling" | "central" = "central";
-  let dtsDir = ".arvia/types";
-  let srcRoot = "src";
-  let clean = false;
+  let check = false;
+  let watch = false;
   let css = false;
   let cssDir = ".arvia/css";
   let layers = false;
@@ -74,27 +134,21 @@ Full automated rewriter lands in a follow-up release.
         console.error("error: --theme requires a path");
         return 1;
       }
-    } else if (args[i] === "--dts-mode") {
-      const mode = args[++i];
-      if (mode !== "sibling" && mode !== "central") {
-        console.error("error: --dts-mode must be sibling or central");
-        return 1;
-      }
-      dtsMode = mode;
-    } else if (args[i] === "--dts-dir") {
-      dtsDir = args[++i] ?? "";
-      if (!dtsDir) {
-        console.error("error: --dts-dir requires a path");
-        return 1;
-      }
-    } else if (args[i] === "--src-root") {
-      srcRoot = args[++i] ?? "";
-      if (!srcRoot) {
-        console.error("error: --src-root requires a path");
-        return 1;
-      }
+    } else if (args[i] === "--dts-mode" || args[i] === "--dts-dir" || args[i] === "--src-root") {
+      console.error(
+        `error: ${args[i]} was removed — declarations are always sibling *.d.arv.ts. ` +
+          `Add "allowArbitraryExtensions": true to tsconfig (see arvia gen --help).`,
+      );
+      return 1;
     } else if (args[i] === "--clean") {
-      clean = true;
+      console.error(
+        "error: --clean was removed — orphaned *.d.arv.ts files are swept automatically.",
+      );
+      return 1;
+    } else if (args[i] === "--check") {
+      check = true;
+    } else if (args[i] === "--watch") {
+      watch = true;
     } else if (args[i] === "--css") {
       css = true;
     } else if (args[i] === "--css-dir") {
@@ -170,87 +224,126 @@ Full automated rewriter lands in a follow-up release.
     return result.errors.length > 0 ? 1 : 0;
   }
 
-  const cwd = path.resolve(dir);
-  const files = (
-    await glob("**/*.arv", { cwd, absolute: true, ignore: ["**/node_modules/**"] })
-  ).toSorted();
-  if (files.length === 0) {
-    console.error(`no .arv files found under ${cwd}`);
+  if (check && watch) {
+    console.error("error: --check and --watch cannot be combined");
     return 1;
   }
 
-  const themePath = themeArg
-    ? path.resolve(themeArg)
-    : files.find((f) => path.basename(f) === "theme.arv");
-
-  const centralDir = path.resolve(process.cwd(), dtsDir);
-  const sourceRoot = path.resolve(process.cwd(), srcRoot);
-  // Declaration target for a `.arv` file: a sibling, or its central mirror
-  // (falling back to a sibling when the file lives outside the source root).
-  const targetFor = (file: string): string =>
-    dtsMode === "central"
-      ? (mirrorPathFor({ arvAbsPath: file, sourceRoot, centralDir }) ?? `${file}.d.ts`)
-      : `${file}.d.ts`;
-
-  if (dtsMode === "central") {
-    if (clean) fs.rmSync(centralDir, { recursive: true, force: true });
-    ensureCentralGitignore(centralDir);
-  }
-
-  let failed = false;
-  const written = new Set<string>();
-  const cssParts: FileCss[] = [];
-
-  const readFile = (absolutePath: string): string | null => {
-    try {
-      return fs.readFileSync(absolutePath, "utf8");
-    } catch {
-      return null;
+  const runOnce = async (): Promise<number> => {
+    const cwd = path.resolve(dir);
+    const files = (
+      await glob("**/*.arv", { cwd, absolute: true, ignore: ["**/node_modules/**"] })
+    ).toSorted();
+    if (files.length === 0) {
+      console.error(`no .arv files found under ${cwd}`);
+      return 1;
     }
+
+    const themePath = themeArg
+      ? path.resolve(themeArg)
+      : files.find((f) => path.basename(f) === "theme.arv");
+
+    let failed = false;
+    let drifted = false;
+    const written = new Set<string>();
+    const cssParts: FileCss[] = [];
+
+    const readFile = (absolutePath: string): string | null => {
+      try {
+        return fs.readFileSync(absolutePath, "utf8");
+      } catch {
+        return null;
+      }
+    };
+
+    const generate = (file: string): void => {
+      const result = compileWithImports(fs.readFileSync(file, "utf8"), {
+        filename: file,
+        sharedEnvFile: themePath === file,
+        readFile,
+      });
+      for (const diagnostic of result.diagnostics) {
+        console.error(renderDiagnostic(diagnostic));
+        if (diagnostic.severity === "error") failed = true;
+      }
+      if (result.dts !== null) {
+        const target = arbitraryDtsPathFor(file);
+        const content = finalizeDtsContent(file, result.dts);
+        written.add(path.resolve(target));
+        if (check) {
+          if (!dtsMatchesDisk(target, content)) {
+            drifted = true;
+            console.error(`out of date: ${path.relative(process.cwd(), target)}`);
+          }
+        } else {
+          writeDtsNow(target, content);
+          console.log(`generated ${path.relative(process.cwd(), target)}`);
+        }
+      }
+      if (css && result.cssParts) cssParts.push({ parts: result.cssParts });
+    };
+
+    if (themePath) generate(themePath);
+    for (const file of files) {
+      if (file === themePath) continue;
+      generate(file);
+    }
+
+    if (!check) sweepSiblingDts([cwd], written);
+
+    if (css && !failed && !check) {
+      const cssOutDir = path.resolve(process.cwd(), cssDir);
+      const { manifest } = writeCssOutput(cssOutDir, cssParts, { layers });
+      const rel = (p: string) => path.relative(process.cwd(), path.join(cssOutDir, p));
+      console.log(`generated ${rel("global.css")}`);
+      for (const componentPath of Object.values(manifest.components)) {
+        console.log(`generated ${rel(componentPath)}`);
+      }
+      console.log(`generated ${rel("manifest.json")}`);
+    }
+
+    if (failed) return 1;
+    if (check && drifted) return 1;
+    return 0;
   };
 
-  const generate = (file: string): void => {
-    const result = compileWithImports(fs.readFileSync(file, "utf8"), {
-      filename: file,
-      sharedEnvFile: themePath === file,
-      readFile,
+  if (!watch) return runOnce();
+
+  const cwd = path.resolve(dir);
+  let code = await runOnce();
+  console.log(`watching ${cwd} for .arv changes…`);
+
+  await new Promise<void>((resolve) => {
+    let running = false;
+    let queued = false;
+    const kick = async () => {
+      if (running) {
+        queued = true;
+        return;
+      }
+      running = true;
+      try {
+        do {
+          queued = false;
+          code = await runOnce();
+        } while (queued);
+      } finally {
+        running = false;
+      }
+    };
+    const watcher = fs.watch(cwd, { recursive: true }, (_event, filename) => {
+      if (!filename || !filename.endsWith(".arv") || filename.endsWith(".d.arv.ts")) return;
+      void kick();
     });
-    for (const diagnostic of result.diagnostics) {
-      console.error(renderDiagnostic(diagnostic));
-      if (diagnostic.severity === "error") failed = true;
-    }
-    if (result.dts !== null) {
-      const target = targetFor(file);
-      writeDtsNow(target, result.dts);
-      written.add(path.resolve(target));
-      console.log(`generated ${path.relative(process.cwd(), target)}`);
-    }
-    if (css && result.cssParts) cssParts.push({ parts: result.cssParts });
-  };
+    const stop = () => {
+      watcher.close();
+      resolve();
+    };
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
+  });
 
-  // Theme first so dts/CSS for it exist even when nothing imports it yet.
-  if (themePath) generate(themePath);
-  for (const file of files) {
-    if (file === themePath) continue;
-    generate(file);
-  }
-
-  // Mark-and-sweep: the central dir is CLI-owned, so prune any stale mirror
-  // left by a prior run for a file that no longer exists.
-  if (dtsMode === "central") sweepDtsDir(centralDir, written);
-
-  if (css && !failed) {
-    const cssOutDir = path.resolve(process.cwd(), cssDir);
-    const { manifest } = writeCssOutput(cssOutDir, cssParts, { layers });
-    const rel = (p: string) => path.relative(process.cwd(), path.join(cssOutDir, p));
-    console.log(`generated ${rel("global.css")}`);
-    for (const componentPath of Object.values(manifest.components)) {
-      console.log(`generated ${rel(componentPath)}`);
-    }
-    console.log(`generated ${rel("manifest.json")}`);
-  }
-
-  return failed ? 1 : 0;
+  return code;
 }
 
 main().then(

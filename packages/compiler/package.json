@@ -32,6 +32,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./dts-writer": {
+      "import": {
+        "types": "./dist/dts-writer.d.mts",
+        "default": "./dist/dts-writer.mjs"
+      },
+      "require": {
+        "types": "./dist/dts-writer.d.cts",
+        "default": "./dist/dts-writer.cjs"
+      }
     }
   },
   "publishConfig": {

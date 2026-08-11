@@ -15,7 +15,7 @@ export const reactMeta: DocPageMeta = {
   ),
   nav: { section: "frameworks", order: 0 },
   searchText:
-    'Install npm install -D @arviahq/vite-plugin-react Configure Vite. Put arvia() before the React plugin so .arv imports compile before JSX is transformed. vite.config.ts import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; import { arvia } from "@arviahq/vite-plugin-react"; export default defineConfig({ plugins: [arvia(), react()] }); Use a component. Importing a .arv file gives you a function; call it to get class names. button.arv component Button { base { padding: 8px 16px; background: #635bff; color: white; } } App.tsx import { Button } from "./button.arv"; export function App() { const s = Button(); return <button className={s.root}>Save</button>; } Type checking. By default the plugin writes declarations to .arvia/types; add rootDirs so tsc resolves .arv imports. tsconfig.json compilerOptions moduleResolution bundler rootDirs src .arvia/types. See Type checking for details and the dts: false alternative.',
+    'Install npm install -D @arviahq/vite-plugin-react Configure Vite. Put arvia() before the React plugin so .arv imports compile before JSX is transformed. vite.config.ts import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; import { arvia } from "@arviahq/vite-plugin-react"; export default defineConfig({ plugins: [arvia(), react()] }); Use a component. Importing a .arv file gives you a function; call it to get class names. button.arv component Button { base { padding: 8px 16px; background: #635bff; color: white; } } App.tsx import { Button } from "./button.arv"; export function App() { const s = Button(); return <button className={s.root}>Save</button>; } Type checking. Add allowArbitraryExtensions true so tsc resolves sibling *.d.arv.ts. See Type checking for details and the dts: false alternative.',
 };
 
 export function ReactPage() {
@@ -89,7 +89,7 @@ export function App() {
       <DocP>
         <fbt desc="Docs content — react: typecheck">
           {
-            "By default the plugin writes type declarations into `.arvia/types`. Add a `rootDirs` overlay so plain `tsc` resolves `.arv` imports (the Vite `react-ts` template puts this in `tsconfig.app.json`):"
+            "By default the plugin writes sibling `*.d.arv.ts` declarations. Add one compiler option so plain `tsc` resolves `.arv` imports:"
           }
         </fbt>
       </DocP>
@@ -97,8 +97,7 @@ export function App() {
         label={"tsconfig.json"}
         code={`{
   "compilerOptions": {
-    "moduleResolution": "bundler",
-    "rootDirs": ["src", ".arvia/types"]
+    "allowArbitraryExtensions": true
   }
 }`}
       />

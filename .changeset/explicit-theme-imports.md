@@ -11,28 +11,31 @@
 "@arviahq/runtime": major
 ---
 
-Require explicit theme imports — no ambient theme environment
+Require explicit theme imports and sibling `*.d.arv.ts` declarations
+
+**Theme imports**
 
 Token groups, recipes, and shared styles are only visible when imported. Passing `theme` / `env` into the Vite plugin, CLI, or `compile()` no longer makes unimported names resolve.
 
-**Breaking changes**
+- Components must `import { color, space, … } from "./theme.arv"` before using those names (ARV240).
+- `arvia({ theme: "…" })` still drives `virtual:arvia/tokens` and HMR; it does not seed a global ThemeEnv.
 
-- Components must `import { color, space, … } from "./theme.arv"` (or another module) before using those names. Unimported refs are compile errors (ARV240), with did-you-mean suggestions.
-- `arvia({ theme: "…" })` is no longer required for token resolution. The option still drives `virtual:arvia/tokens` and HMR for the theme file; it does not seed a global ThemeEnv into every compile.
-- Callers that previously relied on ambient theme injection (plugin, Storybook, LSP, playground) must import what they use. Prefer `compileWithImports` / `analyzeWithImports` when resolving cross-file imports in tooling.
+**Declarations (hard cut)**
+
+- Default emit is sibling `button.d.arv.ts` (TypeScript `allowArbitraryExtensions`).
+- Removed: central mode (`.arvia/types` + `rootDirs`), legacy `button.arv.d.ts`, `dts: "central" | "sibling" | DtsConfig`.
+- `dts: true` (default) or omit → emit; `dts: false` → TypeScript plugin / `arvia-tsc`.
+- Shared writers live on `@arviahq/compiler` / `@arviahq/compiler/dts-writer`.
+- Language server writes siblings on clean compile (`arvia.emitDeclarations`, default on).
+- TypeScript plugin serves virtual types only when no sibling exists on disk.
+- `arvia gen` gains `--check` / `--watch`; `arvia migrate` removes `.arvia/types` and updates tsconfig.
+- Vue: use plain `vue-tsc`; the Vue-aware `arvia-tsc` bin was removed from `@arviahq/vite-plugin-vue` (the `./vue-cli` entry only forwards with a deprecation warning).
 
 **Migration**
 
-```arv
-import { color, space, radius } from "./theme.arv"
-
-component Button {
-  base {
-    padding: space.3 space.4
-    background: color.primary
-    border-radius: radius.md
-  }
-}
+```bash
+arvia migrate
+arvia gen src
 ```
 
-Side-effect import the theme once from your app entry so its CSS ships (`import "./theme.arv"`). Relative paths only; the `.arv` extension is required.
+Or by hand: delete `.arvia/types`, add `"allowArbitraryExtensions": true`, remove `rootDirs`, run `arvia gen src`.

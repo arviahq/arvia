@@ -31,6 +31,7 @@ describe("arvia-tsc", () => {
   it("typechecks .arv imports with no .d.ts files on disk", () => {
     const fixture = path.join(pkgDir, "tests", "fixtures", "ok");
     expect(existsSync(path.join(fixture, "button.arv.d.ts"))).toBe(false);
+    expect(existsSync(path.join(fixture, "button.d.arv.ts"))).toBe(false);
     const { status, output } = runArviaTsc(fixture);
     expect(output).not.toMatch(/error TS/);
     expect(status).toBe(0);

@@ -3,23 +3,14 @@
 The all-in-one Arvia package for Vue + Vite + TypeScript projects.
 
 ```bash
-npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue
+npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue vue-tsc
 ```
 
 Includes:
 
 - **Vite plugin** — `import { arvia } from "@arviahq/vite-plugin-vue"`
 - **`arvia` CLI** — `arvia gen`, token docs, Storybook generation
-- **`arvia-tsc`** — Vue-aware typechecking (see below)
-- **TypeScript plugin** — add to `tsconfig.json` (package name is `@arviahq/typescript-plugin`):
-
-```json
-{
-  "compilerOptions": {
-    "plugins": [{ "name": "@arviahq/typescript-plugin" }]
-  }
-}
-```
+- **TypeScript plugin** — add to `tsconfig.json` when using `dts: false` (package name is `@arviahq/typescript-plugin`)
 
 Example `vite.config.ts`:
 
@@ -33,32 +24,36 @@ export default defineConfig({
 });
 ```
 
-## Vue-aware `arvia-tsc`
+## Type checking
 
-The `arvia-tsc` shipped by this package loads the Vue language plugin alongside Arvia's, so `.arv` imports inside `.vue` single-file components typecheck with no on-disk `.d.ts` files — use it in place of `vue-tsc`:
+With sibling `*.d.arv.ts` (default) and `allowArbitraryExtensions`, use plain
+**`vue-tsc`**:
+
+```jsonc
+{
+  "compilerOptions": {
+    "allowArbitraryExtensions": true,
+  },
+}
+```
 
 ```json
 {
   "scripts": {
-    "typecheck": "arvia-tsc --noEmit"
+    "pretypecheck": "arvia gen src",
+    "typecheck": "vue-tsc --noEmit"
   }
 }
 ```
 
-## Generated `.d.ts` files (`dts`)
-
-The Vite plugin defaults to `dts: "central"`, writing `.arv` declarations into
-`.arvia/types`. **Vue projects typically don't need this**: `arvia-tsc` supplies
-`.arv` types directly (above), and plain `tsc` can't typecheck `.vue` files
-anyway, so `.arvia/types` would go unused. To skip generating those files, set
-`dts: false`:
+### Optional: virtual types only
 
 ```ts
 arvia({ dts: false });
 ```
 
-Use central mode only if you also import `.arv` from plain `.ts`/`.tsx` files and
-want to resolve those with `tsc` — see
+Then add `@arviahq/typescript-plugin` to `tsconfig` and use `arvia-tsc` from
+`@arviahq/typescript-plugin` for plain `.ts` files. See
 [`@arviahq/vite-plugin`](../vite-plugin/README.md#type-checking-with-plain-tsc-dts).
 
 Lower-level packages (`@arviahq/vite-plugin`, `@arviahq/typescript-plugin`) are dependencies of this package and are not required for normal use.

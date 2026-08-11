@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { createServer, type ViteDevServer } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { arbitraryDtsPathFor } from "@arviahq/compiler";
 import { arvia, type ArviaOptions } from "../src/index.js";
 
 const cleanups: (() => Promise<void> | void)[] = [];
@@ -81,54 +82,29 @@ const BADGE = `component Badge {
 `;
 
 describe("watcher", () => {
-  it("writes the d.ts for a brand-new .arv file before anything imports it (dts mode)", async () => {
-    const { root } = await createApp({ "src/app.ts": "export {};" }, { dts: true });
+  it("writes the d.arv.ts for a brand-new .arv file before anything imports it", async () => {
+    const { root } = await createApp({ "src/app.ts": "export {};" });
     const badge = path.join(root, "src/badge.arv");
+    const dts = arbitraryDtsPathFor(badge);
 
     writeFileSync(badge, BADGE);
-    await waitFor(() => existsSync(`${badge}.d.ts`), "badge.arv.d.ts to appear");
-    expect(readFileSync(`${badge}.d.ts`, "utf8")).toContain(
+    await waitFor(() => existsSync(dts), "badge.d.arv.ts to appear");
+    expect(readFileSync(dts, "utf8")).toContain(
       "export declare function Badge(props: BadgeProps): BadgeSlots;",
     );
+    expect(readFileSync(dts, "utf8")).toMatch(/Matches \.\/badge\.arv/);
   });
 
-  it("removes the sibling d.ts when the .arv file is deleted (dts mode)", async () => {
-    const { root } = await createApp({ "src/app.ts": "export {};" }, { dts: true });
+  it("removes the sibling d.arv.ts when the .arv file is deleted", async () => {
+    const { root } = await createApp({ "src/app.ts": "export {};" });
     const badge = path.join(root, "src/badge.arv");
+    const dts = arbitraryDtsPathFor(badge);
 
     writeFileSync(badge, BADGE);
-    await waitFor(() => existsSync(`${badge}.d.ts`), "badge.arv.d.ts to appear");
+    await waitFor(() => existsSync(dts), "badge.d.arv.ts to appear");
 
     rmSync(badge);
-    await waitFor(() => !existsSync(`${badge}.d.ts`), "badge.arv.d.ts to disappear");
-  });
-
-  it("writes a brand-new .arv's declaration into the central dir (dts: 'central')", async () => {
-    const { root } = await createApp({ "src/app.ts": "export {};" }, { dts: "central" });
-    const badge = path.join(root, "src/ui/badge.arv");
-    const mirror = path.join(root, ".arvia/types/ui/badge.arv.d.ts");
-
-    mkdirSync(path.dirname(badge), { recursive: true });
-    writeFileSync(badge, BADGE);
-    await waitFor(() => existsSync(mirror), "central badge.arv.d.ts to appear");
-    expect(readFileSync(mirror, "utf8")).toContain(
-      "export declare function Badge(props: BadgeProps): BadgeSlots;",
-    );
-  });
-
-  it("removes the central mirror and prunes empty dirs when the .arv is deleted (dts: 'central')", async () => {
-    const { root } = await createApp({ "src/app.ts": "export {};" }, { dts: "central" });
-    const badge = path.join(root, "src/ui/badge.arv");
-    const mirror = path.join(root, ".arvia/types/ui/badge.arv.d.ts");
-
-    mkdirSync(path.dirname(badge), { recursive: true });
-    writeFileSync(badge, BADGE);
-    await waitFor(() => existsSync(mirror), "central badge.arv.d.ts to appear");
-
-    rmSync(badge);
-    await waitFor(() => !existsSync(mirror), "central badge.arv.d.ts to disappear");
-    // The now-empty mirror subdirectory is pruned too.
-    expect(existsSync(path.join(root, ".arvia/types/ui"))).toBe(false);
+    await waitFor(() => !existsSync(dts), "badge.d.arv.ts to disappear");
   });
 
   it("activates a theme file created mid-session", async () => {
@@ -139,7 +115,6 @@ component Button { background: color.primary; }
     });
     const cssUrl = `${root}/src/button.arv.css`;
 
-    // Theme missing: import graph fails (or token unresolved).
     await expect(server.transformRequest(cssUrl)).rejects.toThrow(/ARV201|ARV240/);
 
     writeFileSync(path.join(root, "src/theme.arv"), "token color {\n  primary = #123456;\n}\n");

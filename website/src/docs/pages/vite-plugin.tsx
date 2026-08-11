@@ -16,7 +16,7 @@ export const vite_pluginMeta: DocPageMeta = {
   ),
   nav: { section: "tooling", order: 0 },
   searchText:
-    "The arvia() plugin compiles each .arv import to its generated JS and routes the CSS through Vite. Add it before your framework plugin. Options: theme — path to the shared theme file; dts — central / sibling / false. Virtual modules: virtual:arvia/tokens (and virtual:arvia/tokens/<group>) re-export the theme's token API; virtual:arvia/css-manifest for structured CSS SSR. Manual/manifest CSS import strategies mark generated JS moduleSideEffects: false so unused components tree-shake. HMR: style-value edits swap CSS in place; structural edits update the module; theme edits reload. Related: Type checking, CLI, CSS output, Frameworks.",
+    "The arvia() plugin compiles each .arv import to its generated JS and routes the CSS through Vite. Add it before your framework plugin. Options: theme — path to the shared theme file; dts — boolean, default true writes sibling *.d.arv.ts. Virtual modules: virtual:arvia/tokens (and virtual:arvia/tokens/<group>) re-export the theme's token API; virtual:arvia/css-manifest for structured CSS SSR. Manual/manifest CSS import strategies mark generated JS moduleSideEffects: false so unused components tree-shake. HMR: style-value edits swap CSS in place; structural edits update the module; theme edits reload. Related: Type checking, CLI, CSS output, Frameworks.",
 };
 
 export function VitePluginPage() {
@@ -58,7 +58,7 @@ export default defineConfig({
             "dts",
             <fbt desc="Vite plugin cell — dts">
               {
-                "How to emit type declarations: `'central'` (default) writes `.arvia/types`; `'sibling'`/`true` writes `foo.arv.d.ts` next to each source; `false` writes nothing. See [Type checking](/docs/typecheck)."
+                "Emit sibling `*.d.arv.ts` next to each `.arv` (default `true`). Set `false` to skip files. See [Type checking](/docs/typecheck)."
               }
             </fbt>,
           ],

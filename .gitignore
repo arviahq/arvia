@@ -1,6 +1,7 @@
 node_modules/
 dist/
 *.arv.d.ts
+*.d.arv.ts
 .arvia/
 *.tsbuildinfo
 *.tgz

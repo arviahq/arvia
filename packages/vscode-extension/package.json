@@ -39,6 +39,22 @@
     "typescript": "^5.8.3"
   },
   "contributes": {
+    "configuration": {
+      "title": "Arvia",
+      "properties": {
+        "arvia.emitDeclarations": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Write sibling `*.d.arv.ts` declaration files when a `.arv` file compiles cleanly. Disable if you use `dts: false` and the TypeScript plugin only."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "explorer.fileNesting.enabled": true,
+      "explorer.fileNesting.patterns": {
+        "*.arv": "${capture}.d.arv.ts"
+      }
+    },
     "typescriptServerPlugins": [
       {
         "name": "@arviahq/typescript-plugin",

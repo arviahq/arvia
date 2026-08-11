@@ -1,14 +1,15 @@
+import fs from "node:fs";
 import type * as ts from "typescript";
 import type { CodeMapping, LanguagePlugin, VirtualCode } from "@volar/language-core";
 // Side-effect type import: augments LanguagePlugin with the `typescript` option.
 import type {} from "@volar/typescript";
-import { compileDts } from "@arviahq/compiler";
+import { arbitraryDtsPathFor, compileDts } from "@arviahq/compiler";
 
 /**
  * Volar language plugin: presents each `.arv` file to TypeScript as a
- * virtual module whose content is the generated declarations. Nothing is
- * written to disk — `import { Button } from './button.arv'` typechecks
- * directly against the in-memory `.d.ts` text.
+ * virtual module whose content is the generated declarations — unless a
+ * sibling `*.d.arv.ts` already exists on disk, in which case TypeScript
+ * resolves via `allowArbitraryExtensions` and we stay out of the way.
  *
  * Types depend only on component/slot/variant names, so this needs no theme
  * environment and no semantic checking (see `compileDts`).
@@ -47,7 +48,15 @@ export function createArviaLanguagePlugin(typescript: typeof ts): LanguagePlugin
 export function createArviaVirtualCode(
   scriptId: string,
   snapshot: ts.IScriptSnapshot,
-): VirtualCode {
+): VirtualCode | undefined {
+  // Sibling on disk wins — fresh clones get types once LS/Vite/`arvia gen`
+  // write `*.d.arv.ts`; until then we still serve virtual types.
+  try {
+    if (fs.existsSync(arbitraryDtsPathFor(scriptId))) return undefined;
+  } catch {
+    // Fall through to virtual when the path check fails.
+  }
+
   const source = snapshot.getText(0, snapshot.getLength());
   const { dts, anchors } = compileDts(source, {
     filename: scriptId,

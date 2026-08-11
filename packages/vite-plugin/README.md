@@ -14,10 +14,10 @@ export default defineConfig({
 
 ## Options
 
-| Option  | Type                                             | Default                    | Description                                               |
-| ------- | ------------------------------------------------ | -------------------------- | --------------------------------------------------------- |
-| `theme` | `string`                                         | `src/theme.arv` if present | Theme file for `virtual:arvia/tokens` and HMR (not an ambient token scope). |
-| `dts`   | `boolean \| 'sibling' \| 'central' \| DtsConfig` | `'central'`                | How to emit `.d.ts` declarations (see below).                              |
+| Option  | Type     | Default                    | Description                                                                |
+| ------- | -------- | -------------------------- | -------------------------------------------------------------------------- |
+| `theme` | `string` | `src/theme.arv` if present | Theme file for `virtual:arvia/tokens` and HMR (not an ambient token scope). |
+| `dts`   | `boolean`| `true`                     | Emit sibling `*.d.arv.ts` next to each `.arv` (see below).                 |
 
 ### Virtual modules
 
@@ -33,23 +33,18 @@ imports can tree-shake.
 
 ### Type checking with plain `tsc` (`dts`)
 
-By default (`dts: 'central'`) the plugin emits real declarations so you can
-typecheck `.arv` imports with **plain `tsc`** — no `arvia-tsc`, no `plugins`
-entry. Declarations are mirrored into `.arvia/types`, e.g.
-`src/components/stack.arv` → `.arvia/types/components/stack.arv.d.ts`, updated on
-save and at build with stale mirrors pruned. The plugin drops a self-ignoring
-`.gitignore` into that folder, so you never commit generated declarations and
-don't touch your root `.gitignore`.
+By default the plugin writes sibling declarations so you can typecheck `.arv`
+imports with **plain `tsc`** — no `arvia-tsc`, no `plugins` entry:
 
-The one thing you add is a `rootDirs` overlay so `tsc` resolves `./*.arv` imports
-against the mirror:
+`src/components/button.arv` → `src/components/button.d.arv.ts`
+
+Add one compiler option:
 
 ```jsonc
 // tsconfig.json
 {
   "compilerOptions": {
-    "moduleResolution": "bundler", // Vite's default; see note below
-    "rootDirs": ["src", ".arvia/types"],
+    "allowArbitraryExtensions": true,
   },
 }
 ```
@@ -59,40 +54,17 @@ against the mirror:
 { "scripts": { "typecheck": "tsc --noEmit" } }
 ```
 
-Other modes:
+Works with `moduleResolution: "bundler"` and `"nodenext"`.
 
-- **`'sibling'`** (or `true`) — writes `foo.arv.d.ts` next to each source file.
-  Resolved by `tsc` with no `rootDirs`, at the cost of files in your `src` tree.
-- **`false`** — writes nothing; types come from `@arviahq/typescript-plugin`
-  (the tsserver plugin + `arvia-tsc`) instead.
-
-`DtsConfig` (object form) customizes central mode:
-
-```ts
-arvia({
-  dts: {
-    mode: "central", // default when an object is given
-    dir: ".arvia/types", // central directory, relative to the Vite root
-    sourceRoot: "src", // mirrored source root; must match rootDirs[0]
-  },
-});
-```
-
-> **Resolution note.** Central/sibling `.d.ts` files are found via TypeScript's
-> `.d.ts`-append, which applies under `moduleResolution: "bundler"` (Vite's
-> default) and `node10`/classic. It does **not** apply under `node16`/`nodenext`
-> — those consumers should keep `moduleResolution: "bundler"` or use the tsserver
-> plugin instead.
+Set `dts: false` to skip files and use `@arviahq/typescript-plugin` (tsserver
+plugin + `arvia-tsc`) instead.
 
 ### Generating declarations in CI (`arvia gen`)
 
-The `arvia` CLI materializes declarations without running Vite — useful before a
-CI `tsc` step:
+The `arvia` CLI materializes sibling declarations without running Vite:
 
 ```bash
-arvia gen src            # writes .arvia/types/**, prunes stale mirrors
-arvia gen src --clean    # wipe the central dir first for a hermetic regen
+arvia gen src            # writes **/*.d.arv.ts, sweeps orphans
+arvia gen src --check    # exit 1 if any declaration is missing or stale (CI)
+arvia gen src --watch    # regenerate on .arv changes
 ```
-
-Flags: `--dts-mode central|sibling` (default `central`), `--dts-dir <dir>`
-(default `.arvia/types`), `--src-root <dir>` (default `src`), `--clean`.

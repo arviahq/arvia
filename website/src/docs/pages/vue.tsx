@@ -15,7 +15,7 @@ export const vueMeta: DocPageMeta = {
   ),
   nav: { section: "frameworks", order: 2 },
   searchText:
-    'Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. vite.config.ts import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; import { arvia } from "@arviahq/vite-plugin-vue"; export default defineConfig({ plugins: [arvia(), vue()] }); Use a component in an SFC. App.vue <script setup lang="ts"> import { Button } from "./button.arv"; const s = Button(); </script> <template> <button :class="s.root">Save</button> </template> Type checking. Vue projects type-check with the Vue-aware arvia-tsc, because plain tsc cannot check .vue single-file components. Set dts false and use arvia-tsc in place of vue-tsc. typecheck arvia-tsc --noEmit.',
+    'Install npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue Configure Vite. Put arvia() before the Vue plugin so .arv imports compile first. Use a component in an SFC. Type checking: add allowArbitraryExtensions true and use plain vue-tsc — sibling *.d.arv.ts resolve .arv imports. Optional dts false + arvia-tsc for virtual types only.',
 };
 
 export function VuePage() {
@@ -24,7 +24,7 @@ export function VuePage() {
       <DocP>
         <fbt desc="Docs content — vue: intro">
           {
-            "Arvia works in any Vue + Vite project through `@arviahq/vite-plugin-vue`. It bundles the Vite plugin, the `arvia` CLI, and a Vue-aware `arvia-tsc`."
+            "Arvia works in any Vue + Vite project through `@arviahq/vite-plugin-vue`. It bundles the Vite plugin and the `arvia` CLI."
           }
         </fbt>
       </DocP>
@@ -33,7 +33,7 @@ export function VuePage() {
       </DocH2>
       <DocCode
         label={"terminal"}
-        code={`npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue`}
+        code={`npm install -D @arviahq/vite-plugin-vue @vitejs/plugin-vue vue vue-tsc`}
       />
       <DocH2>
         <fbt desc="Docs content — heading: configure vite">{"Configure Vite"}</fbt>
@@ -93,22 +93,31 @@ const s = Button();
       <DocP>
         <fbt desc="Docs content — vue: typecheck">
           {
-            "Vue projects type-check with the Vue-aware `arvia-tsc`, which loads the Vue language plugin alongside Arvia's — use it in place of `vue-tsc`. Plain `tsc` cannot type-check `.vue` single-file components, so set `dts: false` to skip generating files you won't use:"
+            "With sibling `*.d.arv.ts` and `allowArbitraryExtensions`, plain `vue-tsc` resolves `.arv` imports — no Vue-specific Arvia wrapper required:"
           }
         </fbt>
       </DocP>
       <DocCode
+        label={"tsconfig.json"}
+        code={`{
+  "compilerOptions": {
+    "allowArbitraryExtensions": true
+  }
+}`}
+      />
+      <DocCode
         label={"package.json"}
         code={`{
   "scripts": {
-    "typecheck": "arvia-tsc --noEmit"
+    "pretypecheck": "arvia gen src",
+    "typecheck": "vue-tsc --noEmit"
   }
 }`}
       />
       <DocCallout tone="info">
         <fbt desc="Docs note — vue: typecheck link">
           {
-            "If you also import `.arv` from plain `.ts`/`.tsx` files and want `tsc` to resolve those, see [Type checking](/docs/typecheck) for the central `.d.ts` mode."
+            "Prefer nothing on disk? Set `dts: false` and use `@arviahq/typescript-plugin` with plain `arvia-tsc` for `.ts` files — see [Type checking](/docs/typecheck). The old Vue-aware `arvia-tsc` bin was removed from this package."
           }
         </fbt>
       </DocCallout>

@@ -4,7 +4,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client"],
-    "rootDirs": ["src", ".arvia/types"]
+    "allowArbitraryExtensions": true
   },
   "include": ["src", "stories", ".storybook", "vite.config.ts"]
 }

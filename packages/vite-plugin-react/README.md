@@ -14,15 +14,13 @@ Includes:
 
 ## Type checking
 
-By default the plugin emits `.d.ts` declarations into `.arvia/types` (a
-self-ignoring, generated folder), so you typecheck `.arv` imports with **plain
-`tsc`**. Add a `rootDirs` overlay to your tsconfig:
+By default the plugin writes sibling `*.d.arv.ts` declarations next to each
+`.arv` file, so you typecheck imports with **plain `tsc`**. Add one option:
 
 ```jsonc
 {
   "compilerOptions": {
-    "moduleResolution": "bundler", // Vite's default
-    "rootDirs": ["src", ".arvia/types"],
+    "allowArbitraryExtensions": true,
   },
 }
 ```
@@ -34,7 +32,7 @@ self-ignoring, generated folder), so you typecheck `.arv` imports with **plain
 
 Run `arvia gen src` to materialize the declarations in CI before `tsc`. See
 [`@arviahq/vite-plugin`](../vite-plugin/README.md#type-checking-with-plain-tsc-dts)
-for the full `dts` reference (including `'sibling'` and opting out with `false`).
+for the full `dts` reference (including opting out with `false`).
 
 ### Optional: file-less types via the TS plugin
 

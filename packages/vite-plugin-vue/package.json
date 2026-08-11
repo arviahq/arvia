@@ -1,7 +1,7 @@
 {
   "name": "@arviahq/vite-plugin-vue",
   "version": "2.1.0",
-  "description": "Arvia for Vue + Vite — compile .arv design system files with HMR, the arvia CLI, and a Vue-aware arvia-tsc.",
+  "description": "Arvia for Vue + Vite — compile .arv design system files with HMR and the arvia CLI.",
   "homepage": "https://github.com/arviahq/arvia#readme",
   "bugs": {
     "url": "https://github.com/arviahq/arvia/issues"
@@ -13,8 +13,7 @@
     "directory": "packages/vite-plugin-vue"
   },
   "bin": {
-    "arvia": "./bin/arvia.mjs",
-    "arvia-tsc": "./bin/arvia-tsc.cjs"
+    "arvia": "./bin/arvia.mjs"
   },
   "files": [
     "dist",
