@@ -97,7 +97,7 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-self.onmessage = async (event: MessageEvent<BuildRequest>) => {
+self.addEventListener("message", async (event: MessageEvent<BuildRequest>) => {
   const request = event.data;
 
   // Editable theme: compile theme.arv to derive the token env. Falls back to a
@@ -153,5 +153,7 @@ self.onmessage = async (event: MessageEvent<BuildRequest>) => {
     themeCss,
     themeDiagnostics,
   };
+  // Worker.postMessage has no targetOrigin (unlike window.postMessage).
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin
   self.postMessage(response);
-};
+});

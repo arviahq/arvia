@@ -73,7 +73,7 @@ export function compileWithImports(
   source: string,
   options: CompileOptions & { readFile: (absolutePath: string) => string | null },
 ): CompileResult {
-  const { modules, order, diagnostics: graphDiags, layerIndex } = buildModuleGraph(
+  const { modules, order, diagnostics: graphDiags } = buildModuleGraph(
     options.filename,
     source,
     options.readFile,

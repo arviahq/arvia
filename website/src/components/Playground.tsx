@@ -65,6 +65,16 @@ interface LastGood {
   meta: CompileResult["meta"];
 }
 
+function dotsOf(block: ReturnType<typeof CodeBlock>) {
+  return (
+    <span className={block.dots} aria-hidden>
+      <span className={block.dotRed} />
+      <span className={block.dotAmber} />
+      <span className={block.dotGreen} />
+    </span>
+  );
+}
+
 /** Compact two-pane playground with a synthetic (in-host) preview — used on
  *  the homepage. The full IDE with real code execution is `PlaygroundIDE`. */
 export function Playground(
@@ -192,14 +202,6 @@ export function Playground(
       cancelled = true;
     };
   }, [markers]);
-
-  const dotsOf = (block: ReturnType<typeof CodeBlock>) => (
-    <span className={block.dots} aria-hidden>
-      <span className={block.dotRed} />
-      <span className={block.dotAmber} />
-      <span className={block.dotGreen} />
-    </span>
-  );
 
   return (
     <div className={pg.root}>

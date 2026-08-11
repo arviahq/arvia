@@ -18,10 +18,10 @@ export class BuildClient {
     this.worker = new Worker(new URL("./build.worker.ts", import.meta.url), {
       type: "module",
     });
-    this.worker.onmessage = (event: MessageEvent<BuildResponse>) => {
+    this.worker.addEventListener("message", (event: MessageEvent<BuildResponse>) => {
       // Only the most recent request matters; drop stale responses.
       if (event.data.id === this.lastSentId) this.onResult(event.data);
-    };
+    });
   }
 
   request(input: BuildInput): void {
@@ -44,6 +44,8 @@ export class BuildClient {
     this.lastSentAt = Date.now();
     const message: BuildRequest = { ...this.pending, id: this.lastSentId };
     this.pending = null;
+    // Worker.postMessage has no targetOrigin (unlike window.postMessage).
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin
     this.worker.postMessage(message);
   }
 

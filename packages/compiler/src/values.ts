@@ -56,7 +56,7 @@ export function resolveValue(
         if (theme) return theme.className; // rare
       }
       if (path.length >= 2) {
-        const [a, b, ...rest] = path;
+        const [a, b] = path;
         // Theme.slot → var(--arvia-theme-…)
         if (env.themes[a!]) {
           const theme = env.themes[a!]!;
@@ -142,13 +142,8 @@ export function resolveValue(
 }
 
 function tryFoldArithmetic(left: string, op: string, right: string): string | null {
-  const parse = (s: string) => {
-    const m = s.trim().match(/^(-?[\d.]+)([a-z%]*)$/i);
-    if (!m) return null;
-    return { n: Number(m[1]), u: m[2] || "" };
-  };
-  const a = parse(left);
-  const b = parse(right);
+  const a = parseNumberUnit(left);
+  const b = parseNumberUnit(right);
   if (!a || !b) return null;
   if (op === "+" || op === "-") {
     if (a.u !== b.u) return null;
@@ -166,6 +161,12 @@ function tryFoldArithmetic(left: string, op: string, right: string): string | nu
     return null;
   }
   return null;
+}
+
+function parseNumberUnit(s: string): { n: number; u: string } | null {
+  const m = s.trim().match(/^(-?[\d.]+)([a-z%]*)$/i);
+  if (!m) return null;
+  return { n: Number(m[1]), u: m[2] || "" };
 }
 
 export function valueType(value: ValueExpr, env: ThemeEnv, local?: LocalTokens | null): string {

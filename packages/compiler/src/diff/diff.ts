@@ -255,7 +255,7 @@ export function diffSnapshots(before: FileSnapshot, after: FileSnapshot): DiffCh
   const out: DiffChange[] = [];
 
   const styleNames = new Set([...Object.keys(before.styles), ...Object.keys(after.styles)]);
-  for (const name of [...styleNames].sort()) {
+  for (const name of [...styleNames].toSorted()) {
     const b = before.styles[name];
     const a = after.styles[name];
     if (!b && a) {
@@ -272,16 +272,16 @@ export function diffSnapshots(before: FileSnapshot, after: FileSnapshot): DiffCh
     ...Object.keys(before.components),
     ...Object.keys(after.components),
   ]);
-  for (const name of [...compNames].sort()) {
+  for (const name of [...compNames].toSorted()) {
     diffComponent(name, before.components[name], after.components[name], out);
   }
 
   const groups = new Set([...Object.keys(before.tokens), ...Object.keys(after.tokens)]);
-  for (const group of [...groups].sort()) {
+  for (const group of [...groups].toSorted()) {
     const b = before.tokens[group] ?? {};
     const a = after.tokens[group] ?? {};
     const names = new Set([...Object.keys(b), ...Object.keys(a)]);
-    for (const tok of [...names].sort()) {
+    for (const tok of [...names].toSorted()) {
       const path = `${group}.${tok}`;
       if (b[tok] === undefined && a[tok] !== undefined) {
         out.push({
